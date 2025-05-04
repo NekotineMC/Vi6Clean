@@ -337,6 +337,8 @@ public class VentManager implements Listener{
 		for (var v :  vents) {
 			if (v.player != null) {
 				var targetVent = getTargetedVent(v.player);
+				System.out.println("targeted="+targetVent);
+				System.out.println("currentVent="+v);
 				var enabled = targetVent == v ? TeamColor.BLUE : TeamColor.YELLOW;
 				var disabled = targetVent == v ? TeamColor.DARK_RED : TeamColor.RED;
 				for (var nearVent : v.connectedVents) {
@@ -425,7 +427,8 @@ public class VentManager implements Listener{
 							v.ventLocation.getX()+1,
 							v.ventLocation.getY()+1,
 							v.ventLocation.getZ()+1);
-					return bb.rayTrace(start, dir, 100.0) != null;
+					var res = bb.rayTrace(start, dir, 100.0);
+					return res != null;
 				})
 				.sorted((a,b)-> (int)(start.distanceSquared(a.ventLocation)-start.distanceSquared(b.ventLocation)))
 				.findFirst().orElse(null);

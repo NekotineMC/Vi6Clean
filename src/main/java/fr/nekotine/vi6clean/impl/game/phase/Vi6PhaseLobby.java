@@ -21,6 +21,7 @@ import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.state.ItemState;
 import fr.nekotine.core.state.ItemWrappingState;
 import fr.nekotine.core.usable.Usable;
+import fr.nekotine.core.util.BukkitUtil;
 import fr.nekotine.core.util.EventUtil;
 import fr.nekotine.core.util.ItemStackUtil;
 import fr.nekotine.core.util.collection.ObservableCollection;
@@ -75,6 +76,8 @@ public class Vi6PhaseLobby extends CollectionPhase<Vi6PhaseGlobal, Player> imple
 			}
 		}.register();
 		EventUtil.register(this);
+		//Bukkit.
+		//Ioc.resolve(Vi6Game.class).addPlayer(evt.getPlayer());
 	}
 
 	@Override
