@@ -48,6 +48,9 @@ class Vi6RoamingIT {
 	/** How long a bot may neither move 1 block nor pick a new goal. */
 	private static final int MAX_STILL_TICKS = 100;
 
+	/** How long a thief may stand stealing: a capture, with room. */
+	private static final int MAX_STEALING_TICKS = 300;
+
 	/** The lost timer and the end spectator time, with room for map loads. */
 	private static final int ROUND_TIMEOUT_TICKS = 7200;
 
@@ -77,6 +80,11 @@ class Vi6RoamingIT {
 		int anchorTick;
 
 		@Nullable String still;
+
+		/** Consecutive samples in play while stealing. */
+		int stealingTicks;
+
+		@Nullable String frozen;
 
 		@Nullable String offline;
 
@@ -133,7 +141,16 @@ class Vi6RoamingIT {
 			}
 			boolean playing = infiltration && wrapper != null && !wrapper.hasLeft()
 					&& player.getGameMode() != GameMode.SPECTATOR;
-			if (!playing) {
+			if (playing && brain.stealing() != null) {
+				if (++stealingTicks > MAX_STEALING_TICKS && frozen == null) {
+					frozen = bot.name() + " stole " + brain.stealing() + " for over " + MAX_STEALING_TICKS
+							+ " ticks, until tick " + tick;
+				}
+			} else {
+				stealingTicks = 0;
+			}
+			if (!playing || brain.stealing() != null) {
+				// A stealing thief stands still on purpose, up to a whole capture
 				anchor = null;
 				return;
 			}
@@ -188,6 +205,7 @@ class Vi6RoamingIT {
 					assertNull(track.offline);
 					assertTrue(track.bot.player().isOnline(), track.bot.name() + " was disconnected");
 					assertNull(track.still);
+					assertNull(track.frozen);
 					assertNull(track.outOfPlay);
 				}
 				for (var count : arrivals.values()) {

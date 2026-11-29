@@ -36,9 +36,13 @@ public class Vi6Bots implements IPluginModule, Listener {
 
 	private final Map<Bot, BotBrain> brains = new HashMap<>();
 
-	// One source for every brain: bots tick in roster order, so a seed gives the
-	// same picks
+	// One source for every preparation brain: bots tick in roster order, so a seed
+	// gives the same picks
 	private final Random random = new Random();
+
+	// The roaming brains' own source: their draws depend on walk timing, and must
+	// not shift the entrance picks of later games
+	private final Random roamRandom = new Random();
 
 	// One finder for every roaming brain, built on first use
 	private @Nullable PathFinder finder;
@@ -47,10 +51,13 @@ public class Vi6Bots implements IPluginModule, Listener {
 		EventUtil.register(this);
 	}
 
-	/** Records the bot's team intent and hands it to a new standard brain. */
+	/**
+	 * Records the bot's team intent and hands it to a new standard brain, which
+	 * roams in the map with a new {@link #roamingBrain()}.
+	 */
 	public void setIntent(Bot bot, BotTeamIntent intent) {
 		intents.put(bot, intent);
-		swap(bot, PhaseBrain.standard(intent, random));
+		swap(bot, PhaseBrain.standard(intent, random, roamingBrain()));
 	}
 
 	public @Nullable BotTeamIntent getIntent(Bot bot) {
@@ -63,24 +70,28 @@ public class Vi6Bots implements IPluginModule, Listener {
 	}
 
 	/**
-	 * Reseeds the random source of every brain's choices, today the thief bots'
-	 * entrance picks and the roaming brains' area picks (team picks are
-	 * deterministic). The rest of a game, KoTHs included, stays unseeded until a
-	 * run's seed drives it too (planned, with KoTH map generation).
+	 * Reseeds the random sources of the brains' choices: the thief bots' entrance
+	 * picks (team picks are deterministic), which the seed replays, and,
+	 * separately, the roaming brains' area picks, which it does not replay since
+	 * when they draw depends on walk timing. The rest of a game, KoTHs included,
+	 * stays unseeded until a run's seed drives it too (planned, with KoTH map
+	 * generation).
 	 */
 	public void seedRandom(long seed) {
 		random.setSeed(seed);
+		roamRandom.setSeed(seed);
 	}
 
 	/**
-	 * @return a new roaming in-map brain for one bot, drawing from the shared
-	 *         random source and searching with the shared path finder
+	 * @return a new roaming in-map brain for one bot, drawing from the roaming
+	 *         brains' shared random source and searching with the shared path
+	 *         finder
 	 */
 	public RoamingBrain roamingBrain() {
 		if (finder == null) {
 			finder = new AStarPathFinder(Ioc.resolve(JavaPlugin.class));
 		}
-		return new RoamingBrain(random, finder);
+		return new RoamingBrain(roamRandom, finder);
 	}
 
 	/**
