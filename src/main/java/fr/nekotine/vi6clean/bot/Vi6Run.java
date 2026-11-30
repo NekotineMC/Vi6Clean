@@ -41,8 +41,9 @@ public class Vi6Run implements IPluginModule, Listener {
 
 		private int games;
 
-		// The command, then each lobby return
-		private long gameStartNanos = System.nanoTime();
+		// The command, then each lobby return; game time, so the logged duration
+		// is the same at any tick rate
+		private int gameStartTick = Bukkit.getCurrentTick();
 
 		private Run(int requested, int added, long seed) {
 			this.requested = requested;
@@ -76,7 +77,7 @@ public class Vi6Run implements IPluginModule, Listener {
 		if (run == null) {
 			return;
 		}
-		var endNanos = System.nanoTime();
+		var endTick = Bukkit.getCurrentTick();
 		var stolen = event.getArtefactScores().values().stream().filter(s -> s < 3).count();
 		var escaped = event.getArtefactScores().values().stream().filter(s -> s == 1).count();
 		var reason = event.getReason().code();
@@ -87,8 +88,8 @@ public class Vi6Run implements IPluginModule, Listener {
 				return;
 			}
 			run.games++;
-			var seconds = (endNanos - run.gameStartNanos) / 1_000_000_000L;
-			run.gameStartNanos = endNanos;
+			var seconds = (endTick - run.gameStartTick) / 20;
+			run.gameStartTick = endTick;
 			logger.info("Game ended: game=" + run.games + ", reason=" + reason + ", stolen=" + stolen + ", escaped="
 					+ escaped + ", duration=" + seconds + "s, seed=" + run.seed);
 		});
