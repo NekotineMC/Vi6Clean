@@ -24,6 +24,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -223,6 +224,35 @@ class Vi6PathRulesIT {
 		});
 	}
 
+	/**
+	 * Loads the chunks a search between {@code a} and {@code b} may read, and holds
+	 * them with a plugin ticket until {@link #release}: no player keeps them
+	 * loaded, and the server unloads idle chunks after
+	 * {@code delay-chunk-unloads-by}, counted in ticks, so within a second at the
+	 * test tick rate. A search reads an unloaded chunk as impassable. Main thread
+	 * only.
+	 */
+	private static List<Chunk> hold(Location a, Location b, int margin) {
+		var world = a.getWorld();
+		var plugin = JavaPlugin.getPlugin(Vi6Main.class);
+		var chunks = new ArrayList<Chunk>();
+		for (int cx = (Math.min(a.getBlockX(), b.getBlockX()) - margin) >> 4; cx <= (Math.max(a.getBlockX(),
+				b.getBlockX()) + margin) >> 4; cx++) {
+			for (int cz = (Math.min(a.getBlockZ(), b.getBlockZ()) - margin) >> 4; cz <= (Math.max(a.getBlockZ(),
+					b.getBlockZ()) + margin) >> 4; cz++) {
+				var chunk = world.getChunkAt(cx, cz);
+				chunk.addPluginChunkTicket(plugin);
+				chunks.add(chunk);
+			}
+		}
+		return chunks;
+	}
+
+	private static void release(List<Chunk> chunks) {
+		var plugin = JavaPlugin.getPlugin(Vi6Main.class);
+		chunks.forEach(chunk -> chunk.removePluginChunkTicket(plugin));
+	}
+
 	private static boolean crosses(PathResult path, BoundingBox gate) {
 		return path.getPoints().stream().anyMatch(p -> gate.overlaps(BoundingBox.of(p.getBlock())));
 	}
@@ -240,6 +270,7 @@ class Vi6PathRulesIT {
 		var finder = finder(GATE_MARGIN);
 		assertEquals(Material.GRAY_STAINED_GLASS, ForcefieldHandler.FIELD_MATERIAL,
 				"Vi6PathRulesTest copies the field material");
+		var held = PaperServer.onMain(() -> hold(gate.sideA(), gate.sideB(), GATE_MARGIN));
 		try {
 			fill(cells, ForcefieldHandler.FIELD_MATERIAL);
 			var guard = PaperServer.onMain(() -> Vi6PathRules.guard(map()));
@@ -263,6 +294,7 @@ class Vi6PathRulesIT {
 		} finally {
 			PaperServer.onMain(() -> {
 				saved.forEach((cell, data) -> cell.setBlockData(data, false));
+				release(held);
 				return null;
 			});
 		}

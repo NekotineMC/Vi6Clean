@@ -104,6 +104,11 @@ paperJunitServer {
     targetPlugin = "Vi6Clean"
     pluginJar = tasks.shadowJar.flatMap { it.archiveFile }
     bundle = layout.projectDirectory.dir("test-bundle")
+    // Bot tests wait on game ticks: 200 TPS runs them about 10x sooner. Not
+    // higher: async path searches and chunk tickets then span too many ticks
+    // for the tests' tick budgets (1000 TPS fails Vi6PathRulesIT and
+    // Vi6RoamingIT). -Pvi6.itTickRate=20 restores the vanilla pace.
+    tickRate = providers.gradleProperty("vi6.itTickRate").map(String::toFloat).orElse(200f)
 }
 
 tasks.withType<JavaCompile> {
