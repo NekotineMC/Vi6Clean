@@ -104,6 +104,11 @@ paperJunitServer {
     targetPlugin = "Vi6Clean"
     pluginJar = tasks.shadowJar.flatMap { it.archiveFile }
     bundle = layout.projectDirectory.dir("test-bundle")
+    // Bot tests wait on game ticks: 1000 TPS runs the server about as fast as
+    // it can tick. Async work (path searches, chunk loads) then spans more
+    // ticks, as on a slow machine; results must not depend on it.
+    // -Pvi6.itTickRate=20 restores the vanilla pace.
+    tickRate = providers.gradleProperty("vi6.itTickRate").map(String::toFloat).orElse(1000f)
 }
 
 tasks.withType<JavaCompile> {
