@@ -38,10 +38,11 @@ Requires JDK 25. Run `gradlew` (`gradlew.bat` on Windows) to build the plugin ja
 - It removes every bot, then adds `min(count, 6 - humans online)` bots. It refuses outside the lobby, and when 6 humans are online.
 - Humans online stay in the game and must ready up in every game of the run.
 - Games loop until the next `/bot run` or a reset.
+- In the map, every bot (from `/bot run` or `/bot add`) roams between the map's areas (artefacts, room captors, KoTHs) for the whole round. A thief bot walks in through its entrance, steals the first artefact it walks into when it may (it stays in the zone until the capture completes, and gives up if a guard steps in), then, once it may leave, walks out through the nearest exit. Bots buy no tools and do not fight.
 - The server log gets `Run started: requested=..., added=..., seed=...`, then one line per game: `Game ended: game=N, reason=lost-timer|all-thieves-left, stolen=..., escaped=..., duration=Ns, seed=...`.
 
 ### What the seed replays
 
-The seed (random when omitted) only replays which entrance each thief bot picks in preparation. Teams do not depend on it: a bot joins the smaller team, guards on a tie, in roster order. Everything else stays random from one run to the next, even with the same seed: KoTH placement and effects, the weather, each player's free rune, the entrance given to a thief who picked none, and the random parts of some tools (lantern, shadow, smoke pool).
+The seed (random when omitted) only replays which entrance each thief bot picks in preparation. Teams do not depend on it: a bot joins the smaller team, guards on a tie, in roster order. Everything else stays random from one run to the next, even with the same seed: KoTH placement and effects, the weather, each player's free rune, the entrance given to a thief who picked none, and the random parts of some tools (lantern, shadow, smoke pool). The areas roaming bots pick as goals in the map are not replayed either: when a bot draws its next goal depends on how its walks go.
 
 The seed is meant to drive more of a run later, KoTH map generation for one; update this section when it does.

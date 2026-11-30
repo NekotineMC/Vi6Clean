@@ -45,11 +45,14 @@ public final class PhaseBrain implements BotBrain {
 	}
 
 	/**
+	 * @param inMap
+	 *            the brain of the map phases, a {@link RoamingBrain} for standard
+	 *            bots
 	 * @return the standard brains: lobby team pick and ready, preparation entrance
-	 *         and ready, idle in the map
+	 *         and ready, then {@code inMap} in the map
 	 */
-	public static PhaseBrain standard(BotTeamIntent intent, RandomGenerator random) {
-		return new PhaseBrain(new LobbyBrain(intent), new PreparationBrain(random), IDLE);
+	public static PhaseBrain standard(BotTeamIntent intent, RandomGenerator random, BotBrain inMap) {
+		return new PhaseBrain(new LobbyBrain(intent), new PreparationBrain(random), inMap);
 	}
 
 	public BotBrain lobby() {

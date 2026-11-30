@@ -44,6 +44,7 @@ import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.module.ModuleManager;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.bot.PreparationBrain;
+import fr.nekotine.vi6clean.bot.RoamingBrain;
 import fr.nekotine.vi6clean.bot.Vi6Bots;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInfiltration;
@@ -57,8 +58,8 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * on short timers with no KoTH. Each game goes lobby, preparation,
  * infiltration, lobby and logs one summary line; the 6-bot run starts with
  * nothing of the first left; a seed gives the same entrance picks every
- * repetition. Replay a failure by hand with {@code bot run 4 42} then
- * {@code bot run 6 7}.
+ * repetition; every bot roams in the map with a {@link RoamingBrain}. Replay a
+ * failure by hand with {@code bot run 4 42} then {@code bot run 6 7}.
  */
 class Vi6SoakIT {
 
@@ -238,16 +239,33 @@ class Vi6SoakIT {
 
 		private int thiefSpawns;
 
-		/** Records the current phase, and the picks once in infiltration. */
+		/** Whether a guard's roaming brain picked a goal in infiltration. */
+		private boolean guardRoamed;
+
+		/**
+		 * Records the current phase, the picks once in infiltration, and whether a
+		 * guard roamed.
+		 */
 		void sample() {
 			var label = phaseLabel();
 			if (phases.isEmpty() || !phases.getLast().equals(label)) {
 				phases.add(label);
 			}
-			if (picks == null && game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) != null) {
+			if (game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) == null) {
+				return;
+			}
+			if (picks == null) {
 				// The picks stay set until the next preparation
 				picks = readPicks();
 				thiefSpawns = currentMap().getThiefSpawns().size();
+			}
+			if (!guardRoamed) {
+				// A run's brains are built for it: goals picked are this game's
+				var bots = Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
+				var guards = game().getGuards();
+				guardRoamed = Ioc.resolve(BotRoster.class).list().stream().filter(b -> guards.contains(b.player()))
+						.map(b -> bots.getBrain(b) instanceof PhaseBrain p ? p.inMap() : null)
+						.anyMatch(b -> b instanceof RoamingBrain r && r.goalsPicked() > 0);
 			}
 		}
 
@@ -274,6 +292,7 @@ class Vi6SoakIT {
 					.map(SETUP::matcher).filter(Matcher::matches).map(m -> m.group(1)).toList();
 			assertEquals(SETUPS, setups, "phases set up, " + what);
 			assertNotNull(picks, "no pick read in infiltration");
+			assertTrue(guardRoamed, "no guard picked a roaming goal, " + what);
 			assertTrue(thiefSpawns >= 2, "the map has " + thiefSpawns + " thief spawn(s): the replay check is moot");
 			var first = FIRST_PICKS.putIfAbsent(count, picks);
 			if (first != null) {
@@ -304,6 +323,7 @@ class Vi6SoakIT {
 			var result = new TreeMap<String, String>();
 			for (var bot : Ioc.resolve(BotRoster.class).list()) {
 				var brain = assertInstanceOf(PhaseBrain.class, bots.getBrain(bot), bot.name() + " brain");
+				assertInstanceOf(RoamingBrain.class, brain.inMap(), bot.name() + " in-map brain");
 				var picked = assertInstanceOf(PreparationBrain.class, brain.preparation(), bot.name() + " brain")
 						.pickedEntrance();
 				if (thieves.contains(bot.player())) {

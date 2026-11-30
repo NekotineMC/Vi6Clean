@@ -2,6 +2,7 @@ package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,7 +14,9 @@ import java.util.Random;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
@@ -22,9 +25,11 @@ import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.module.ModuleManager;
 import fr.nekotine.core.wrapper.WrappingModule;
+import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.BotTeamIntent;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.bot.PreparationBrain;
+import fr.nekotine.vi6clean.bot.RoamingBrain;
 import fr.nekotine.vi6clean.bot.Vi6Bots;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInfiltration;
@@ -35,7 +40,8 @@ import io.papermc.paper.util.Tick;
 
 /**
  * Bot brains get through preparation with the commands a player sends: thieves
- * pick an entrance, everyone readies up, then they stay idle in the map.
+ * pick an entrance, everyone readies up, and thieves start infiltration at
+ * their entrance with a roaming in-map brain.
  */
 class Vi6BotPreparationIT {
 
@@ -43,8 +49,6 @@ class Vi6BotPreparationIT {
 
 	/** Infiltration must start within this many ticks of the brains starting. */
 	private static final int PREPARATION_TIMEOUT_TICKS = 100;
-
-	private static final int IDLE_TICKS = 40;
 
 	/** The picks of the first repetition, compared with the next ones. */
 	private static Map<String, String> firstPicks;
@@ -59,10 +63,12 @@ class Vi6BotPreparationIT {
 	}
 
 	@RepeatedTest(3)
-	void twoAgainstTwoGetThroughPreparationAndStayIdle() throws Exception {
+	void twoAgainstTwoGetThroughPreparationAtTheirEntrances() throws Exception {
 		try (var capture = new LogCapture()) {
 			setUp();
-			PaperServer.onMain(() -> {
+			// Thief positions on infiltration's first sampled tick, before bots walk far
+			var spawned = new HashMap<String, Location>();
+			var sampler = PaperServer.onMain(() -> {
 				var duration = Tick.tick()
 						.fromDuration(Ioc.resolve(ConfigManager.class).getConfig().game().preparation().duration());
 				assertTrue(duration > 2 * PREPARATION_TIMEOUT_TICKS,
@@ -71,52 +77,45 @@ class Vi6BotPreparationIT {
 				bots.seedRandom(SEED);
 				guards.forEach(b -> bots.setIntent(b, BotTeamIntent.GUARD));
 				thieves.forEach(b -> bots.setIntent(b, BotTeamIntent.THIEF));
-				return null;
+				return Bukkit.getScheduler().runTaskTimer(JavaPlugin.getPlugin(Vi6Main.class), () -> {
+					if (spawned.isEmpty() && game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) != null) {
+						thieves.forEach(t -> spawned.put(t.name(), t.player().getLocation()));
+					}
+				}, 0, 1);
 			});
-			PaperServer.awaitUntil(() -> game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) != null,
-					PREPARATION_TIMEOUT_TICKS);
+			try {
+				PaperServer.awaitUntil(() -> !spawned.isEmpty(), PREPARATION_TIMEOUT_TICKS);
+			} finally {
+				PaperServer.onMain(() -> {
+					sampler.cancel();
+					return null;
+				});
+			}
 
 			var picks = PaperServer.onMain(() -> {
 				var result = new TreeMap<String, String>();
 				for (var thief : thieves) {
 					var brain = (PhaseBrain) vi6Bots().getBrain(thief);
 					assertNotNull(brain, thief.name() + " lost its brain");
+					assertInstanceOf(RoamingBrain.class, brain.inMap(), thief.name() + " in-map brain");
 					var picked = ((PreparationBrain) brain.preparation()).pickedEntrance();
 					assertNotNull(picked, thief.name() + " picked no entrance");
 					result.put(thief.name(), picked);
 				}
 				for (var guard : guards) {
 					var brain = (PhaseBrain) vi6Bots().getBrain(guard);
+					assertInstanceOf(RoamingBrain.class, brain.inMap(), guard.name() + " in-map brain");
 					assertNull(((PreparationBrain) brain.preparation()).pickedEntrance(),
 							guard.name() + " (guard) picked an entrance");
 				}
-				return result;
-			});
-			// Teleports take a few ticks to reach a bot and be acked
-			PaperServer.awaitTicks(5);
-			var positions = PaperServer.onMain(() -> {
 				for (var thief : thieves) {
-					var spawn = Vi6TestHooks.thiefSpawn(picks.get(thief.name())).getSpawnPoint()
+					var spawn = Vi6TestHooks.thiefSpawn(result.get(thief.name())).getSpawnPoint()
 							.toLocation(game().getWorld());
-					var at = thief.player().getLocation();
+					var at = spawned.get(thief.name());
 					assertTrue(at.distance(spawn) <= 1,
-							thief.name() + " is at " + at + ", not at its entrance " + picks.get(thief.name()));
+							thief.name() + " was at " + at + ", not at its entrance " + result.get(thief.name()));
 				}
-				return locations();
-			});
-			PaperServer.awaitTicks(IDLE_TICKS);
-			PaperServer.onMain(() -> {
-				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class), "infiltration ended");
-				var now = locations();
-				for (var entry : positions.entrySet()) {
-					var before = entry.getValue();
-					var after = now.get(entry.getKey());
-					assertTrue(
-							Math.abs(before.getX() - after.getX()) < 1e-6
-									&& Math.abs(before.getZ() - after.getZ()) < 1e-6,
-							entry.getKey() + " moved from " + before + " to " + after);
-				}
-				return null;
+				return result;
 			});
 
 			if (firstPicks == null) {
@@ -218,18 +217,6 @@ class Vi6BotPreparationIT {
 
 	private Bot thief() {
 		return thieves.getFirst();
-	}
-
-	/** Main thread only. */
-	private Map<String, Location> locations() {
-		var result = new HashMap<String, Location>();
-		for (var bot : guards) {
-			result.put(bot.name(), bot.player().getLocation());
-		}
-		for (var bot : thieves) {
-			result.put(bot.name(), bot.player().getLocation());
-		}
-		return result;
 	}
 
 	private static Vi6Bots vi6Bots() {

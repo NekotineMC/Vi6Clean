@@ -179,3 +179,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-vi6-passability-rules-respect-entrances-exits-and-gates.md`
   summary: No test has a walking guard bot follow `Vi6PathRules.guard` through a field placed with `ForcefieldHandler#placeField`.
   evidence: Unverified (medium if wrong): the field opens only while the guard's feet are within the gate box expanded by 1; a 5.5 roaming IT crossing an active field would settle whether the walker gets through before its stuck timer.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-6-the-unattended-run-uses-roaming-bots.md`
+  summary: A leaving thief bot is slow to escape because `AStarPathFinder` returns partial paths (`canReachFinalPoint()` false) near several exits, so the walker goes `STUCK` and the thief cycles to the next exit.
+  evidence: Review pass 1 (blind), then a probe in Vi6StealIT case (a): on the test map, failures were all STUCK on a partial path, with `canLeaveMap()` true: a path starting on a ladder (Hangar, Camion), trapdoor floors (Jardin, Secretariat), a slab ceiling only a sneaking player fits under (Livraison). The thief left about 1500 ticks after the capture, on its second Hangar try. The human notes some exits also need parkour, which bots cannot do. Fix is NekotineCore A* work: trapdoor floors, sneak-height gaps, ladder starts.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-6-the-unattended-run-uses-roaming-bots.md`
+  summary: No test checks that a thief bot waits for `canLeaveMap()` before heading to an exit, or keeps roaming on a map with no standable exit spot.
+  evidence: Review pass 1 (verification gap). Low: `Vi6PhaseInMap` already refuses an early exit; the empty case needs a dedicated test map.
