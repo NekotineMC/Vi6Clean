@@ -80,7 +80,8 @@ public class Vi6Main extends NekotinePlugin implements Listener {
 			moduleManager.tryLoad(TickingModule.class);
 			moduleManager.tryLoad(PlayerDoubleEventGuard.class);
 			var cmanager = moduleManager.get(ConfigManager.class);
-			cmanager.setupAsync();
+			// Before the tool handlers, which read override-config
+			cmanager.setup();
 			Ioc.getProvider().registerSingleton(cmanager);
 			Vi6ResourcePack.setup();
 			var container = new ToolHandlerContainer();

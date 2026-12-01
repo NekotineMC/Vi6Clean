@@ -34,7 +34,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 
@@ -96,12 +95,6 @@ class Vi6SoakIT {
 	 * ones.
 	 */
 	private static final Map<Integer, Map<String, String>> FIRST_PICKS = new HashMap<>();
-
-	@BeforeAll
-	static void waitForAsyncConfigLoad() throws Exception {
-		// ConfigManager.setupAsync() loads config.yml off the main thread
-		PaperServer.awaitTicks(40);
-	}
 
 	@BeforeEach
 	@AfterEach

@@ -14,7 +14,6 @@ import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
@@ -38,12 +37,6 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * {@link ConfigManager#tryLoad()}, which {@link Vi6TestHooks#reset()} calls.
  */
 class Vi6PhaseDurationsIT {
-
-	@BeforeAll
-	static void waitForAsyncConfigLoad() throws Exception {
-		// ConfigManager.setupAsync() loads config.yml off the main thread.
-		PaperServer.awaitTicks(40);
-	}
 
 	@BeforeEach
 	void resetBefore() throws Exception {

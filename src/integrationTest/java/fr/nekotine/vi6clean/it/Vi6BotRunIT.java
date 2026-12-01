@@ -19,7 +19,6 @@ import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import fr.nekotine.core.bot.Bot;
@@ -44,12 +43,6 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * checks the phases of a game, a second run's clean start and seed replay.
  */
 class Vi6BotRunIT {
-
-	@BeforeAll
-	static void waitForAsyncConfigLoad() throws Exception {
-		// ConfigManager.setupAsync() loads config.yml off the main thread
-		PaperServer.awaitTicks(40);
-	}
 
 	@AfterEach
 	void reset() throws Exception {

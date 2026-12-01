@@ -13,6 +13,8 @@ Copy these from the dev or production server:
 - `plugins/FastAsyncWorldEdit-Paper-<version>.jar` and `plugins/FastAsyncWorldEdit/`
 - `plugins/Vi6Clean/` (`config.yml`, `koths/`, `tools/`, maps)
 
+Staging then writes stale values into the staged copy (not this folder): `game.preparation.duration-seconds: 123` in `config.yml` and `price: 1` in `tools/abyssal_relic.yml`, which boot must override (`Vi6ConfigIT`). So `config.yml` must keep `override-config: true` and both keys, or staging or the tests fail.
+
 A `plugins/Vi6Clean-*.jar` left here is ignored; the freshly built shadow jar is staged instead. Logs, `cache/`, `libraries/`, `versions/`, root jars and `session.lock` are skipped too.
 
 The Paper version comes from the build's locked dev bundle, not from this folder.
