@@ -97,9 +97,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-1-a-bot-joins-the-vi6-lobby-like-a-player.md`
   summary: On server stop with bots online, `Vi6Main.onDisable` closes the game before `super.onDisable()` unloads the roster, so bots quit after the game is torn down; check the log stays clean, or remove bots before `game.close()`.
   evidence: Review pass 1 (B7), medium unverified: stop the IT server with a bot online and look for exceptions after "Bot_x left the game".
-- source_spec: `_bmad-output/implementation-artifacts/spec-2-2-the-operator-adds-lists-and-removes-bots-with-commands.md`
-  summary: Document the op-only `/bot add <count> <guard|thief|any>`, `/bot list` and `/bot remove <name|all>` commands and their 6-player cap in Vi6 `AGENTS.md` "Where things are".
-  evidence: Review pass 1 (B13): the commands exist only in code and the spec.
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-phase-durations-can-be-shortened-without-changing-the-game-for-humans.md`
   summary: No test shows that shortened delay-between-capture and delay-before-escape values reach InMapPhasePlayerWrapper's capture and escape unlock timers.
   evidence: Vi6PhaseDurationsIT's round has no thief inside the map, so thiefScheduleCanCaptureArtefact / thiefScheduleCanLeaveMap never run; Story 3.4 should assert canCaptureArtefact and canLeaveMap turn true after the shortened ticks.
@@ -151,19 +148,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-4-the-operator-starts-an-unattended-run-with-one-command.md`
   summary: The humans-online paths of `bot run` (humans kept, `6 - humans` bots added, refusal when no room) and the partial-spawn rollback never run in a test.
   evidence: Review pass 1 (verification gap). The harness has no human player; check them on the dev server in Story 4.6.
-- source_spec: `_bmad-output/implementation-artifacts/spec-4-4-the-operator-starts-an-unattended-run-with-one-command.md`
-  summary: `/bot run <count> [seed]` has no operator documentation (looping games, seed replay, humans reducing the bot count); AGENTS.md "Running and verifying" is the likely home.
-  evidence: Review pass 1 (blind). Agent-context files are edited outside story builds.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-a-soak-test-runs-4-bot-and-6-bot-games-to-a-result.md`
   summary: IT helper copies remain after the Story 4.5 consolidation: `Vi6BotMixedLobbyIT`, `Vi6BotBrainIT` and `Vi6BotCommandsIT` keep private `run(String)` copies, and five ITs repeat the `awaitTicks(40)` config-load wait.
   evidence: Review pass 1 (blind). Pre-existing copies; `Vi6TestHooks.run` now exists to replace them.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-a-soak-test-runs-4-bot-and-6-bot-games-to-a-result.md`
   summary: The soak test's "no stale `Bot_` scoreboard entry" check cannot fail for first-run bots, because the 6-bot run reuses `Bot_1`..`Bot_4` and all are online again when it runs.
   evidence: Review pass 1 (edge-case, verification-gap). The check moved verbatim from `Vi6BotRunIT`, which had the same weakness. `Vi6TestHooksIT` already pins per-name scoreboard cleanup after `reset()`. A real check would record the first run's scores and teams per name and assert them reset before the new bots join.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-4-6-unattended-runs-work-on-the-dev-server.md`
-  summary: Add a `/bot stop` command that ends an unattended run and leaves an empty lobby.
-  evidence: A run loops until the next `bot run` or a reset; on the dev server the only console way to stop one is `bot remove all`, and the next `bot run` must land inside the 10 s lobby ready delay.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-6-unattended-runs-work-on-the-dev-server.md`
   summary: `Vi6BotBrainIT` sets the short lobby ready delay without the 40-tick wait for the async config load that five other ITs do (unverified, medium if true).

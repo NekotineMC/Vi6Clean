@@ -165,7 +165,17 @@ public class Vi6BotCommands {
 					Ioc.resolve(ModuleManager.class).get(Vi6Bots.class).forgetAllBut(roster.list());
 					sender.sendMessage(Component.text(matching.size() + " bot(s) retiré(s)", NamedTextColor.GREEN));
 				});
-		new CommandAPICommand("bot").withPermission(CommandPermission.OP).withSubcommands(add, list, remove, run)
+		var stop = new CommandAPICommand("stop").withPermission(CommandPermission.OP).executes((sender, _) -> {
+			if (!Ioc.resolve(ModuleManager.class).get(Vi6Run.class).isActive()) {
+				sender.sendMessage(Component.text("Stop refusé: aucun run en cours", NamedTextColor.RED));
+				return;
+			}
+			var removed = Vi6GameReset.clearBots().size();
+			logger.info("Run stopped: removed=" + removed);
+			sender.sendMessage(Component.text("Run arrêté: " + removed + " bot(s) retiré(s), retour au lobby",
+					NamedTextColor.GREEN));
+		});
+		new CommandAPICommand("bot").withPermission(CommandPermission.OP).withSubcommands(add, list, remove, run, stop)
 				.register();
 	}
 

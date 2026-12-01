@@ -31,13 +31,26 @@ then delete the leftover top-level `paper-junit-server/` folder (Git leaves it b
 
 Requires JDK 25. Run `gradlew` (`gradlew.bat` on Windows) to build the plugin jar; see `AGENTS.md` for the build, test and deployment details.
 
+## Bot commands
+
+Bots are fake players that join the lobby like humans. Every `/bot` subcommand is OP-only and works from the console and over RCON. `/bot add` and `/bot run` never take the players online past 6, humans and bots together (nothing stops more humans from joining). When the bots are unavailable (see the server log), every subcommand replies `Bots indisponibles`.
+
+| Command | What it does |
+| --- | --- |
+| `/bot add <count> <guard\|thief\|any>` | Adds `count` (1 to 6) bots named `Bot_N` (the first free numbers) at the world spawn. Each joins the lobby, picks the team it was asked for (`any` joins the smaller team, guards on a tie) and readies up after `bots.lobby-ready-delay-seconds` (10 s by default), in every lobby, so the game starts once every player is ready. Refused when the game would go over 6 players. |
+| `/bot list` | One line per bot: its name, the team it asked for, its current team and whether it is active or failed. |
+| `/bot remove <name\|all>` | Removes one bot by name (case-insensitive), or every bot. A removed bot quits like a player. |
+| `/bot run <4\|6> [seed]` | Starts an unattended run; see below. |
+| `/bot stop` | Ends the unattended run in progress: removes every bot, including those added with `/bot add`, and goes back to the lobby, which stays empty of bots. Humans stay, unready. The log gets `Run stopped: removed=N`. Refused, changing nothing, when no run is in progress. |
+
 ## Unattended bot runs
 
-`/bot run <4|6> [seed]` (OP; works from the console and over RCON) starts a game played by bots, from the lobby:
+`/bot run <4|6> [seed]` starts a game played by bots, from the lobby:
 
 - It removes every bot, then adds `min(count, 6 - humans online)` bots. It refuses outside the lobby, and when 6 humans are online.
 - Humans online stay in the game and must ready up in every game of the run.
-- Games loop until the next `/bot run` or a reset.
+- Games loop until `/bot stop`, the next `/bot run` or a reset. Stopping mid-game ends that game without its `Game ended` line. `/bot remove all` does not end a run: with humans online, its games keep looping.
+- If a bot fails to join, the run is cancelled (`Run annulé`) and every bot is removed.
 - In the map, every bot (from `/bot run` or `/bot add`) roams between the map's areas (artefacts, room captors, KoTHs) for the whole round. A thief bot walks in through its entrance, steals the first artefact it walks into when it may (it stays in the zone until the capture completes, and gives up if a guard steps in), then, once it may leave, walks out through the nearest exit. Bots buy no tools and do not fight.
 - The server log gets `Run started: requested=..., added=..., seed=...`, then one line per game: `Game ended: game=N, reason=lost-timer|all-thieves-left, stolen=..., escaped=..., duration=Ns, seed=...`. `duration` is game time (ticks / 20), so it matches the round timers whatever the server's tick rate.
 
