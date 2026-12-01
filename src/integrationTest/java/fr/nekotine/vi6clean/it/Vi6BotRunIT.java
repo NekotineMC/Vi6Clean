@@ -19,7 +19,6 @@ import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import fr.nekotine.core.bot.Bot;
@@ -40,16 +39,10 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * {@code /bot run} starts an unattended run from a clean roster; its games loop
  * and each logs one summary line once back in the lobby, where the bots wait
  * the lobby ready delay before readying up so another run can start.
- * {@link Vi6SoakIT} checks the phases of a game, a second run's clean start and
- * seed replay.
+ * {@code /bot stop} ends a run and leaves an empty lobby. {@link Vi6SoakIT}
+ * checks the phases of a game, a second run's clean start and seed replay.
  */
 class Vi6BotRunIT {
-
-	@BeforeAll
-	static void waitForAsyncConfigLoad() throws Exception {
-		// ConfigManager.setupAsync() loads config.yml off the main thread
-		PaperServer.awaitTicks(40);
-	}
 
 	@AfterEach
 	void reset() throws Exception {
@@ -145,6 +138,52 @@ class Vi6BotRunIT {
 					"aborted game logged: " + capture.messages());
 			PaperServer.onMain(() -> {
 				assertFalse(Ioc.resolve(ModuleManager.class).get(Vi6Run.class).isActive(), "run still active");
+				return null;
+			});
+			assertCleanLog(capture);
+		}
+	}
+
+	@Test
+	void botStopMidGameEndsTheRunInAnEmptyLobby() throws Exception {
+		Vi6TestHooks.reset();
+		shortTimersWithoutKoths();
+		try (var capture = new LogCapture()) {
+			run("bot run 4 42");
+			PaperServer.awaitUntil(() -> game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) != null,
+					GAME_TIMEOUT_TICKS);
+			assertEquals(List.of("Run arrêté: 4 bot(s) retiré(s), retour au lobby"), run("bot stop"));
+			assertTrue(capture.messages().contains("Run stopped: removed=4"), "no stop line in " + capture.messages());
+			PaperServer.onMain(() -> {
+				assertFalse(Ioc.resolve(ModuleManager.class).get(Vi6Run.class).isActive(), "run still active");
+				assertEquals(List.of(), Ioc.resolve(BotRoster.class).list(), "bots left in the roster");
+				assertTrue(Bukkit.getOnlinePlayers().stream().noneMatch(p -> p.getName().startsWith("Bot_")),
+						"a bot is still online");
+				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseLobby.class), "not in the lobby");
+				return null;
+			});
+			// Longer than the shortened lost timer and end-spectator time: the stopped
+			// game's round end must not log a line
+			PaperServer.awaitTicks(120);
+			assertTrue(capture.messages().stream().noneMatch(m -> m.startsWith("Game ended:")),
+					"stopped game logged: " + capture.messages());
+			PaperServer.onMain(() -> {
+				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseLobby.class), "left the lobby");
+				return null;
+			});
+			assertCleanLog(capture);
+		}
+	}
+
+	@Test
+	void botStopWithoutARunIsRefused() throws Exception {
+		Vi6TestHooks.reset();
+		var hooks = Vi6TestHooks.spawnBots(2);
+		try (var capture = new LogCapture()) {
+			assertEquals(List.of("Stop refusé: aucun run en cours"), run("bot stop"));
+			PaperServer.onMain(() -> {
+				assertEquals(hooks, Ioc.resolve(BotRoster.class).list(), "the roster changed");
+				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseLobby.class), "left the lobby");
 				return null;
 			});
 			assertCleanLog(capture);

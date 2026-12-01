@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import fr.nekotine.core.bot.BotRoster;
@@ -27,12 +26,6 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * that phase complete on the next tick; an emptied lobby stays.
  */
 class Vi6LeaveCompletionIT {
-
-	@BeforeAll
-	static void waitForAsyncConfigLoad() throws Exception {
-		// ConfigManager.setupAsync() loads config.yml off the main thread
-		PaperServer.awaitTicks(40);
-	}
 
 	@AfterEach
 	void reset() throws Exception {

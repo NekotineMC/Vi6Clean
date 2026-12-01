@@ -19,7 +19,7 @@ import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 /**
  * The unattended run started by {@code /bot run}: logs one summary line for
  * each of its games once the game is back in the lobby. Games loop until the
- * next run or a reset, which {@link #abort() aborts} it.
+ * next run, {@code /bot stop} or a reset, which {@link #abort() aborts} it.
  */
 public class Vi6Run implements IPluginModule, Listener {
 

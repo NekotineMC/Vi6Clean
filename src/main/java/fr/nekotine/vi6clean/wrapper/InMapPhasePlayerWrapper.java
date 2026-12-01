@@ -29,7 +29,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
-import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -287,14 +286,10 @@ public class InMapPhasePlayerWrapper extends WrapperBase<Player> {
 						}
 					};
 					// Owned by the infiltration phase: cancelled when the round is torn down, not
-					// when this player is (a dead thief who quits still loses his artefacts)
-					var deathPhase = game.getPhaseMachine().getPhase(Vi6PhaseInfiltration.class);
-					var delayTicks = Tick.tick().fromDuration(deathDelay);
-					if (deathPhase != null) {
-						deathPhase.scheduleDeathDelay(afterDelay, delayTicks);
-					} else {
-						Bukkit.getScheduler().runTaskLater(Ioc.resolve(JavaPlugin.class), afterDelay, delayTicks);
-					}
+					// when this player is (a dead thief who quits still loses his artefacts). The
+					// infiltration wrapper only exists while that phase runs.
+					game.getPhaseMachine().getPhase(Vi6PhaseInfiltration.class).scheduleDeathDelay(afterDelay,
+							Tick.tick().fromDuration(deathDelay));
 					return;
 				case ALIVE :
 					stolen.forEach(a -> phaseInMap.thiefObjectiveEscaped(a));
