@@ -150,3 +150,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-load-config-before-tool-handlers.md`
   summary: No test pins that `Vi6Main.onEnable` calls `ConfigManager.setup()` before `ToolHandlerContainer.discoverHandlers()`; moving it back below keeps every test green.
   evidence: Review (blind). The staged bundle says `override-config: true`, the in-memory default too, so the order only shows with `override-config: false` at boot. `Vi6ConfigIT.setupWithOverrideFalseKeepsServerValues` builds a handler after `setup()` by hand. A covering test needs a second server boot staged with `override-config: false`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
+  summary: Thief bots flee: a thief bot that sees a guard within a set range walks to its nearest exit's standable spot (walker plus `Vi6PathRules.thiefInside(map, canLeaveMap())`), never attacks, keeps leaving if already walking out, and roams again after a set time with no guard in range and sight; its IT has a chasing guard bot and checks the thief flees and never damages the guard.
+  evidence: Human decision (2026-12-01) while planning Story 6.2: the guard and thief halves are split to fit the spec size; 6.2 keeps the guard chase. The retreat point is always the nearest exit, not the entrance (same decision). Brains stay out of `/bot add` and `/bot run` until 6.4.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
+  summary: `Vi6ChaseIT.aGuardGivesUpAThiefLostForLoseTicks` may flake: the guard keeps pathing to the teleported thief and could regain sight before `LOSE_TICKS`, dropping it late.
+  evidence: Review (blind, edge-case), unverified medium; green on 4 full runs. Settle by asserting the far spot is out of sight and unreachable within `LOSE_TICKS` at walk speed, or by tracing the guard during the test.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
+  summary: No test pins that `ChaseBrain` gives up only after `LOSE_TICKS` ticks out of range or sight in a row (the counter reset when the thief is seen again).
+  evidence: Review (verification gap), pre-verified: deleting `lostTicks = 0` in the in-sight branch keeps every test green. Needs a repeatable out-of-sight, back, out-again sequence on the test map.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
+  summary: A guard engaged on a thief it sees but cannot reach stands still while the thief stays put: the walker is STUCK and `lostTicks` resets every tick in sight.
+  evidence: Review (edge-case), unverified medium. Settle with a still thief on an unreachable ledge in sight. Related to Story 6.1's deferred MeleeController stuck-walker entry.

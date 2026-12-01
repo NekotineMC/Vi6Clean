@@ -88,10 +88,23 @@ public class Vi6Bots implements IPluginModule, Listener {
 	 *         finder
 	 */
 	public RoamingBrain roamingBrain() {
+		return new RoamingBrain(roamRandom, finder());
+	}
+
+	/**
+	 * @return a new chasing in-map brain for one bot: it roams as
+	 *         {@link #roamingBrain()} does, from the same random source and finder,
+	 *         and a guard chases the thieves it sees
+	 */
+	public ChaseBrain chaseBrain() {
+		return new ChaseBrain(roamRandom, finder());
+	}
+
+	private PathFinder finder() {
 		if (finder == null) {
 			finder = new AStarPathFinder(Ioc.resolve(JavaPlugin.class));
 		}
-		return new RoamingBrain(roamRandom, finder);
+		return finder;
 	}
 
 	/**
