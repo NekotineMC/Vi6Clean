@@ -129,11 +129,21 @@ public class RoamingBrain implements BotBrain {
 		this.finder = Objects.requireNonNull(finder, "finder");
 	}
 
-	@Override
-	public void tick(Bot bot) {
+	/**
+	 * @return the walker this brain drives {@code bot}'s body with, created on
+	 *         first use: a brain wrapping this one (e.g. {@link ChaseBrain}) drives
+	 *         the same walker, so the body has one
+	 */
+	public PathWalker walker(Bot bot) {
 		if (walker == null) {
 			walker = new PathWalker(bot.body());
 		}
+		return walker;
+	}
+
+	@Override
+	public void tick(Bot bot) {
+		var walker = walker(bot);
 		var player = bot.player();
 		var wrapper = Ioc.resolve(WrappingModule.class).getWrapperOptional(player, InMapPhasePlayerWrapper.class)
 				.orElse(null);
