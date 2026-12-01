@@ -297,18 +297,7 @@ public class RoamingBrain implements BotBrain {
 	 */
 	private boolean startLeaving(PathWalker walker, Player player, Vi6Map map, World world) {
 		if (exitSpots == null) {
-			var spots = new ArrayList<Location>();
-			var exits = map.getExits();
-			if (exits != null) {
-				exits.entrySet().stream().filter(e -> e.getKey() != null && e.getValue() != null)
-						.sorted(Map.Entry.comparingByKey()).forEach(e -> {
-							var spot = RoamAreas.standableSpot(world, e.getValue());
-							if (spot != null) {
-								spots.add(spot);
-							}
-						});
-			}
-			exitSpots = List.copyOf(spots);
+			exitSpots = RoamAreas.exitSpots(map, world);
 		}
 		if (exitSpots.isEmpty()) {
 			return false;

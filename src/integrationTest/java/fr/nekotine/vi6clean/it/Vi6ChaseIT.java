@@ -60,7 +60,7 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 class Vi6ChaseIT {
 
 	/** How far from the guard a thief is placed in sight, in blocks. */
-	private static final double NEAR = 8;
+	static final double NEAR = 8;
 
 	/** Ticks the guard may take to engage a thief in sight. */
 	private static final int ENGAGE_TICKS = 20;
@@ -89,15 +89,15 @@ class Vi6ChaseIT {
 		Vi6TestHooks.reset();
 	}
 
-	private static Vi6Bots vi6Bots() {
+	static Vi6Bots vi6Bots() {
 		return Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
 	}
 
 	/** A guard and thieves in infiltration, the thieves at their spawn. */
-	private record Round(Bot guard, List<Bot> thieves, String spawn) {
+	record Round(Bot guard, List<Bot> thieves, String spawn) {
 	}
 
-	private static Round round(int thieves) throws Exception {
+	static Round round(int thieves) throws Exception {
 		var bots = Vi6TestHooks.spawnBots(1 + thieves);
 		var guard = bots.getFirst();
 		var thiefBots = bots.subList(1, bots.size());
@@ -122,7 +122,7 @@ class Vi6ChaseIT {
 	 *         entrance box (by a block), nearest {@link #NEAR} first; main thread
 	 *         only
 	 */
-	private static List<Location> spots(Location anchor, double min, double max) {
+	static List<Location> spots(Location anchor, double min, double max) {
 		var map = map();
 		var avoid = new ArrayList<BoundingBox>();
 		map.getExits().values().stream().filter(Objects::nonNull).forEach(b -> avoid.add(b.clone().expand(1)));
@@ -163,7 +163,7 @@ class Vi6ChaseIT {
 	/**
 	 * @return whether blocks hide a player's eye at {@code spot} from {@code eye}
 	 */
-	private static boolean blocked(Location eye, Location spot) {
+	static boolean blocked(Location eye, Location spot) {
 		var to = spot.clone().add(0, 1.62, 0).toVector();
 		var direction = to.clone().subtract(eye.toVector());
 		double distance = direction.length();
@@ -177,8 +177,8 @@ class Vi6ChaseIT {
 	 *
 	 * @return where it was placed
 	 */
-	private static Location placeThief(Bot guard, Bot thief, List<Location> candidates, boolean sight,
-			List<Location> others) throws Exception {
+	static Location placeThief(Bot guard, Bot thief, List<Location> candidates, boolean sight, List<Location> others)
+			throws Exception {
 		var eye = PaperServer.onMain(() -> guard.player().getEyeLocation());
 		var misses = new ArrayList<String>();
 		int tries = 0;
@@ -205,7 +205,7 @@ class Vi6ChaseIT {
 				+ misses.subList(0, Math.min(5, misses.size())));
 	}
 
-	private static Location guardAnchor(Round round) throws Exception {
+	static Location guardAnchor(Round round) throws Exception {
 		return PaperServer.onMain(() -> round.guard().player().getLocation());
 	}
 
@@ -223,7 +223,7 @@ class Vi6ChaseIT {
 	}
 
 	/** Gives the bot a new chase brain; main thread only. */
-	private static ChaseBrain install(Bot bot) {
+	static ChaseBrain install(Bot bot) {
 		var chase = vi6Bots().chaseBrain();
 		vi6Bots().setBrain(bot, new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, chase));
 		return chase;
@@ -261,7 +261,7 @@ class Vi6ChaseIT {
 	}
 
 	/** Records every entity damage: damager and victim names. */
-	private static final class Hits implements Listener {
+	static final class Hits implements Listener {
 
 		final ConcurrentLinkedQueue<String> hits = new ConcurrentLinkedQueue<>();
 
@@ -404,7 +404,7 @@ class Vi6ChaseIT {
 	 * @return the standable spot of {@code box}, as {@code RoamAreas.standableSpot}
 	 *         finds it, or the box centre without one; main thread only
 	 */
-	private static Location exitSpot(World world, BoundingBox box) {
+	static Location exitSpot(World world, BoundingBox box) {
 		var centre = box.getCenter();
 		var columns = new ArrayList<int[]>();
 		for (int x = (int) Math.floor(box.getMinX()); x < box.getMaxX(); x++) {
@@ -436,7 +436,7 @@ class Vi6ChaseIT {
 	 * @return the name of the exit whose spot is nearest {@code from}, ties by
 	 *         name; main thread only
 	 */
-	private static String nearestExit(Location from) {
+	static String nearestExit(Location from) {
 		var world = game().getWorld();
 		String nearest = null;
 		double best = Double.POSITIVE_INFINITY;
@@ -452,7 +452,7 @@ class Vi6ChaseIT {
 		return Objects.requireNonNull(nearest, "the map has no exit");
 	}
 
-	private static Location spotOf(String exit) {
+	static Location spotOf(String exit) {
 		return exitSpot(game().getWorld(), map().getExits().get(exit));
 	}
 
@@ -500,7 +500,7 @@ class Vi6ChaseIT {
 	 * spawn, else from another guard spawn or an artefact spot, the first with a
 	 * long enough view.
 	 */
-	private static void placeBeyondRange(Bot guard, Bot thief) throws Exception {
+	static void placeBeyondRange(Bot guard, Bot thief) throws Exception {
 		var anchors = PaperServer.onMain(() -> {
 			var list = new ArrayList<Location>();
 			list.add(guard.player().getLocation());
@@ -691,12 +691,12 @@ class Vi6ChaseIT {
 		}
 	}
 
-	private static BukkitTask watch(Runnable sample) throws Exception {
+	static BukkitTask watch(Runnable sample) throws Exception {
 		return PaperServer
 				.onMain(() -> Bukkit.getScheduler().runTaskTimer(JavaPlugin.getPlugin(Vi6Main.class), sample, 0, 1));
 	}
 
-	private static void cancel(BukkitTask task) throws Exception {
+	static void cancel(BukkitTask task) throws Exception {
 		PaperServer.onMain(() -> {
 			task.cancel();
 			return null;
