@@ -2,6 +2,7 @@ package fr.nekotine.vi6clean.it;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -18,11 +19,11 @@ class Vi6SmokeIT {
 	void enableCompleted() throws Exception {
 		var tools = PaperServer.onMain(() -> Ioc.resolve(ToolHandlerContainer.class));
 		assertNotNull(tools, "ToolHandlerContainer not registered: Vi6Main.onEnable did not complete");
-		// Not isRunning(): Core's PhaseMachine.goTo never sets running on the first
-		// transition, so it stays false after a successful start().
+		var running = PaperServer.onMain(() -> Ioc.resolve(Vi6Game.class).getPhaseMachine().isRunning());
+		assertTrue(running, "phase machine not running: game.start() was not reached in onEnable");
 		var lobby = PaperServer
 				.onMain(() -> Ioc.resolve(Vi6Game.class).getPhaseMachine().getPhase(Vi6PhaseLobby.class));
-		assertNotNull(lobby, "Vi6PhaseLobby not entered: game.start() was not reached in onEnable");
+		assertNotNull(lobby, "Vi6PhaseLobby not entered by game.start()");
 	}
 
 	@Test

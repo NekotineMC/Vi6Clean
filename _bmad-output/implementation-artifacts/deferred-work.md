@@ -1,8 +1,5 @@
 # Deferred work
 
-- source_spec: none
-  summary: Vi6Main.onDisable throws an NPE (`BukkitTask.isCancelled()` on a null task) when `UpdateFolderRestart` failed to start because `plugins/update/` does not exist.
-  evidence: Seen on every spike shutdown (`build/spike-logs/`); the staged server has no `plugins/update/`, `UpdateFolderRestart` logs `NoSuchFileException: plugins\update`, then `close()` dereferences the missing task. Pre-existing in Vi6/NekotineCore, not caused by the spike.
 - source_spec: `paper-junit-server/DESIGN.md`
   summary: paper-junit-server leaves a half-booted server unstopped when PaperServer.start() fails after launch (boot timeout or agent-unpatched check).
   evidence: maybe-false (medium if true). started stays false, so stop() does nothing. The worker's System.exit then runs Paper's shutdown hook, where an unpatched System.exit inside the hook may deadlock the worker. Settle it by booting with the agent patch disabled and watching whether the Gradle worker exits.
@@ -15,12 +12,6 @@
 - source_spec: `paper-junit-server/DESIGN.md`
   summary: The no-exit agent's fail-on-upgrade guard is not exercised by any test.
   evidence: A unit test in agent/ that builds a synthetic DedicatedServer class with the ClassFile API (onServerExit with and without System.exit) would pin both the patched flag and stack balance without a server.
-- source_spec: none
-  summary: NekotineCore/AGENTS.md line 18 still says Vi6 relocates fr.nekotine.core to fr.nekotine.vi6clean.nekotinecore.
-  evidence: Story 2 dropped that relocation; the fix belongs in a NekotineCore PR (to dev), then a Vi6 gitlink bump.
-- source_spec: none
-  summary: NekotineCore PhaseMachine.isRunning() stays false after the first goTo, because the currentPhase == null branch returns without setting running = true.
-  evidence: Seen in story 2 review fixes: isRunning() was false on a healthy server after Vi6Game.start(); PhaseMachine.goTo lines 51-63. Vi6SmokeIT checks getPhase(Vi6PhaseLobby.class) instead. Fix it in a NekotineCore PR to dev, then switch the smoke test back to isRunning().
 - source_spec: `_bmad-output/specs/spec-bots/SPEC.md`
   summary: NekotineCore ClientTrackModule never records sneak changes on 26.2, so a player who starts or stops sneaking while untracked (Vi6 Recall) comes back in the wrong sneak state. Affects humans today.
   evidence: The module reads sneak only from ENTITY_ACTION (`getPlayerActions()` START/STOP_SNEAKING). On 26.2, `ServerboundPlayerCommandPacket.Action` has no sneak actions (sprint, sleep, riding jump, inventory, elytra only); sneak travels as `Input.shift` in `ServerboundPlayerInputPacket` (javap on the 26.2.build.65-beta dev bundle). Sprint recording still works. Untracked players' PLAYER_INPUT packets are also not cancelled. User decision (2026-11-05): fix after the bots work is complete, in a NekotineCore PR to dev, then a Vi6 gitlink bump. Bot-side checks on this module (bot identity in the `HashMap<Player, …>` lookup, `PacketContainer` reads) wait with it.
@@ -38,14 +29,8 @@
   summary: Record in Vi6 AGENTS.md that compile resolves CommandAPI 11.2.1-SNAPSHOT only from the local Gradle cache (codemc no longer lists it), so a fresh machine fails.
   evidence: Story 1.1 implementation notes: re-resolving `11.2.+` dropped compile to 11.2.0. This predates the story.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-1-nekotinecore-splits-into-core-and-bots-modules.md`
-  summary: Fix NekotineCore AGENTS.md wording: modules "build" plain jars (not "publish"), since nothing is published.
-  evidence: Story 1.1 review: line 11 says both "publish plain jars" and "Nothing is published".
-- source_spec: `_bmad-output/implementation-artifacts/spec-1-1-nekotinecore-splits-into-core-and-bots-modules.md`
   summary: Make Vi6 AGENTS.md name the concrete locked dev bundle (26.2.build.65-beta, see gradle.lockfile) instead of the `26.2.build.+` selector when comparing with `paper-devbundle`.
   evidence: Story 1.1 review: the new AGENTS.md line points at a range, not the version to compare.
-- source_spec: `_bmad-output/implementation-artifacts/spec-1-1-nekotinecore-splits-into-core-and-bots-modules.md`
-  summary: Delete the editor backup `core/src/main/java/fr/nekotine/core/map/.$MapModule.drawio.bkp` from NekotineCore.
-  evidence: Story 1.1 review: a junk file, carried along by the source move into `core/`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-2-nekotinecore-owns-paper-junit-server-and-boots-its-own-test-host.md`
   summary: Vi6 AGENTS.md's gitlink order (harness, then NekotineCore, then Vi6) should say each inner commit is pushed, with its own PR, before the outer gitlink points at it.
   evidence: Story 1.2 review (Blind Hunter): a gitlink to an unpushed commit breaks every recursive clone; the line omits the push step.
@@ -144,9 +129,6 @@
   summary: Add a regression test for `Vi6GameReset.clearBots()` leaving the remaining lobby players unready, so a `/bot run` rollback cannot start a game for a ready human alone.
   evidence: The IT harness cannot put a non-bot player online and `clearBots()` removes every bot, so the step is untested; extracting it into a `Vi6PhaseLobby` method would make it testable with ready bots.
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-a-control-port-lets-strategies-drive-a-body-with-a-priority.md`
-  summary: `NekotineCore/AGENTS.md` still says every file under `core/src/test` is commented out and `gradlew test` runs zero tests; Story 5.1 added `ControlArbiterTest` and the JUnit launcher that lets `core` tests run.
-  evidence: Review pass 1 (verification gap). Agent-context files are edited outside story builds; refresh the line with bmad-project-context in NekotineCore.
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-vi6-passability-rules-respect-entrances-exits-and-gates.md`
   summary: No test has a walking guard bot follow `Vi6PathRules.guard` through a field placed with `ForcefieldHandler#placeField`.
   evidence: Unverified (medium if wrong): the field opens only while the guard's feet are within the gate box expanded by 1; a 5.5 roaming IT crossing an active field would settle whether the walker gets through before its stuck timer.
@@ -165,9 +147,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
   summary: Keep a bot's velocity across a relative teleport (ClientboundPlayerPositionPacket delta flags) instead of always zeroing it, as a client does.
   evidence: Review (edge-case), low, pre-existing: BotBody.sendAcks already reset the client velocity on every teleport before Story 6.1.
-- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
-  summary: Refresh NekotineCore/AGENTS.md, which still says every file under core/src/test is commented out.
-  evidence: Review (verification): PathWalkerTest and MeleePositioningTest now run under gradlew test.
 - source_spec: `_bmad-output/implementation-artifacts/spec-load-config-before-tool-handlers.md`
   summary: No test pins that `Vi6Main.onEnable` calls `ConfigManager.setup()` before `ToolHandlerContainer.discoverHandlers()`; moving it back below keeps every test green.
   evidence: Review (blind). The staged bundle says `override-config: true`, the in-memory default too, so the order only shows with `override-config: false` at boot. `Vi6ConfigIT.setupWithOverrideFalseKeepsServerValues` builds a handler after `setup()` by hand. A covering test needs a second server boot staged with `override-config: false`.
