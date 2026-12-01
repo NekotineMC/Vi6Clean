@@ -82,6 +82,7 @@ development_status:
   6-2-guard-bots-chase-thieves-and-thief-bots-flee: review
   6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-hum: backlog
   6-4-the-unattended-run-includes-chases: backlog
+  6-5-thief-bots-flee-guards: backlog
   epic-6-retrospective: optional
 
   epic-7: backlog

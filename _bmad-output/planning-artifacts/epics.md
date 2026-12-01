@@ -1131,6 +1131,34 @@ So that bot-only games show the full game, including PvP.
 **When** the operator runs a 4-bot and then a 6-bot run
 **Then** both reach a result with visible chases, and a summary is recorded in a Markdown note
 
+### Story 6.5: Thief bots flee guards
+
+**Implements:** FR12, FR18 (brain side), AD-12
+
+Split from Story 6.2 (human decision, 2026-12-01): 6.2 ships the guard chase, this story the thief side. It must land before Story 6.3.
+
+As the operator,
+I want thief bots to run from the guards they meet,
+So that bot-filled rounds play out Vi6's one-sided PvP.
+
+**Acceptance Criteria:**
+
+**Given** a thief bot
+**When** a guard comes within a set range and line of sight
+**Then** its brain never attacks, and walks away from the guard toward its nearest exit through the walker and the Vi6 rule (`thiefInside(map, canLeaveMap())`), then resumes roaming once no guard has been in range and sight for a set time
+
+**Given** a thief bot already walking out through an exit
+**When** a guard comes within range and sight
+**Then** it keeps leaving
+
+**Given** the brain reads game state
+**When** it looks for guards
+**Then** it uses only Vi6's public API, with no bot branch in game logic (AD-12)
+
+**Given** a Vi6 integration test with one guard bot and one thief bot placed near each other in-map, both with the chase brain
+**When** the round runs
+**Then** the thief flees, the guard chases and lands hits, and the thief never damages the guard
+
 ## Epic 7: Bots are ready for real players and future adopters
 
 The closing epic. Bots fill a real 2v2 next to friends, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It runs after Epics 1-6 are done.
