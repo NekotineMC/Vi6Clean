@@ -131,12 +131,6 @@
   summary: A non-numeric duration in `config.yml` (a Configurate type error) still resets the whole config to defaults, unlike the per-key fallback for out-of-range values.
   evidence: Review pass 1 (E6), pre-existing: `tryLoad` catches `ConfigurateException` and uses `new Vi6Config()`. A fix needs a lenient per-key read, and the same applies to every non-duration key.
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-3-retro-1-4-harden-rounds-before-story-4-4.md`
-  summary: A player who quits while standing in an artefact's capture box stays in `Artefact.inside`, so `Artefact.tick` throws a `NullPointerException` every tick on `getWrapper(p, InMapPhasePlayerWrapper.class).getArtefactComponent()` (`Artefact.java:196`, also `:217` for guards) until the round ends.
-  evidence: Pre-existing, found by `Vi6PhaseMachineBotIT.deadThiefWhoQuitsStillLosesHisArtefacts` (thief killed in the box, then his bot removed), which filters only this NPE out of its no-exception check. Fix: drop the player from `inside` on quit or wrapper teardown, or skip players with no wrapper; then remove the filter.
-- source_spec: `_bmad-output/implementation-artifacts/spec-epic-3-retro-1-4-harden-rounds-before-story-4-4.md`
-  summary: `Vi6PhaseInfiltration.itemTearDown` calls `removeWrapper(null, InfiltrationPhasePlayerWrapper.class)`, which removes nothing, so thieves keep a stale infiltration wrapper after the round. A death in a later preparation or in-map phase then takes the DEAD branch with old stolen artefacts and an untracked death task (the fallback in `InMapPhasePlayerWrapper.thiefLeaveMap`).
-  evidence: Review pass 2 (blind and edge-case layers). `WrappingModule.removeWrapper` looks up `store.get(source)` and does nothing for a null source. Fix: pass `item`, then drop the fallback branch.
-- source_spec: `_bmad-output/implementation-artifacts/spec-epic-3-retro-1-4-harden-rounds-before-story-4-4.md`
   summary: No test drives the round's completion task through `Vi6PhaseInfiltration.logThenComplete`; reverting the call site to `logRoundResult(...); complete();` keeps every test green.
   evidence: Review pass 2 (verification gap). `RoundCompletionTest` covers the helper alone. A covering IT needs a hook that makes `logRoundResult` throw inside a real round.
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-3-retro-1-4-harden-rounds-before-story-4-4.md`

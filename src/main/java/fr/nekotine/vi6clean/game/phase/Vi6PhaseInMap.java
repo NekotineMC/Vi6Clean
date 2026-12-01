@@ -424,6 +424,16 @@ public class Vi6PhaseInMap extends CollectionPhase<Vi6PhaseGlobal, Player> imple
 
 	@Override
 	public void itemTearDown(Player item) {
+		// A player who quits in a capture box must not stay there: its tick reads his
+		// wrappers, which are gone
+		if (map != null) { // null if globalSetup failed to load it
+			for (var artefact : map.getArtefacts().values()) {
+				artefact.getInsideCaptureZone().remove(item);
+			}
+			for (var koth : map.getKoths().values()) {
+				koth.getInsideCaptureZone().remove(item);
+			}
+		}
 		var wrappingModule = Ioc.resolve(WrappingModule.class);
 		var wrap = wrappingModule.getWrapper(item, InMapPhasePlayerWrapper.class);
 		wrap.tearDown();
