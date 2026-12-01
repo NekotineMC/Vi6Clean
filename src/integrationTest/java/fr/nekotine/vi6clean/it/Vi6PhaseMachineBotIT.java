@@ -36,6 +36,7 @@ import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.bot.BotRoster;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.module.ModuleManager;
+import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.bot.Vi6Run;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.constant.InMapState;
@@ -48,6 +49,7 @@ import fr.nekotine.vi6clean.game.phase.Vi6PhasePreparation;
 import fr.nekotine.vi6clean.map.artefact.Artefact;
 import fr.nekotine.vi6clean.map.artefact.ArtefactStealEvent;
 import fr.nekotine.vi6clean.map.koth.Koth;
+import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
@@ -379,7 +381,10 @@ class Vi6PhaseMachineBotIT {
 			int deathTick = kill(botA.player());
 			// A quits within the death delay
 			PaperServer.onMain(() -> {
+				var zone = map().getArtefacts().get(round.artefact()).getInsideCaptureZone();
+				assertTrue(zone.contains(botA.player()), "thief A was not in the capture box when he quit");
 				Ioc.resolve(BotRoster.class).remove(botA);
+				assertFalse(zone.contains(botA.player()), "thief A stayed in the capture box after he quit");
 				assertTrue(Bukkit.getCurrentTick() < deathTick + DEATH_DELAY_TICKS, "quit after the death delay");
 				return null;
 			});
@@ -401,16 +406,19 @@ class Vi6PhaseMachineBotIT {
 
 			assertEquals(expectedResult("all-thieves-left", round.artefacts(), Map.of(round.artefact(), "lost")),
 					roundResult(capture), "round result line");
-			// Pre-existing, see deferred-work.md: Artefact keeps a player who quit inside
-			// its capture box, and its tick then NPEs on his removed wrapper
-			var unrelated = "getArtefactComponent()";
-			assertEquals(List.of(), capture.failures().stream().filter(f -> !f.contains(unrelated)).toList(),
-					"an exception was logged");
-			assertEquals(List.of(),
-					capture.lines().stream().filter(l -> l.level().isMoreSpecificThan(Level.ERROR))
-							.filter(l -> l.thrown() == null || !String.valueOf(l.thrown()).contains(unrelated))
-							.map(LogCapture.Line::message).toList(),
-					"an error was logged");
+			// A quit in the capture box: its tick must not NPE on his removed wrapper
+			assertEquals(List.of(), capture.failures(), "an exception was logged");
+			assertEquals(List.of(), capture.lines().stream().filter(l -> l.level().isMoreSpecificThan(Level.ERROR))
+					.map(LogCapture.Line::message).toList(), "an error was logged");
+			// The round's wrapper does not outlive it
+			PaperServer.onMain(() -> {
+				var wrapping = Ioc.resolve(WrappingModule.class);
+				for (var player : game().getPlayerList()) {
+					assertFalse(wrapping.hasWrapper(player, InfiltrationPhasePlayerWrapper.class),
+							player.getName() + " kept his infiltration wrapper in the lobby");
+				}
+				return null;
+			});
 		}
 	}
 

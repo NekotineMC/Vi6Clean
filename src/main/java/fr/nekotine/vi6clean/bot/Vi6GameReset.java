@@ -16,7 +16,7 @@ import fr.nekotine.vi6clean.wrapper.LobbyPhasePlayerWrapper;
 
 /**
  * Puts the game back to a clean lobby: shared by the integration-test hooks and
- * Story 4.4's unattended run command.
+ * the {@code /bot run} and {@code /bot stop} commands.
  */
 public final class Vi6GameReset {
 
@@ -43,13 +43,15 @@ public final class Vi6GameReset {
 	 * deletes their saved files), forgets their Vi6 brains, goes back to the lobby
 	 * and resets the game scoreboard entries of the removed bots. Humans stay in
 	 * the game, unready, so the bots' quits cannot start a game for the humans
-	 * left; the live config and the KoTH override are kept. The run command's
-	 * reset.
+	 * left; the live config and the KoTH override are kept. The reset of the run
+	 * and stop commands.
+	 *
+	 * @return the names of the bots removed, in roster order
 	 *
 	 * @throws IllegalStateException
 	 *             off the main thread
 	 */
-	public static void clearBots() {
+	public static List<String> clearBots() {
 		if (!Bukkit.isPrimaryThread()) {
 			throw new IllegalStateException("Vi6GameReset must run on the main thread");
 		}
@@ -80,5 +82,6 @@ public final class Vi6GameReset {
 				team.removeEntry(name);
 			}
 		}
+		return removedNames;
 	}
 }
