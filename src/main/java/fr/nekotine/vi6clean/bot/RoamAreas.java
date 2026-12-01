@@ -63,6 +63,26 @@ final class RoamAreas {
 		return null;
 	}
 
+	/**
+	 * The standable spots ({@link #standableSpot}) of {@code map}'s exits, exits
+	 * sorted by name; exits with no standable spot are skipped. {@code null}
+	 * collections and entries count as none. Main thread only.
+	 */
+	static List<Location> exitSpots(Vi6Map map, World world) {
+		var spots = new ArrayList<Location>();
+		var exits = map.getExits();
+		if (exits != null) {
+			exits.entrySet().stream().filter(e -> e.getKey() != null && e.getValue() != null)
+					.sorted(Map.Entry.comparingByKey()).forEach(e -> {
+						var spot = standableSpot(world, e.getValue());
+						if (spot != null) {
+							spots.add(spot);
+						}
+					});
+		}
+		return List.copyOf(spots);
+	}
+
 	private static boolean standable(Block feet) {
 		return feet.getRelative(0, -1, 0).getType().isSolid() && passable(feet) && passable(feet.getRelative(0, 1, 0));
 	}

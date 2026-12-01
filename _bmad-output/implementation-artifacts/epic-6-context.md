@@ -9,9 +9,10 @@ Vi6's PvP is one-sided: guards are armed and thieves don't fight back. This epic
 ## Stories
 
 - Story 6.1: A melee controller fights through the control port
-- Story 6.2: Guard bots chase thieves, and thief bots flee
+- Story 6.2: Guard bots chase thieves (split: shipped the guard side only)
 - Story 6.3: A guard bot chases a human thief, and a thief bot flees a human guard
 - Story 6.4: The unattended run includes chases
+- Story 6.5: Thief bots flee guards
 
 ## Requirements & Constraints
 
@@ -20,7 +21,7 @@ Vi6's PvP is one-sided: guards are armed and thieves don't fight back. This epic
 - **Disengage:** when the controller is disengaged, or the target dies or leaves, it stops writing aim and hands, and the walker's look applies again from the next tick.
 - **Library acceptance:** in a `bots-test-host` test, a melee bot ("cut retreat", standoff 0) faces a scripted bot running to a fixed retreat point. The melee bot gets between them and lands hits (`EntityDamageByEntityEvent`). No two hits are closer together than the cooldown allows, no hit lands beyond reach, and no `PlayerFailMoveEvent` refusal occurs. The result is the same on 3 runs in a row.
 - **Vi6 guard brain:** while roaming and holding its weapon slot, a guard that has a thief within a set range and in line of sight engages that thief with standoff 0 and "cut retreat". The retreat point is the thief's nearest exit, or its entrance if it hasn't stolen yet. The guard disengages and goes back to roaming when the thief dies, stays out of range or sight for a set time, or the phase ends. Random choices (such as which thief to chase) use the seedable per-run random source.
-- **Vi6 thief brain:** a thief never attacks. When a guard is within a set range and in line of sight, it walks away toward its exit or entrance (walker plus the Vi6 passability rule), then resumes roaming once clear.
+- **Vi6 thief brain (Story 6.5):** a thief never attacks. When a guard is within a set range and in line of sight, it walks away toward its nearest exit (walker plus the Vi6 passability rule `thiefInside(map, canLeaveMap())`), then resumes roaming once no guard has been in range and sight for a set time. A thief already walking out through an exit keeps leaving. Its integration test runs one guard bot and one thief bot near each other: the thief flees, the guard chases and lands hits, and the thief never damages the guard.
 - **Human rules:** brains read only Vi6's public API (teams, phase, player list, map exits and entrances) and act only through bot controls and player commands. No game-logic file checks for bots, and brains never call test hooks.
 - **Failure isolation:** a brain or controller failure is logged once with bot and game context (phase), and that brain stops. The bot stays connected.
 - **Determinism and soak:** the Epic 4 soak test, run with the chase and flee brains on short timers, passes 3 times in a row and reaches a result with no exception. That includes rounds in which thieves are caught, as Vi6's rules decide.
@@ -40,7 +41,8 @@ Vi6's PvP is one-sided: guards are armed and thieves don't fight back. This epic
 ## Cross-Story Dependencies
 
 - 6.1 builds on Epic 5's control port and priority (5.1) and the walker's moving goal (5.3). It must land before 6.2.
-- 6.2 layers chase and flee onto 5.5's roaming brains and 5.4's passability rule, and reuses Epic 4's seedable random source and thief entrance selection.
-- 6.3 needs 6.2's brains deployed on the dev server and is the FR12 acceptance gate.
+- 6.2 layered the guard chase onto 5.5's roaming brains and 5.4's passability rule, and reuses Epic 4's seedable random source and thief entrance selection.
+- 6.5 (thief flee, split from 6.2) builds on 6.2's guard chase and must land before 6.3.
+- 6.3 needs 6.2's and 6.5's brains deployed on the dev server and is the FR12 acceptance gate.
 - 6.4 swaps 6.2's brains into Epic 4's `/bot run` and soak test, as 5.6 did with roaming. Known limitation: the run seed replays only bot picks, not KoTH placement.
 - Epic 7's 2v2 with real players depends on this epic's brains.
