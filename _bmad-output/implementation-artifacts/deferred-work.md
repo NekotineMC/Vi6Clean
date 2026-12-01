@@ -21,12 +21,6 @@
 - source_spec: none
   summary: NekotineCore PhaseMachine.isRunning() stays false after the first goTo, because the currentPhase == null branch returns without setting running = true.
   evidence: Seen in story 2 review fixes: isRunning() was false on a healthy server after Vi6Game.start(); PhaseMachine.goTo lines 51-63. Vi6SmokeIT checks getPhase(Vi6PhaseLobby.class) instead. Fix it in a NekotineCore PR to dev, then switch the smoke test back to isRunning().
-- source_spec: none
-  summary: Tool configs are overwritten at boot even when config.yml says override-config false.
-  evidence: Vi6Main.onEnable calls ConfigManager.setupAsync() (runTaskAsynchronously) and then immediately builds every ToolHandler, whose constructor reads ConfigManager.getConfig().override_config() — still the in-memory default true. Fix by loading config.yml synchronously before discoverHandlers(), or by building handlers after the load; then a test can check tools with override false.
-- source_spec: none
-  summary: No test observes the boot-time override of config.yml and tools/*.yml.
-  evidence: Both load once at boot, and the local test-bundle holds default values, so removing the override branch keeps Vi6ConfigIT green. Needs a stale-value fixture staged before boot (for example a harness bundle overlay); koths are covered in-process.
 - source_spec: `_bmad-output/specs/spec-bots/SPEC.md`
   summary: NekotineCore ClientTrackModule never records sneak changes on 26.2, so a player who starts or stops sneaking while untracked (Vi6 Recall) comes back in the wrong sneak state. Affects humans today.
   evidence: The module reads sneak only from ENTITY_ACTION (`getPlayerActions()` START/STOP_SNEAKING). On 26.2, `ServerboundPlayerCommandPacket.Action` has no sneak actions (sprint, sleep, riding jump, inventory, elytra only); sneak travels as `Input.shift` in `ServerboundPlayerInputPacket` (javap on the 26.2.build.65-beta dev bundle). Sprint recording still works. Untracked players' PLAYER_INPUT packets are also not cancelled. User decision (2026-11-05): fix after the bots work is complete, in a NekotineCore PR to dev, then a Vi6 gitlink bump. Bot-side checks on this module (bot identity in the `HashMap<Player, …>` lookup, `PacketContainer` reads) wait with it.
@@ -139,9 +133,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-3-retro-1-4-harden-rounds-before-story-4-4.md`
   summary: No test drives the round's completion task through `Vi6PhaseInfiltration.logThenComplete`; reverting the call site to `logRoundResult(...); complete();` keeps every test green.
   evidence: Review pass 2 (verification gap). `RoundCompletionTest` covers the helper alone. A covering IT needs a hook that makes `logRoundResult` throw inside a real round.
-- source_spec: `_bmad-output/implementation-artifacts/spec-epic-3-retro-1-4-harden-rounds-before-story-4-4.md`
-  summary: No test checks that `ConfigManager.setupAsync` with `override-config: true` resets the duration snapshot; without that reset every map phase would log a false override WARN.
-  evidence: Review pass 2 (verification gap). Every IT reloads through `tryLoad()` before asserting. A covering test needs a boot config whose durations are not the defaults.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-players-can-pick-a-thief-entrance-with-a-command.md`
   summary: No test checks the chat messages `/game entrance` sends (the "Entrée X sélectionnée" confirmation and the red refusals), so the refusal tests for an outsider and for infiltration pass even if the command never ran.
   evidence: Review pass 1 (verification gap, blind and edge-case layers). The `Bot` interface exposes no received chat and nothing hooks `Player.sendMessage`. A fix needs a received-chat capture in NekotineCore `bots` or the test harness; until then, check the messages by hand on the dev server.
@@ -155,7 +146,7 @@
   summary: `/bot run <count> [seed]` has no operator documentation (looping games, seed replay, humans reducing the bot count); AGENTS.md "Running and verifying" is the likely home.
   evidence: Review pass 1 (blind). Agent-context files are edited outside story builds.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-a-soak-test-runs-4-bot-and-6-bot-games-to-a-result.md`
-  summary: IT helper copies remain after the Story 4.5 consolidation: `Vi6BotMixedLobbyIT`, `Vi6BotBrainIT` and `Vi6BotCommandsIT` keep private `run(String)` copies, and five ITs repeat the `awaitTicks(40)` config-load wait.
+  summary: IT helper copies remain after the Story 4.5 consolidation: `Vi6BotMixedLobbyIT`, `Vi6BotBrainIT` and `Vi6BotCommandsIT` keep private `run(String)` copies.
   evidence: Review pass 1 (blind). Pre-existing copies; `Vi6TestHooks.run` now exists to replace them.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-a-soak-test-runs-4-bot-and-6-bot-games-to-a-result.md`
   summary: The soak test's "no stale `Bot_` scoreboard entry" check cannot fail for first-run bots, because the 6-bot run reuses `Bot_1`..`Bot_4` and all are online again when it runs.
@@ -164,10 +155,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-6-unattended-runs-work-on-the-dev-server.md`
   summary: Add a `/bot stop` command that ends an unattended run and leaves an empty lobby.
   evidence: A run loops until the next `bot run` or a reset; on the dev server the only console way to stop one is `bot remove all`, and the next `bot run` must land inside the 10 s lobby ready delay.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-4-6-unattended-runs-work-on-the-dev-server.md`
-  summary: `Vi6BotBrainIT` sets the short lobby ready delay without the 40-tick wait for the async config load that five other ITs do (unverified, medium if true).
-  evidence: If `ConfigManager.setupAsync` can finish after the class's first test starts, the loaded config replaces the 1 s delay and the brain tests wait 10 s per lobby or time out. Settle by checking when the async load completes relative to the first IT.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-4-retro-1-make-a-stalled-run-visible.md`
   summary: Add a regression test for `Vi6GameReset.clearBots()` leaving the remaining lobby players unready, so a `/bot run` rollback cannot start a game for a ready human alone.
@@ -197,3 +184,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
   summary: Refresh NekotineCore/AGENTS.md, which still says every file under core/src/test is commented out.
   evidence: Review (verification): PathWalkerTest and MeleePositioningTest now run under gradlew test.
+- source_spec: `_bmad-output/implementation-artifacts/spec-load-config-before-tool-handlers.md`
+  summary: No test pins that `Vi6Main.onEnable` calls `ConfigManager.setup()` before `ToolHandlerContainer.discoverHandlers()`; moving it back below keeps every test green.
+  evidence: Review (blind). The staged bundle says `override-config: true`, the in-memory default too, so the order only shows with `override-config: false` at boot. `Vi6ConfigIT.setupWithOverrideFalseKeepsServerValues` builds a handler after `setup()` by hand. A covering test needs a second server boot staged with `override-config: false`.

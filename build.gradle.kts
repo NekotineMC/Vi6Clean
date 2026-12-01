@@ -111,6 +111,35 @@ paperJunitServer {
     tickRate = providers.gradleProperty("vi6.itTickRate").map(String::toFloat).orElse(1000f)
 }
 
+// Stale values in the staged config.yml and one tool file: the bundle says
+// override-config: true, so boot must replace them with the jar defaults,
+// which Vi6ConfigIT's match-defaults and match-jar tests then check.
+tasks.named("preparePaperTestServer") {
+    val staged = layout.buildDirectory.dir("it-server/plugins/Vi6Clean")
+    doLast {
+        val dir = staged.get().asFile
+
+        fun stale(
+            path: String,
+            key: Regex,
+            value: String,
+        ) {
+            val file = dir.resolve(path)
+            if (!file.isFile) {
+                throw GradleException("test-bundle/plugins/Vi6Clean/$path is missing (see test-bundle/README.md)")
+            }
+            val text = file.readText()
+            val staleText = key.replaceFirst(text, "\${k}$value")
+            if (staleText == text) {
+                throw GradleException("no ${key.pattern} line to make stale in staged $path")
+            }
+            file.writeText(staleText)
+        }
+        stale("config.yml", Regex("(?m)^(?<k>\\s+preparation:\\r?\\n\\s+duration-seconds: ).*$"), "123")
+        stale("tools/abyssal_relic.yml", Regex("(?m)^(?<k>price: ).*$"), "1")
+    }
+}
+
 tasks.withType<JavaCompile> {
     options.encoding = "UTF-8"
 }

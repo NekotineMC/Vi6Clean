@@ -18,7 +18,6 @@ import java.util.function.Supplier;
 import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.spongepowered.configurate.yaml.NodeStyle;
 import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
@@ -31,23 +30,20 @@ import fr.nekotine.vi6clean.map.koth.effect.EmpKothEffect;
 import fr.nekotine.vi6clean.map.koth.effect.LightKothEffect;
 import fr.nekotine.vi6clean.map.koth.effect.RegenKothEffect;
 import fr.nekotine.vi6clean.tool.ToolHandlerContainer;
+import fr.nekotine.vi6clean.tool.personal.abyssal_relic.AbyssalRelicHandler;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 
 /**
  * Vi6 reads its three kinds of configuration: {@code config.yml} (Configurate),
  * {@code tools/<code>.yml} and {@code koths/<code>.yml} (Bukkit YAML). The
- * staged bundle has {@code override-config: true} and already holds default
- * values, so the match-defaults tests only check the values end up equal; the
- * read and override behaviour is checked by tests that write a non-default
- * value into a staged file first.
+ * staged bundle has {@code override-config: true}, and the staging task writes
+ * stale values into its {@code config.yml} (preparation duration 123) and
+ * {@code tools/abyssal_relic.yml} (price 1), so the match-defaults and
+ * match-jar tests observe the boot-time override. Other read and override
+ * behaviour is checked by tests that write a non-default value into a server
+ * file first.
  */
 class Vi6ConfigIT {
-
-	@BeforeAll
-	static void waitForAsyncConfigLoad() throws Exception {
-		// ConfigManager.setupAsync() loads config.yml off the main thread.
-		PaperServer.awaitTicks(40);
-	}
 
 	@Test
 	void gameConfigMatchesDefaults() throws Exception {
@@ -107,6 +103,101 @@ class Vi6ConfigIT {
 					.filter(m -> m.contains("game.infiltration.lost-duration-seconds: 0.0 (")).toList();
 			assertEquals(1, warnings.size(), "warnings naming the key and the bad value: " + capture.messages());
 		}
+	}
+
+	@Test
+	void setupWithOverrideFalseKeepsServerValues() throws Exception {
+		PaperServer.onMain(() -> {
+			var manager = Ioc.resolve(ConfigManager.class);
+			var plugin = Ioc.resolve(JavaPlugin.class);
+			var path = plugin.getDataPath().resolve("config.yml");
+			var toolPath = plugin.getDataPath().resolve("tools/abyssal_relic.yml");
+			var original = Files.readAllBytes(path);
+			var originalTool = Files.readAllBytes(toolPath);
+			try {
+				var fileLoader = loader(path);
+				var node = fileLoader.load();
+				node.node("override-config").set(false);
+				node.node("game", "preparation", "duration-seconds").set(123);
+				fileLoader.save(node);
+				staleToolPrice(toolPath);
+				manager.setup();
+				assertFalse(manager.getConfig().override_config(),
+						"override-config: false in config.yml is not live right after setup()");
+				assertEquals(Duration.ofSeconds(123), manager.getConfig().game().preparation().duration(),
+						"setup() with override-config: false did not keep the server value");
+				assertEquals(Duration.ofSeconds(123),
+						loader(path).load().get(Vi6Config.class).game().preparation().duration(),
+						"setup() with override-config: false rewrote config.yml");
+				assertEquals("", manager.describeDurationChanges(),
+						"setup() with override-config: false left a snapshot other than the loaded file");
+				// A tool handler built after setup(), as at boot, keeps its server value
+				assertEquals(1, new AbyssalRelicHandler().getPrice(),
+						"tool abyssal_relic: override-config: false, the stale server price was overridden");
+				assertEquals(1, YamlConfiguration.loadConfiguration(toolPath.toFile()).getInt("price"),
+						"tool abyssal_relic: override-config: false, the server copy was overridden");
+			} finally {
+				Files.write(path, original);
+				Files.write(toolPath, originalTool);
+				// tryLoad, not setup: setup would rewrite config.yml with the defaults and
+				// hide a failed boot override from the match-defaults tests
+				manager.tryLoad();
+			}
+			return null;
+		});
+	}
+
+	@Test
+	void setupWithOverrideTrueRestoresDefaultsAndDurationSnapshot() throws Exception {
+		PaperServer.onMain(() -> {
+			var manager = Ioc.resolve(ConfigManager.class);
+			var plugin = Ioc.resolve(JavaPlugin.class);
+			var path = plugin.getDataPath().resolve("config.yml");
+			var toolPath = plugin.getDataPath().resolve("tools/abyssal_relic.yml");
+			var original = Files.readAllBytes(path);
+			var originalTool = Files.readAllBytes(toolPath);
+			try {
+				var fileLoader = loader(path);
+				var node = fileLoader.load();
+				node.node("override-config").set(true);
+				node.node("game", "preparation", "duration-seconds").set(123);
+				fileLoader.save(node);
+				var jarPrice = staleToolPrice(toolPath);
+				manager.setup();
+				var defaults = new Vi6Config().game().preparation().duration();
+				assertEquals(defaults, manager.getConfig().game().preparation().duration(),
+						"setup() with override-config: true kept the server value");
+				assertEquals(defaults, loader(path).load().get(Vi6Config.class).game().preparation().duration(),
+						"setup() with override-config: true did not rewrite config.yml");
+				// The snapshot must follow the defaults, or every map phase logs an override
+				assertEquals("", manager.describeDurationChanges(),
+						"setup() with override-config: true left the snapshot of the overwritten file");
+				assertEquals(jarPrice, new AbyssalRelicHandler().getPrice(),
+						"tool abyssal_relic: override-config: true kept the stale server price");
+			} finally {
+				Files.write(path, original);
+				Files.write(toolPath, originalTool);
+				// tryLoad, not setup: setup would rewrite config.yml with the defaults and
+				// hide a failed boot override from the match-defaults tests
+				manager.tryLoad();
+			}
+			return null;
+		});
+	}
+
+	/** Writes price 1 into the server tool file; returns the jar price. */
+	private static int staleToolPrice(Path toolPath) throws Exception {
+		int jarPrice;
+		try (var in = Ioc.resolve(JavaPlugin.class).getResource("tools/abyssal_relic.yml")) {
+			assertNotNull(in, "tools/abyssal_relic.yml is not in the jar");
+			jarPrice = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8))
+					.getInt("price");
+		}
+		assertNotEquals(1, jarPrice, "tool abyssal_relic: jar price is the stale test value");
+		var stale = YamlConfiguration.loadConfiguration(toolPath.toFile());
+		stale.set("price", 1);
+		stale.save(toolPath.toFile());
+		return jarPrice;
 	}
 
 	@Test
