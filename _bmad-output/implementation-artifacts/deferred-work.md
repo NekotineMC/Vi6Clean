@@ -185,3 +185,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-6-the-unattended-run-uses-roaming-bots.md`
   summary: No test checks that a thief bot waits for `canLeaveMap()` before heading to an exit, or keeps roaming on a map with no standable exit spot.
   evidence: Review pass 1 (verification gap). Low: `Vi6PhaseInMap` already refuses an early exit; the empty case needs a dedicated test map.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
+  summary: New dedicated Epic 6 story: walker sprint (a `PathWalker` sprint option) and the bot sprint resync after an attack (resend START_SPRINTING when the sprint key is held but the server cleared sprinting), so melee bots can chase at sprint speed.
+  evidence: Human decision (2026-12-01) while planning Story 6.1: sprint moves out of 6.1 into its own Epic 6 story; until then the melee controller moves at walking speed. Supersedes the two sprint resync entries above (Stories 1.6 and 1.7). Story 6.1 shipped the knockback entry above (Story 1.6).
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
+  summary: MeleeController may stall when its goal is off the ground or its walker got stuck next to a still target, since it restarts the walker only once the goal moves 1 block.
+  evidence: Review (blind), unverified medium. Settle with a finder probe on a mid-air goal (jumping target) and a target that stays out of reach after the walker reports STUCK; 6.2 on real maps should show it.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
+  summary: Keep a bot's velocity across a relative teleport (ClientboundPlayerPositionPacket delta flags) instead of always zeroing it, as a client does.
+  evidence: Review (edge-case), low, pre-existing: BotBody.sendAcks already reset the client velocity on every teleport before Story 6.1.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
+  summary: Refresh NekotineCore/AGENTS.md, which still says every file under core/src/test is commented out.
+  evidence: Review (verification): PathWalkerTest and MeleePositioningTest now run under gradlew test.

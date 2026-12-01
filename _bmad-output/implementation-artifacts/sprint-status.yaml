@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 11-30-2026 19:57
+last_updated: 12-01-2026 12:00
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -77,8 +77,8 @@ development_status:
   5-6-the-unattended-run-uses-roaming-bots: done
   epic-5-retrospective: optional
 
-  epic-6: backlog
-  6-1-a-melee-controller-fights-through-the-control-port: backlog
+  epic-6: in-progress
+  6-1-a-melee-controller-fights-through-the-control-port: review
   6-2-guard-bots-chase-thieves-and-thief-bots-flee: backlog
   6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-hum: backlog
   6-4-the-unattended-run-includes-chases: backlog
