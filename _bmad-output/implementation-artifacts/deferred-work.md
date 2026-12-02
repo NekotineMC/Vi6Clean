@@ -142,17 +142,11 @@
   summary: New dedicated Epic 6 story: walker sprint (a `PathWalker` sprint option) and the bot sprint resync after an attack (resend START_SPRINTING when the sprint key is held but the server cleared sprinting), so melee bots can chase at sprint speed.
   evidence: Human decision (2026-12-01) while planning Story 6.1: sprint moves out of 6.1 into its own Epic 6 story; until then the melee controller moves at walking speed. Supersedes the two sprint resync entries above (Stories 1.6 and 1.7). Story 6.1 shipped the knockback entry above (Story 1.6).
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
-  summary: MeleeController may stall when its goal is off the ground or its walker got stuck next to a still target, since it restarts the walker only once the goal moves 1 block.
-  evidence: Review (blind), unverified medium. Settle with a finder probe on a mid-air goal (jumping target) and a target that stays out of reach after the walker reports STUCK; 6.2 on real maps should show it.
-- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
   summary: Keep a bot's velocity across a relative teleport (ClientboundPlayerPositionPacket delta flags) instead of always zeroing it, as a client does.
   evidence: Review (edge-case), low, pre-existing: BotBody.sendAcks already reset the client velocity on every teleport before Story 6.1.
 - source_spec: `_bmad-output/implementation-artifacts/spec-load-config-before-tool-handlers.md`
   summary: No test pins that `Vi6Main.onEnable` calls `ConfigManager.setup()` before `ToolHandlerContainer.discoverHandlers()`; moving it back below keeps every test green.
   evidence: Review (blind). The staged bundle says `override-config: true`, the in-memory default too, so the order only shows with `override-config: false` at boot. `Vi6ConfigIT.setupWithOverrideFalseKeepsServerValues` builds a handler after `setup()` by hand. A covering test needs a second server boot staged with `override-config: false`.
-- source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
-  summary: Thief bots flee: a thief bot that sees a guard within a set range walks to its nearest exit's standable spot (walker plus `Vi6PathRules.thiefInside(map, canLeaveMap())`), never attacks, keeps leaving if already walking out, and roams again after a set time with no guard in range and sight; its IT has a chasing guard bot and checks the thief flees and never damages the guard.
-  evidence: Human decision (2026-12-01) while planning Story 6.2: the guard and thief halves are split to fit the spec size; 6.2 keeps the guard chase. The retreat point is always the nearest exit, not the entrance (same decision). Brains stay out of `/bot add` and `/bot run` until 6.4.
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
   summary: `Vi6ChaseIT.aGuardGivesUpAThiefLostForLoseTicks` may flake: the guard keeps pathing to the teleported thief and could regain sight before `LOSE_TICKS`, dropping it late.
   evidence: Review (blind, edge-case), unverified medium; green on 4 full runs. Settle by asserting the far spot is out of sight and unreachable within `LOSE_TICKS` at walk speed, or by tracing the guard during the test.

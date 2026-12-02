@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 12-02-2026 23:42
+last_updated: 12-02-2026 23:46
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -216,7 +216,7 @@ action_items:
       point is always the nearest exit, Story 6.2 title is the guard half, close resolved
       deferred-work.md entries for the 6.1 stall and the 6.2 thief flee (F2, F3)"
     owner: "sm"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
   - id: "epic-6-retro-item-17-when-a-story-is-split-add-its-epics-md-s"
     epic: 6

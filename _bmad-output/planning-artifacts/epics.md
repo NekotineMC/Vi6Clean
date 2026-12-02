@@ -1052,28 +1052,24 @@ So that my bot (or later a mob) fights at close range in the style my game needs
 **And** consecutive hits are never closer than the cooldown allows, no hit lands beyond reach, and no `PlayerFailMoveEvent` refusal is logged
 **And** the test gives the same result on 3 consecutive runs (NFR10)
 
-### Story 6.2: Guard bots chase thieves, and thief bots flee
+### Story 6.2: Guard bots chase thieves
 
 **Implements:** FR12, FR18 (brain side), AD-12
 
 As the operator,
-I want guard bots to hunt the thieves they meet and thief bots to run from guards,
+I want guard bots to hunt the thieves they meet,
 So that bot-filled rounds play out Vi6's one-sided PvP.
 
 **Acceptance Criteria:**
 
 **Given** a guard bot roaming in-map, holding its weapon slot
 **When** a thief comes within a set range and line of sight
-**Then** its brain engages the melee controller on that thief with standoff 0 and "cut retreat", and the retreat point is the thief's nearest exit (or its entrance, if it has not stolen yet), read through Vi6's public API
+**Then** its brain engages the melee controller on that thief with standoff 0 and "cut retreat", and the retreat point is always the thief's nearest exit (human decision, 2026-12-01), read through Vi6's public API
 **And** any random choice (such as which of two thieves to chase) uses the seedable random source from Story 4.3
 
 **Given** an engaged guard bot
 **When** the thief dies, leaves range or line of sight for a set time, or the phase ends
 **Then** the brain disengages and returns to roaming (Story 5.5)
-
-**Given** a thief bot
-**When** a guard comes within a set range and line of sight
-**Then** its brain never attacks, and walks away from the guard toward its exit or entrance through the walker and the Vi6 rule, then resumes roaming once it is clear
 
 **Given** the brains pick targets
 **When** they read game state
@@ -1085,7 +1081,9 @@ So that bot-filled rounds play out Vi6's one-sided PvP.
 
 **Given** a Vi6 integration test with one guard bot and one thief bot placed near each other in-map
 **When** the round runs
-**Then** the thief flees, the guard chases and lands hits, and the thief never damages the guard
+**Then** the guard chases the thief and lands hits
+
+The thief side (flee, never attack) was split into Story 6.5 (human decision, 2026-12-01).
 
 ### Story 6.3: A guard bot chases a human thief, and a thief bot flees a human guard
 
