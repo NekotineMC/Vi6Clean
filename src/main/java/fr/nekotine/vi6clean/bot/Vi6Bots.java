@@ -80,9 +80,10 @@ public class Vi6Bots implements IPluginModule, Listener {
 	/**
 	 * Reseeds the random sources of the brains' choices: the thief bots' entrance
 	 * picks (team picks are deterministic), which the seed replays, and,
-	 * separately, the roaming brains' area picks, which it does not replay since
-	 * when they draw depends on walk timing. The rest of a game, KoTHs included,
-	 * stays unseeded until a run's seed drives it too (planned, with KoTH map
+	 * separately, the roaming brains' area picks and the chase brains' target
+	 * picks, which share the roaming source and which it does not replay since when
+	 * they draw depends on walk timing. The rest of a game, KoTHs included, stays
+	 * unseeded until a run's seed drives it too (planned, with KoTH map
 	 * generation).
 	 */
 	public void seedRandom(long seed) {

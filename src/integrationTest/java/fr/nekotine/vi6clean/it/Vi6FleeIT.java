@@ -2,6 +2,7 @@ package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6ChaseIT.NEAR;
+import static fr.nekotine.vi6clean.it.Vi6ChaseIT.blocked;
 import static fr.nekotine.vi6clean.it.Vi6ChaseIT.cancel;
 import static fr.nekotine.vi6clean.it.Vi6ChaseIT.exitSpot;
 import static fr.nekotine.vi6clean.it.Vi6ChaseIT.guardAnchor;
@@ -32,7 +33,6 @@ import java.util.Map;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -45,12 +45,15 @@ import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.navigation.WalkStatus;
 import fr.nekotine.core.wrapper.WrappingModule;
+import org.jetbrains.annotations.Nullable;
+import fr.nekotine.core.navigation.PathWalker;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseLobby;
+import fr.nekotine.vi6clean.status.flag.InvisibilityStatusFlag;
 import fr.nekotine.vi6clean.it.Vi6ChaseIT.Hits;
 import fr.nekotine.vi6clean.it.Vi6ChaseIT.Round;
 import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
@@ -84,6 +87,14 @@ class Vi6FleeIT {
 	/** The roaming seed of the fight test. */
 	private static final long ROUTE_SEED = 1;
 
+	/** How far ahead on the thief's flee path the guard waits, in blocks. */
+	private static final double AHEAD_MIN = 4;
+
+	private static final double AHEAD_MAX = 8;
+
+	/** Ticks the fleeing thief may take to see its path ahead. */
+	private static final int AHEAD_TICKS = 60;
+
 	/** How far from the thief the guard is moved to clear it, in blocks. */
 	private static final double FAR = ChaseBrain.FLEE_RANGE + 15;
 
@@ -116,11 +127,7 @@ class Vi6FleeIT {
 		var spots = new ArrayList<Location>();
 		map().getExits().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> {
 			var spot = exitSpot(world, e.getValue());
-			var feet = spot.getBlock();
-			boolean centred = spot.getX() - feet.getX() == 0.5 && spot.getZ() - feet.getZ() == 0.5
-					&& spot.getY() == feet.getY();
-			if (centred && feet.getRelative(BlockFace.DOWN).getType().isSolid() && Vi6MapSpots.passable(feet)
-					&& Vi6MapSpots.passable(feet.getRelative(BlockFace.UP))) {
+			if (spot != null) {
 				spots.add(spot);
 			}
 		});
@@ -284,6 +291,53 @@ class Vi6FleeIT {
 			assertNull(fled[0], "the thief fled a guard behind a wall");
 			assertTrue(blindTicks[0] >= 10, "only " + blindTicks[0] + " ticks with the guard out of sight");
 			assertTrue(PaperServer.onMain(() -> chase.roaming().goalsPicked()) >= 1, "the thief never roamed");
+			assertCleanLog(capture);
+		}
+	}
+
+	@Test
+	void aThiefKeepsRoamingWithAnInvisibleGuardInSight() throws Exception {
+		try (var capture = new LogCapture()) {
+			var round = round(1);
+			var thief = round.thieves().getFirst();
+			enterMap(thief, round.spawn());
+			placeThief(round.guard(), thief, PaperServer.onMain(() -> spots(guardAnchor(round), NEAR - 1, NEAR + 1)),
+					true, List.of());
+			var guardPlayer = round.guard().player();
+			var thiefPlayer = thief.player();
+			try {
+				PaperServer.onMain(() -> {
+					// As an invisibility tool does: Vi6 hides the guard from the thieves
+					InvisibilityStatusFlag.get().addFlag(guardPlayer);
+					assertFalse(thiefPlayer.canSee(guardPlayer), "the invisible guard is shown to the thief");
+					return null;
+				});
+				var chase = PaperServer.onMain(() -> install(thief));
+				// The thief roams meanwhile: the guard may leave its sight or range
+				int[] hiddenTicks = {0};
+				var fled = new String[1];
+				var watcher = watch(() -> {
+					if (guardInRangeAndSight(thiefPlayer, guardPlayer)) {
+						hiddenTicks[0]++;
+					}
+					if (chase.fleeing() && fled[0] == null) {
+						fled[0] = "fled at tick " + Bukkit.getCurrentTick();
+					}
+				});
+				try {
+					PaperServer.awaitTicks(IGNORE_TICKS);
+				} finally {
+					cancel(watcher);
+				}
+				assertNull(fled[0], "the thief fled an invisible guard");
+				assertTrue(hiddenTicks[0] >= 10,
+						"only " + hiddenTicks[0] + " ticks with the invisible guard in sight and range");
+			} finally {
+				PaperServer.onMain(() -> {
+					InvisibilityStatusFlag.get().removeFlag(guardPlayer);
+					return null;
+				});
+			}
 			assertCleanLog(capture);
 		}
 	}
@@ -596,6 +650,34 @@ class Vi6FleeIT {
 		}
 	}
 
+	/**
+	 * @return a point of the walker's path, after the one nearest the thief,
+	 *         {@link #AHEAD_MIN} to {@link #AHEAD_MAX} blocks from it and in its
+	 *         sight, or {@code null}; main thread only
+	 */
+	private static @Nullable Location pointAhead(Player thief, PathWalker walker) {
+		var path = walker.getPath();
+		if (path == null) {
+			return null;
+		}
+		var at = thief.getLocation();
+		var eye = thief.getEyeLocation();
+		var points = path.getPoints().stream().map(p -> p.clone().add(0.5, 0, 0.5)).toList();
+		int from = 0;
+		for (int i = 1; i < points.size(); i++) {
+			if (points.get(i).distance(at) < points.get(from).distance(at)) {
+				from = i;
+			}
+		}
+		for (var point : points.subList(from, points.size())) {
+			double d = point.distance(at);
+			if (d >= AHEAD_MIN && d <= AHEAD_MAX && !blocked(eye, point)) {
+				return point;
+			}
+		}
+		return null;
+	}
+
 	@Test
 	void aGuardChasesAFleeingThiefThatNeverHitsBack() throws Exception {
 		try (var capture = new LogCapture()) {
@@ -604,16 +686,27 @@ class Vi6FleeIT {
 			enterMap(thief, round.spawn());
 			placeThief(round.guard(), thief, PaperServer.onMain(() -> spots(guardAnchor(round), NEAR - 1, NEAR + 1)),
 					true, List.of());
-			var hits = new Hits();
 			var guardPlayer = round.guard().player();
 			var thiefPlayer = thief.player();
-			var brains = PaperServer.onMain(() -> {
-				Bukkit.getPluginManager().registerEvents(hits, JavaPlugin.getPlugin(Vi6Main.class));
+			var thiefChase = PaperServer.onMain(() -> {
 				vi6Bots().seedRandom(ROUTE_SEED);
-				return new ChaseBrain[]{install(round.guard()), install(thief)};
+				return install(thief);
 			});
-			var guardChase = brains[0];
-			var thiefChase = brains[1];
+			PaperServer.awaitUntil(thiefChase::fleeing, FLEE_TICKS);
+			// A guard only fights what it sees: it waits on the thief's flee path, a few
+			// blocks ahead in the thief's sight, so the chase runs in the open
+			// (the path may first round a corner: wait until a point ahead is in sight)
+			var found = new Location[1];
+			PaperServer.awaitUntil(
+					() -> (found[0] = pointAhead(thiefPlayer, thiefChase.roaming().walker(thief))) != null,
+					AHEAD_TICKS);
+			var ahead = found[0];
+			Vi6TestHooks.place(guardPlayer, ahead);
+			var hits = new Hits();
+			var guardChase = PaperServer.onMain(() -> {
+				Bukkit.getPluginManager().registerEvents(hits, JavaPlugin.getPlugin(Vi6Main.class));
+				return install(round.guard());
+			});
 			var fled = new boolean[1];
 			var trace = new ArrayList<String>();
 			var tracer = watch(() -> {

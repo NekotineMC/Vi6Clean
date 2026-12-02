@@ -3,7 +3,6 @@ package fr.nekotine.vi6clean.bot;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 
@@ -37,23 +36,32 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * world, during a map phase) that is not fighting looks, each tick, for thieves
  * that are {@link InMapState#INSIDE inside}, not in spectator mode, have not
  * {@link InMapPhasePlayerWrapper#hasLeft() left}, are in its world, within
- * {@link #ENGAGE_RANGE} blocks and in its line of sight. With one or more, it
- * draws one (sorted by name) from the roaming random source, halts its roaming
- * brain, selects hotbar slot {@value #WEAPON_SLOT} (the guard kit's sword) at
+ * {@link #ENGAGE_RANGE} blocks, not hidden from it ({@link Player#canSee}, e.g.
+ * invisible) and in its line of sight. With one or more, it draws one (sorted
+ * by name) from the roaming random source, halts its roaming brain, selects
+ * hotbar slot {@value #WEAPON_SLOT} (the guard kit's sword) at
  * {@link ControlPriority#BRAIN} priority and engages a {@link MeleeController}
  * on it, under {@link Vi6PathRules#guard}, standoff 0 and
  * {@link MeleePositioning#cutRetreat cut retreat}. The retreat point is the
- * {@link RoamAreas#standableSpot standable spot} (the box centre without one)
- * of the exit nearest the thief by straight distance, then by name, re-picked
- * each tick; the positioning is replaced only when that spot changes. A map
- * with no exit falls back to {@link MeleePositioning#closeIn() close in}.
+ * {@link RoamAreas#exitSpots standable spot} of the exit nearest the thief by
+ * straight distance, then by name (exits without one are skipped, as for a
+ * fleeing thief), re-picked each tick; the positioning is replaced only when
+ * that spot changes. A map with no such spot falls back to
+ * {@link MeleePositioning#closeIn() close in}.
  *
  * <p>
- * It disengages, and roams again with a fresh goal from the same tick, when the
- * target dies, turns spectator, has left, quits or is no longer a thief, when
- * it stays out of range or sight for {@link #LOSE_TICKS} ticks in a row, when
- * the guard is no longer in play, and when the brain is {@link #halt halted}
- * (e.g. the phase ends). A bot out of play only delegates to its roaming brain.
+ * While the target is out of range or sight, the guard searches: the
+ * controller, which aims and positions on the live target, is not ticked, and
+ * the guard keeps walking to the goal the controller gave from where it last
+ * saw the target, then, once its walker stops, to that point itself under
+ * {@link Vi6PathRules#guard}; it looks at that point ({@value #BOX_CENTRE}
+ * block above the feet) at {@link ControlPriority#BRAIN} priority. Seen again,
+ * the controller fights it again with the same positioning. It disengages, and
+ * roams again with a fresh goal from the same tick, when the target dies, turns
+ * spectator, has left, quits or is no longer a thief, when it stays out of
+ * range or sight for {@link #LOSE_TICKS} ticks in a row, when the guard is no
+ * longer in play, and when the brain is {@link #halt halted} (e.g. the phase
+ * ends). A bot out of play only delegates to its roaming brain.
  *
  * <p>
  * A thief in play (on the thief team, not in spectator mode, in the game's
@@ -61,21 +69,21 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * {@link InMapPhasePlayerWrapper#hasLeft() left}, during a map phase) that is
  * not fleeing, and whose roaming brain is not {@link RoamingBrain#leaving()
  * leaving}, starts fleeing on a tick where a guard is online, not in spectator
- * mode, in its world, within {@link #FLEE_RANGE} blocks and in its line of
- * sight. It halts its roaming brain once (any steal ends) and walks, with the
- * roaming brain's walker, to the {@link RoamAreas#exitSpots standable spots} of
- * the map's exits, ordered by straight distance from it at flee start (then by
- * exit name), under {@link Vi6PathRules#thiefInside thiefInside(map,
- * canLeaveMap())}: to the first, then, on {@link WalkStatus#STUCK} or
- * {@link WalkStatus#ARRIVED} while still fleeing, to the next, cycling. When
- * {@link InMapPhasePlayerWrapper#canLeaveMap()} changes, the current spot is
- * walked to again under the new rule: a thief that may leave escapes through
- * that exit. With no exit spot, it keeps roaming. It stops fleeing after
- * {@link #CLEAR_TICKS} ticks in a row with no guard in range and sight, when it
- * is no longer in play, and when the brain is {@link #halt halted}: the walker
- * stops and the roaming brain is halted, so it picks a fresh goal the same
- * tick. A thief never attacks and never writes hands; an
- * {@link InMapState#ENTERING entering} thief only roams.
+ * mode, in its world, within {@link #FLEE_RANGE} blocks, not hidden from it and
+ * in its line of sight. It halts its roaming brain once (any steal ends) and
+ * walks, with the roaming brain's walker, to the {@link RoamAreas#exitSpots
+ * standable spots} of the map's exits, ordered by straight distance from it at
+ * flee start (then by exit name), under {@link Vi6PathRules#thiefInside
+ * thiefInside(map, canLeaveMap())}: to the first, then, on
+ * {@link WalkStatus#STUCK} or {@link WalkStatus#ARRIVED} while still fleeing,
+ * to the next, cycling. When {@link InMapPhasePlayerWrapper#canLeaveMap()}
+ * changes, the current spot is walked to again under the new rule: a thief that
+ * may leave escapes through that exit. With no exit spot, it keeps roaming. It
+ * stops fleeing after {@link #CLEAR_TICKS} ticks in a row with no guard in
+ * range and sight, when it is no longer in play, and when the brain is
+ * {@link #halt halted}: the walker stops and the roaming brain is halted, so it
+ * picks a fresh goal the same tick. A thief never attacks and never writes
+ * hands; an {@link InMapState#ENTERING entering} thief only roams.
  *
  * <p>
  * State is read only through Vi6's public API; the bot acts only through the
@@ -102,6 +110,12 @@ public class ChaseBrain implements BotBrain {
 	 */
 	public static final int CLEAR_TICKS = 60;
 
+	/**
+	 * How high above the feet a searching guard looks: the centre of a standing
+	 * player's box, in blocks.
+	 */
+	public static final double BOX_CENTRE = 0.9;
+
 	private final RandomGenerator random;
 
 	private final PathFinder finder;
@@ -116,12 +130,21 @@ public class ChaseBrain implements BotBrain {
 	/** The retreat point the positioning cuts, or {@code null}. */
 	private @Nullable Location retreat;
 
+	/** Where the guard last saw its target, or {@code null} when not fighting. */
+	private @Nullable Location lastSeen;
+
 	private int lostTicks;
 
-	/** The map whose exit spots are cached, or {@code null}. */
+	/** Whether the guard searches its target, out of its sight. */
+	private boolean searching;
+
+	/** Whether the searching guard was sent to {@link #lastSeen} itself. */
+	private boolean walkedToSeen;
+
+	/** The map whose standable exit spots are cached, or {@code null}. */
 	private @Nullable Vi6Map exitsOf;
 
-	/** The exit spots of {@link #exitsOf}, sorted by exit name. */
+	/** The standable exit spots of {@link #exitsOf}, by exit name. */
 	private List<Location> exitSpots = List.of();
 
 	/**
@@ -139,14 +162,6 @@ public class ChaseBrain implements BotBrain {
 	private @Nullable WalkStatus fleeStatus;
 
 	private int clearTicks;
-
-	/**
-	 * The map whose standable exit spots are cached for fleeing, or {@code null}.
-	 */
-	private @Nullable Vi6Map fleeSpotsOf;
-
-	/** The standable exit spots of {@link #fleeSpotsOf}, by exit name. */
-	private List<Location> fleeSpots = List.of();
 
 	/**
 	 * @param random
@@ -187,6 +202,7 @@ public class ChaseBrain implements BotBrain {
 				disengage();
 			} else if (inSight(bot, current)) {
 				lostTicks = 0;
+				lastSeen = current.getLocation();
 			} else if (++lostTicks >= LOSE_TICKS) {
 				disengage();
 			}
@@ -200,6 +216,16 @@ public class ChaseBrain implements BotBrain {
 		var controller = melee;
 		var current = target;
 		if (controller != null && current != null) {
+			if (lostTicks > 0) {
+				search(bot, map);
+				return;
+			}
+			if (searching) {
+				// Seen again: the controller gives the walker a goal from this tick
+				searching = false;
+				walkedToSeen = false;
+				controller.engage(current);
+			}
 			updateRetreat(controller, current, map, world);
 			controller.tick();
 			if (controller.isEngaged()) {
@@ -210,6 +236,44 @@ public class ChaseBrain implements BotBrain {
 			disengage();
 		}
 		roaming.tick(bot);
+	}
+
+	/**
+	 * A tick with the target out of sight: the controller, which aims and positions
+	 * on the live target, is not ticked. A walking guard keeps the goal the
+	 * controller gave it from where it last saw the target; once its walker stops,
+	 * it walks to that point itself, once per loss. It looks there.
+	 */
+	private void search(Bot bot, Vi6Map map) {
+		var seen = Objects.requireNonNull(lastSeen, "lastSeen");
+		var walker = roaming.walker(bot);
+		searching = true;
+		// Re-goaling a walking guard on every sight flicker loses ground in a chase
+		if (!walkedToSeen && walker.getStatus() != WalkStatus.WALKING) {
+			walkedToSeen = true;
+			walker.walkTo(seen, finder, Vi6PathRules.guard(map));
+		}
+		look(bot, seen);
+		walker.tick();
+	}
+
+	/**
+	 * Looks, at {@link ControlPriority#BRAIN} priority, at the centre of a standing
+	 * player's box at {@code feet}.
+	 */
+	private static void look(Bot bot, Location feet) {
+		var eye = bot.player().getEyeLocation();
+		double dx = feet.getX() - eye.getX();
+		double dy = feet.getY() + BOX_CENTRE - eye.getY();
+		double dz = feet.getZ() - eye.getZ();
+		double horizontal = Math.sqrt(dx * dx + dz * dz);
+		if (horizontal < 1e-6) {
+			return;
+		}
+		// + 0f turns -0.0 into 0.0
+		float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)) + 0f;
+		float pitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal)) + 0f;
+		bot.body().controls(ControlPriority.BRAIN).setLook(yaw, Math.clamp(pitch, -90f, 90f));
 	}
 
 	/** Flees, or roams, for a bot on the thief team, in the map's world. */
@@ -252,10 +316,11 @@ public class ChaseBrain implements BotBrain {
 	 *         bot and in its line of sight
 	 */
 	private static boolean guardInSight(Bot bot, Vi6Game game, World world) {
-		var from = bot.player().getLocation();
+		var player = bot.player();
+		var from = player.getLocation();
 		for (var guard : game.getGuards()) {
 			if (guard.isOnline() && guard.getGameMode() != GameMode.SPECTATOR && world.equals(guard.getWorld())
-					&& from.distanceSquared(guard.getLocation()) <= FLEE_RANGE * FLEE_RANGE
+					&& from.distanceSquared(guard.getLocation()) <= FLEE_RANGE * FLEE_RANGE && player.canSee(guard)
 					&& bot.body().hasLineOfSight(guard)) {
 				return true;
 			}
@@ -265,15 +330,12 @@ public class ChaseBrain implements BotBrain {
 
 	/** Starts fleeing to the nearest exit spot, if the map has one. */
 	private void startFlee(Bot bot, Vi6Map map, World world, boolean canLeave) {
-		if (fleeSpotsOf != map) {
-			fleeSpots = RoamAreas.exitSpots(map, world);
-			fleeSpotsOf = map;
-		}
-		if (fleeSpots.isEmpty()) {
+		var spots = exitSpots(map, world);
+		if (spots.isEmpty()) {
 			return;
 		}
 		var from = bot.player().getLocation();
-		var order = new ArrayList<>(fleeSpots);
+		var order = new ArrayList<>(spots);
 		// Stable sort: equal distances keep the name order
 		order.sort(Comparator.comparingDouble(spot -> spot.distanceSquared(from)));
 		roaming.halt(bot);
@@ -322,8 +384,9 @@ public class ChaseBrain implements BotBrain {
 	}
 
 	private static boolean inSight(Bot bot, Player thief) {
-		return bot.player().getLocation().distanceSquared(thief.getLocation()) <= ENGAGE_RANGE * ENGAGE_RANGE
-				&& bot.body().hasLineOfSight(thief);
+		var player = bot.player();
+		return player.getLocation().distanceSquared(thief.getLocation()) <= ENGAGE_RANGE * ENGAGE_RANGE
+				&& player.canSee(thief) && bot.body().hasLineOfSight(thief);
 	}
 
 	/** @return a thief drawn among the chaseable ones in sight, or {@code null} */
@@ -350,7 +413,10 @@ public class ChaseBrain implements BotBrain {
 		melee = controller;
 		target = thief;
 		retreat = null;
+		lastSeen = thief.getLocation();
 		lostTicks = 0;
+		searching = false;
+		walkedToSeen = false;
 	}
 
 	/** Cuts the retreat to the exit nearest the target, if it changed. */
@@ -370,24 +436,24 @@ public class ChaseBrain implements BotBrain {
 		}
 	}
 
-	private @Nullable Location nearestExitSpot(Location from, Vi6Map map, World world) {
+	/**
+	 * @return the {@link RoamAreas#exitSpots standable exit spots} of {@code map},
+	 *         by exit name, cached per map: the guard cuts toward the spots a
+	 *         fleeing thief walks to
+	 */
+	private List<Location> exitSpots(Vi6Map map, World world) {
 		if (exitsOf != map) {
-			var spots = new ArrayList<Location>();
-			var exits = map.getExits();
-			if (exits != null) {
-				exits.entrySet().stream().filter(e -> e.getKey() != null && e.getValue() != null)
-						.sorted(Map.Entry.comparingByKey()).forEach(e -> {
-							var spot = RoamAreas.standableSpot(world, e.getValue());
-							spots.add(spot != null ? spot : e.getValue().getCenter().toLocation(world));
-						});
-			}
-			exitSpots = List.copyOf(spots);
+			exitSpots = RoamAreas.exitSpots(map, world);
 			exitsOf = map;
 		}
+		return exitSpots;
+	}
+
+	private @Nullable Location nearestExitSpot(Location from, Vi6Map map, World world) {
 		Location nearest = null;
 		double best = Double.POSITIVE_INFINITY;
 		// Strictly closer only: equal distances keep the name order
-		for (var spot : exitSpots) {
+		for (var spot : exitSpots(map, world)) {
 			double d = spot.distanceSquared(from);
 			if (d < best) {
 				best = d;
@@ -405,7 +471,10 @@ public class ChaseBrain implements BotBrain {
 		melee = null;
 		target = null;
 		retreat = null;
+		lastSeen = null;
 		lostTicks = 0;
+		searching = false;
+		walkedToSeen = false;
 	}
 
 	@Override
@@ -445,5 +514,21 @@ public class ChaseBrain implements BotBrain {
 	 */
 	public @Nullable Location retreat() {
 		return retreat == null ? null : retreat.clone();
+	}
+
+	/**
+	 * @return a copy of where the guard last saw its target, or {@code null} when
+	 *         not fighting
+	 */
+	public @Nullable Location lastSeen() {
+		return lastSeen == null ? null : lastSeen.clone();
+	}
+
+	/**
+	 * @return whether the guard's target is out of its sight, so that it searches
+	 *         the {@link #lastSeen() last seen point}
+	 */
+	public boolean targetLost() {
+		return target != null && lostTicks > 0;
 	}
 }
