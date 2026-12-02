@@ -171,3 +171,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-human-guard.md`
   summary: MeleeController's stuck retry fires only with the target out of reach (distance), so a guard stuck within reach of a target it cannot see (behind a crate) neither retries nor attacks until it loses the target.
   evidence: Review finding (blind), real by code reading. Human decision (2026-12-02): keep the out-of-reach rule for 6.3. A fix would retry while the body cannot hit (out of reach or out of sight), with a bots-test-host test behind a wall.
+- source_spec: `_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md`
+  summary: No test checks the `duration=` value of `Vi6Run`'s `Game ended` line (game ticks / 20), only its shape.
+  evidence: Epic 6 retro F9 (verification-gap lens). `Vi6TestHooks.GAME_ENDED` is used only as a well-formedness filter; a wrong divisor or a start tick not reset between looping games stays green. Assert it in `Vi6BotRunIT.runsLoop` from the known start and end ticks.
+- source_spec: `_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md`
+  summary: Move the fight helpers (`spots`, `placeThief`, `blocked`, `install`, `watch`, `cancel`, `Hits`) out of `Vi6ChaseIT` into a shared IT support class, and keep one `vi6Bots()` and one round set-up.
+  evidence: Epic 6 retro F10. `Vi6FleeIT` and `Vi6RunCatchIT` import them from a test class; `vi6Bots()` is defined in 4 IT classes and `round(...)` in 3. Do it when Epic 7 adds fight tests.

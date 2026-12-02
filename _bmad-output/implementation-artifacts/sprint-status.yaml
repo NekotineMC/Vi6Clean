@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 12-02-2026 19:53
+last_updated: 12-02-2026 20:07
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -83,7 +83,7 @@ development_status:
   6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-hum: done
   6-4-the-unattended-run-includes-chases: done
   6-5-thief-bots-flee-guards: done
-  epic-6-retrospective: optional
+  epic-6-retrospective: done
 
   epic-7: backlog
   7-1-bots-fill-a-2v2-in-front-of-real-players: backlog
@@ -172,3 +172,58 @@ action_items:
     owner: "sm/dev"
     status: open
     ref: "_bmad-output/implementation-artifacts/epic-4-retro-2026-11-22.md"
+  - id: "epic-6-retro-item-11-before-epic-7-bot-sight-respects-what-vi"
+    epic: 6
+    action: "Before Epic 7: bot sight respects what Vi6 hides: ChaseBrain sight checks
+      also require player.canSee(target), with a test that an invisible thief is not
+      engaged (F4)"
+    owner: "dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
+  - id: "epic-6-retro-item-12-before-epic-7-while-the-target-is-out-of"
+    epic: 6
+    action: "Before Epic 7: while the target is out of sight, the guard aims and paths
+      at its last seen location, not its live one, with a test behind a wall (F5)"
+    owner: "dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
+  - id: "epic-6-retro-item-13-chasebrain-nearestexitspot-uses-roamarea"
+    epic: 6
+    action: "ChaseBrain.nearestExitSpot uses RoamAreas.exitSpots so the guard and
+      the fleeing thief share one exit set; Vi6Bots.seedRandom Javadoc says target
+      picks share the roaming source (F6)"
+    owner: "dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
+  - id: "epic-6-retro-item-14-vi6chaseit-hit-test-gives-its-thief-a-ro"
+    epic: 6
+    action: "Vi6ChaseIT hit test gives its thief a roaming brain again and drops the
+      stale comments, so a guard catching a moving, non-fleeing thief is tested (F8)"
+    owner: "dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
+  - id: "epic-6-retro-item-15-create-a-new-epic-for-movement-and-path"
+    epic: 6
+    action: "Create a new epic for movement and path finding: walker sprint and sprint
+      resync (deferred-work.md:142) plus the A* passability and stuck-walker entries;
+      add it to epics.md and sprint-status.yaml (F1)"
+    owner: "pm/sm"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
+  - id: "epic-6-retro-item-16-reconcile-planning-docs-epics-md-1067-an"
+    epic: 6
+    action: "Reconcile planning docs: epics.md:1067 and epic-6-context.md retreat
+      point is always the nearest exit, Story 6.2 title is the guard half, close resolved
+      deferred-work.md entries for the 6.1 stall and the 6.2 thief flee (F2, F3)"
+    owner: "sm"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
+  - id: "epic-6-retro-item-17-when-a-story-is-split-add-its-epics-md-s"
+    epic: 6
+    action: "When a story is split, add its epics.md section and sprint-status key
+      in the same commit; before marking an epic done, grep deferred-work.md for entries
+      naming the epic or its stories and schedule or close each (F1, Epic 4 retro
+      item 10)"
+    owner: "sm/dev"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
