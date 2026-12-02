@@ -1,7 +1,8 @@
 package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
-import static fr.nekotine.vi6clean.it.Vi6TestHooks.GAME_TIMEOUT_TICKS;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.LONG_GAME_TIMEOUT_TICKS;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.LONG_LOST_DURATION;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.currentMap;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.dispatch;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
@@ -41,9 +42,9 @@ import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.bot.BotRoster;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.module.ModuleManager;
+import fr.nekotine.vi6clean.bot.ChaseBrain;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.bot.PreparationBrain;
-import fr.nekotine.vi6clean.bot.RoamingBrain;
 import fr.nekotine.vi6clean.bot.Vi6Bots;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInfiltration;
@@ -54,11 +55,13 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 /**
  * The unattended-run regression baseline: in one boot, each repetition runs a
  * 4-bot game then, from its lobby, a 6-bot game, both through {@code /bot run}
- * on short timers with no KoTH. Each game goes lobby, preparation,
- * infiltration, lobby and logs one summary line; the 6-bot run starts with
- * nothing of the first left; a seed gives the same entrance picks every
- * repetition; every bot roams in the map with a {@link RoamingBrain}. Replay a
- * failure by hand with {@code bot run 4 42} then {@code bot run 6 7}.
+ * on short timers with no KoTH, but a {@link Vi6TestHooks#LONG_LOST_DURATION
+ * lost timer} long enough for thieves to get in and meet guards. Each game goes
+ * lobby, preparation, infiltration, lobby and logs one summary line, whatever
+ * the chases and catches; the 6-bot run starts with nothing of the first left;
+ * a seed gives the same entrance picks every repetition; every bot chases or
+ * flees in the map with a {@link ChaseBrain}. Replay a failure by hand with
+ * {@code bot run 4 42} then {@code bot run 6 7}.
  */
 class Vi6SoakIT {
 
@@ -104,7 +107,7 @@ class Vi6SoakIT {
 
 	@RepeatedTest(3)
 	void aFourBotThenASixBotGameReachAResult() throws Exception {
-		shortTimersWithoutKoths();
+		shortTimersWithoutKoths(LONG_LOST_DURATION);
 		try (var capture = new LogCapture()) {
 			var first = new GameRecord();
 			var firstStart = PaperServer.onMain(() -> {
@@ -139,7 +142,7 @@ class Vi6SoakIT {
 				}
 				second.sample();
 				return true;
-			}, 2 * GAME_TIMEOUT_TICKS);
+			}, 2 * LONG_GAME_TIMEOUT_TICKS);
 			assertStarted(capture, secondStart, 6, SECOND_SEED);
 			PaperServer.onMain(() -> {
 				var roster = Ioc.resolve(BotRoster.class).list();
@@ -232,7 +235,10 @@ class Vi6SoakIT {
 
 		private int thiefSpawns;
 
-		/** Whether a guard's roaming brain picked a goal in infiltration. */
+		/**
+		 * Whether a guard's chase brain roamed: its roaming brain picked a goal in
+		 * infiltration.
+		 */
 		private boolean guardRoamed;
 
 		/**
@@ -258,7 +264,7 @@ class Vi6SoakIT {
 				var guards = game().getGuards();
 				guardRoamed = Ioc.resolve(BotRoster.class).list().stream().filter(b -> guards.contains(b.player()))
 						.map(b -> bots.getBrain(b) instanceof PhaseBrain p ? p.inMap() : null)
-						.anyMatch(b -> b instanceof RoamingBrain r && r.goalsPicked() > 0);
+						.anyMatch(b -> b instanceof ChaseBrain c && c.roaming().goalsPicked() > 0);
 			}
 		}
 
@@ -268,7 +274,7 @@ class Vi6SoakIT {
 				everyTick(() -> {
 					sample();
 					return !gameEndedLines(capture, 1).isEmpty();
-				}, GAME_TIMEOUT_TICKS);
+				}, LONG_GAME_TIMEOUT_TICKS);
 			} catch (AssertionError | RuntimeException e) {
 				throw new AssertionError("phases seen " + phases + ", log " + capture.messages(), e);
 			}
@@ -316,7 +322,7 @@ class Vi6SoakIT {
 			var result = new TreeMap<String, String>();
 			for (var bot : Ioc.resolve(BotRoster.class).list()) {
 				var brain = assertInstanceOf(PhaseBrain.class, bots.getBrain(bot), bot.name() + " brain");
-				assertInstanceOf(RoamingBrain.class, brain.inMap(), bot.name() + " in-map brain");
+				assertInstanceOf(ChaseBrain.class, brain.inMap(), bot.name() + " in-map brain");
 				var picked = assertInstanceOf(PreparationBrain.class, brain.preparation(), bot.name() + " brain")
 						.pickedEntrance();
 				if (thieves.contains(bot.player())) {
