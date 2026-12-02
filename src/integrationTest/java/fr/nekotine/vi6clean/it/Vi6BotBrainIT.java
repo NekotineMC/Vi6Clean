@@ -1,7 +1,9 @@
 package fr.nekotine.vi6clean.it;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -19,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import fr.nekotine.core.bot.BotRoster;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.module.ModuleManager;
+import fr.nekotine.vi6clean.bot.ChaseBrain;
+import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.bot.Vi6Bots;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.game.Vi6Game;
@@ -78,6 +82,24 @@ class Vi6BotBrainIT {
 		assertEquals(List.of("Bot_1 ajouté (thief)"), run("bot add 1 thief"));
 		awaitInfiltration();
 		assertEquals(Map.of("Bot_1", "thief"), teams());
+	}
+
+	@Test
+	void addedBotsChaseInTheMap() throws Exception {
+		assertEquals(List.of("Bot_1 ajouté (guard)"), run("bot add 1 guard"));
+		assertEquals(List.of("Bot_2 ajouté (thief)"), run("bot add 1 thief"));
+		PaperServer.onMain(() -> {
+			var bots = Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
+			var roster = Ioc.resolve(BotRoster.class).list();
+			assertEquals(2, roster.size(), "bots in the roster");
+			var inMaps = new ArrayList<Object>();
+			for (var bot : roster) {
+				var brain = assertInstanceOf(PhaseBrain.class, bots.getBrain(bot), bot.name() + " brain");
+				inMaps.add(assertInstanceOf(ChaseBrain.class, brain.inMap(), bot.name() + " in-map brain"));
+			}
+			assertNotSame(inMaps.get(0), inMaps.get(1), "both bots share one in-map brain");
+			return null;
+		});
 	}
 
 	@Test

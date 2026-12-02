@@ -56,8 +56,16 @@ public class Vi6Bots implements IPluginModule, Listener {
 	 * roams in the map with a new {@link #roamingBrain()}.
 	 */
 	public void setIntent(Bot bot, BotTeamIntent intent) {
+		setIntent(bot, intent, roamingBrain());
+	}
+
+	/**
+	 * Records the bot's team intent and hands it to a new standard brain, with
+	 * {@code inMap} as its in-map brain (one instance per bot, never shared).
+	 */
+	public void setIntent(Bot bot, BotTeamIntent intent, BotBrain inMap) {
 		intents.put(bot, intent);
-		swap(bot, PhaseBrain.standard(intent, random, roamingBrain()));
+		swap(bot, PhaseBrain.standard(intent, random, inMap));
 	}
 
 	public @Nullable BotTeamIntent getIntent(Bot bot) {

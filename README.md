@@ -37,7 +37,7 @@ Bots are fake players that join the lobby like humans. Every `/bot` subcommand i
 
 | Command | What it does |
 | --- | --- |
-| `/bot add <count> <guard\|thief\|any>` | Adds `count` (1 to 6) bots named `Bot_N` (the first free numbers) at the world spawn. Each joins the lobby, picks the team it was asked for (`any` joins the smaller team, guards on a tie) and readies up after `bots.lobby-ready-delay-seconds` (10 s by default), in every lobby, so the game starts once every player is ready. Refused when the game would go over 6 players. |
+| `/bot add <count> <guard\|thief\|any>` | Adds `count` (1 to 6) bots named `Bot_N` (the first free numbers) at the world spawn. Each joins the lobby, picks the team it was asked for (`any` joins the smaller team, guards on a tie) and readies up after `bots.lobby-ready-delay-seconds` (10 s by default), in every lobby, so the game starts once every player is ready. In the map these bots fight: a guard bot chases the thieves it sees within 12 blocks and hits them with its sword, a thief bot walks away from the guards it sees toward the nearest exit and never attacks. Bots walk and never sprint, so a sprinting player outruns them, and the path finder does not get them around every obstacle: a guard can stay stuck behind a crate until it loses its target. The ranges are `ChaseBrain.ENGAGE_RANGE` and `FLEE_RANGE`. Refused when the game would go over 6 players. |
 | `/bot list` | One line per bot: its name, the team it asked for, its current team and whether it is active or failed. |
 | `/bot remove <name\|all>` | Removes one bot by name (case-insensitive), or every bot. A removed bot quits like a player. |
 | `/bot run <4\|6> [seed]` | Starts an unattended run; see below. |
@@ -51,7 +51,7 @@ Bots are fake players that join the lobby like humans. Every `/bot` subcommand i
 - Humans online stay in the game and must ready up in every game of the run.
 - Games loop until `/bot stop`, the next `/bot run` or a reset. Stopping mid-game ends that game without its `Game ended` line. `/bot remove all` does not end a run: with humans online, its games keep looping.
 - If a bot fails to join, the run is cancelled (`Run annulé`) and every bot is removed.
-- In the map, every bot (from `/bot run` or `/bot add`) roams between the map's areas (artefacts, room captors, KoTHs) for the whole round. A thief bot walks in through its entrance, steals the first artefact it walks into when it may (it stays in the zone until the capture completes, and gives up if a guard steps in), then, once it may leave, walks out through the nearest exit. Bots buy no tools and do not fight.
+- In the map, every bot (from `/bot run` or `/bot add`) roams between the map's areas (artefacts, room captors, KoTHs) for the whole round. A thief bot walks in through its entrance, steals the first artefact it walks into when it may (it stays in the zone until the capture completes, and gives up if a guard steps in), then, once it may leave, walks out through the nearest exit. Bots buy no tools. The bots a run adds do not fight yet; bots added with `/bot add`, run or not, fight as described above.
 - The server log gets `Run started: requested=..., added=..., seed=...`, then one line per game: `Game ended: game=N, reason=lost-timer|all-thieves-left, stolen=..., escaped=..., duration=Ns, seed=...`. `duration` is game time (ticks / 20), so it matches the round timers whatever the server's tick rate.
 
 ### What the seed replays

@@ -162,3 +162,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
   summary: A guard engaged on a thief it sees but cannot reach stands still while the thief stays put: the walker is STUCK and `lostTicks` resets every tick in sight.
   evidence: Review (edge-case), unverified medium. Settle with a still thief on an unreachable ledge in sight. Related to Story 6.1's deferred MeleeController stuck-walker entry.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-human-guard.md`
+  summary: A guard bot chasing near a crate by the Hangar gets stuck: even with the 6.3 retry (a new search every 20 ticks), the path finder finds no way around, so the bot waits until it loses its target.
+  evidence: Story 6.3 rerun of check 1 (`dev-server-check-6-3.md`), about 154 9 111 on solar_industries. Path-finding limit, accepted for now by the operator; the controller-side stall itself was fixed in 6.3.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-human-guard.md`
+  summary: A bot got stuck inside the block of an end rod: the A* path finder seems to treat thin, non-full blocks (end rods) as passable, so the walker pushes into their hitbox.
+  evidence: Story 6.3 check 2, a thief bot at 106 10 175 on solar_industries, no horizontal motion until the operator teleported it. NekotineCore A* passability: use the block's collision shape, not only full-block checks.
+- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-human-guard.md`
+  summary: MeleeController's stuck retry fires only with the target out of reach (distance), so a guard stuck within reach of a target it cannot see (behind a crate) neither retries nor attacks until it loses the target.
+  evidence: Review finding (blind), real by code reading. Human decision (2026-12-02): keep the out-of-reach rule for 6.3. A fix would retry while the body cannot hit (out of reach or out of sight), with a bots-test-host test behind a wall.
