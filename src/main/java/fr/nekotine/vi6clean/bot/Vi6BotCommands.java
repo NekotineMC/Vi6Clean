@@ -3,6 +3,7 @@ package fr.nekotine.vi6clean.bot;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -56,7 +57,9 @@ public class Vi6BotCommands {
 					}
 					var bots = Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
 					bots.forgetAllBut(roster.list());
-					for (var name : spawnBots(sender, roster, bots, count, intent)) {
+					// Added bots fight: a guard chases the thieves it meets, a thief flees
+					// the guards
+					for (var name : spawnBots(sender, roster, bots, count, intent, bots::chaseBrain)) {
 						sender.sendMessage(
 								Component.text(name + " ajouté (" + intent.code() + ")", NamedTextColor.GREEN));
 					}
@@ -98,7 +101,7 @@ public class Vi6BotCommands {
 					var modules = Ioc.resolve(ModuleManager.class);
 					var bots = modules.get(Vi6Bots.class);
 					bots.seedRandom(seed);
-					var added = spawnBots(sender, roster, bots, toAdd, BotTeamIntent.ANY);
+					var added = spawnBots(sender, roster, bots, toAdd, BotTeamIntent.ANY, bots::roamingBrain);
 					if (added.size() < toAdd) {
 						// A partial run is not repeatable: back to a clean roster
 						Vi6GameReset.clearBots();
@@ -191,13 +194,14 @@ public class Vi6BotCommands {
 
 	/**
 	 * Spawns {@code count} bots named {@code Bot_n} (the first free numbers) at the
-	 * main world's spawn, each with {@code intent}. Stops at the first failure,
-	 * which it logs and reports to {@code sender}.
+	 * main world's spawn, each with {@code intent} and a new in-map brain from
+	 * {@code inMap}. Stops at the first failure, which it logs and reports to
+	 * {@code sender}.
 	 *
 	 * @return the names of the bots spawned, in order
 	 */
 	private static List<String> spawnBots(CommandSender sender, BotRoster roster, Vi6Bots bots, int count,
-			BotTeamIntent intent) {
+			BotTeamIntent intent, Supplier<BotBrain> inMap) {
 		var spawned = new ArrayList<String>();
 		var location = Bukkit.getWorlds().getFirst().getSpawnLocation().add(0.5, 0, 0.5);
 		var index = 1;
@@ -208,7 +212,7 @@ public class Vi6BotCommands {
 			var name = "Bot_" + index;
 			try {
 				var bot = roster.spawn(name, location);
-				bots.setIntent(bot, intent);
+				bots.setIntent(bot, intent, inMap.get());
 			} catch (RuntimeException e) {
 				logger.error("Le bot " + name + " n'a pas pu rejoindre", e);
 				sender.sendMessage(Component.text("Le bot " + name + " n'a pas pu rejoindre, voir le log du serveur",
