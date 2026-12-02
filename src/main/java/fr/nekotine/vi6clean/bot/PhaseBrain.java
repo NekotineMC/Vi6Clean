@@ -46,8 +46,8 @@ public final class PhaseBrain implements BotBrain {
 
 	/**
 	 * @param inMap
-	 *            the brain of the map phases, a {@link RoamingBrain} for standard
-	 *            bots
+	 *            the brain of the map phases, a {@link ChaseBrain} for the bots of
+	 *            {@code /bot add} and {@code /bot run}
 	 * @return the standard brains: lobby team pick and ready, preparation entrance
 	 *         and ready, then {@code inMap} in the map
 	 */

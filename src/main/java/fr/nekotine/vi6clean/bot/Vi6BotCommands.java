@@ -101,7 +101,8 @@ public class Vi6BotCommands {
 					var modules = Ioc.resolve(ModuleManager.class);
 					var bots = modules.get(Vi6Bots.class);
 					bots.seedRandom(seed);
-					var added = spawnBots(sender, roster, bots, toAdd, BotTeamIntent.ANY, bots::roamingBrain);
+					// Run bots fight as added ones do: guards chase, thieves flee
+					var added = spawnBots(sender, roster, bots, toAdd, BotTeamIntent.ANY, bots::chaseBrain);
 					if (added.size() < toAdd) {
 						// A partial run is not repeatable: back to a clean roster
 						Vi6GameReset.clearBots();

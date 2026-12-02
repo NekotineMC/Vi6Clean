@@ -54,6 +54,22 @@ public final class Vi6TestHooks {
 	/** Ticks a game of a {@code /bot run} may take, map loads included. */
 	public static final int GAME_TIMEOUT_TICKS = 600;
 
+	/**
+	 * A lost timer long enough for thieves to get in and meet guards, for runs that
+	 * test fighting bots.
+	 */
+	public static final Duration LONG_LOST_DURATION = Duration.ofSeconds(30);
+
+	/**
+	 * Ticks a game of a {@code /bot run} with a {@link #LONG_LOST_DURATION} lost
+	 * timer may take, for bot-only games: each steal restarts the timer, and each
+	 * of up to 3 thief bots steals at most once (a {@code RoamingBrain} rule), so
+	 * up to 4 timer windows, plus what {@link #GAME_TIMEOUT_TICKS} allows for the
+	 * rest.
+	 */
+	public static final int LONG_GAME_TIMEOUT_TICKS = GAME_TIMEOUT_TICKS
+			+ 4 * (int) (LONG_LOST_DURATION.toMillis() / 50);
+
 	/** The lobby ready delay {@link #shortLobbyReadyDelay} sets, in ticks. */
 	public static final int SHORT_LOBBY_READY_DELAY_TICKS = 20;
 
@@ -258,10 +274,19 @@ public final class Vi6TestHooks {
 	 * timer within {@link #GAME_TIMEOUT_TICKS}.
 	 */
 	public static void shortTimersWithoutKoths() throws Exception {
+		shortTimersWithoutKoths(Duration.ofSeconds(3));
+	}
+
+	/**
+	 * As {@link #shortTimersWithoutKoths()}, with {@code lostDuration} as the lost
+	 * timer. With {@link #LONG_LOST_DURATION}, a game of a bot-only run ends within
+	 * {@link #LONG_GAME_TIMEOUT_TICKS}.
+	 */
+	public static void shortTimersWithoutKoths(Duration lostDuration) throws Exception {
 		PaperServer.onMain(() -> {
 			var config = Ioc.resolve(ConfigManager.class).getConfig().game();
 			config.preparation().duration(Duration.ofSeconds(2));
-			config.infiltration().lostDuration(Duration.ofSeconds(3));
+			config.infiltration().lostDuration(lostDuration);
 			config.infiltration().endSpectatorTime(Duration.ofMillis(500));
 			return null;
 		});
