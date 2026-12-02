@@ -177,3 +177,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md`
   summary: Move the fight helpers (`spots`, `placeThief`, `blocked`, `install`, `watch`, `cancel`, `Hits`) out of `Vi6ChaseIT` into a shared IT support class, and keep one `vi6Bots()` and one round set-up.
   evidence: Epic 6 retro F10. `Vi6FleeIT` and `Vi6RunCatchIT` import them from a test class; `vi6Bots()` is defined in 4 IT classes and `round(...)` in 3. Do it when Epic 7 adds fight tests.
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
+  summary: A searching guard walks to the target's raw last seen location, never snapped to a standable block, so a thief last seen mid-jump or on a ledge edge may leave the guard STUCK, standing still until `LOSE_TICKS`.
+  evidence: Review finding (blind), maybe-false, medium if true: `ChaseBrain.search` passes `lastSeen` to `walkTo` as is, only once its walker has stopped. Would be proven by an IT where the thief is lost mid-air (teleported up a block, out of sight) and the guard's walker reports STUCK at once; a fix snaps `lastSeen` to the block below or records only on-ground positions.
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
+  summary: A guard that is fighting or searching never picks another thief, even one in plain sight and range, until it drops its target (up to `LOSE_TICKS` while searching).
+  evidence: Review finding (blind). The rule predates the retro fixes (`pick` runs only with no target), but a blind search now makes it visible. Consider switching to a thief in sight while the target is lost, with a test of two thieves, one hidden.
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
+  summary: Guard bots walk as fast as thieves and, since the retro fixes, no longer track them through walls, so a guard rarely catches a moving thief that breaks line of sight; the flee hit test now starts the guard on the thief's path.
+  evidence: Found while fixing F5: with the old wall tracking, `Vi6FleeIT.aGuardChasesAFleeingThiefThatNeverHitsBack` hit a thief fleeing along the far side of a wall; without it, the guard fell behind (3/3 fails). Belongs with walker sprint in the movement and path-finding epic (retro action item 5).
