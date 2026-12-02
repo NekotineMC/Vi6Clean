@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 12-02-2026 20:07
+last_updated: 12-02-2026 23:42
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -178,14 +178,14 @@ action_items:
       also require player.canSee(target), with a test that an invisible thief is not
       engaged (F4)"
     owner: "dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
   - id: "epic-6-retro-item-12-before-epic-7-while-the-target-is-out-of"
     epic: 6
     action: "Before Epic 7: while the target is out of sight, the guard aims and paths
       at its last seen location, not its live one, with a test behind a wall (F5)"
     owner: "dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
   - id: "epic-6-retro-item-13-chasebrain-nearestexitspot-uses-roamarea"
     epic: 6
@@ -193,14 +193,14 @@ action_items:
       the fleeing thief share one exit set; Vi6Bots.seedRandom Javadoc says target
       picks share the roaming source (F6)"
     owner: "dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
   - id: "epic-6-retro-item-14-vi6chaseit-hit-test-gives-its-thief-a-ro"
     epic: 6
     action: "Vi6ChaseIT hit test gives its thief a roaming brain again and drops the
       stale comments, so a guard catching a moving, non-fleeing thief is tested (F8)"
     owner: "dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
   - id: "epic-6-retro-item-15-create-a-new-epic-for-movement-and-path"
     epic: 6
