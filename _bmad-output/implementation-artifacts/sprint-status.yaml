@@ -170,7 +170,7 @@ action_items:
       its story number, and list each hit in the spec as a task or an explicit non-goal
       (P1, P2)"
     owner: "sm/dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-4-retro-2026-11-22.md"
   - id: "epic-6-retro-item-11-before-epic-7-bot-sight-respects-what-vi"
     epic: 6
