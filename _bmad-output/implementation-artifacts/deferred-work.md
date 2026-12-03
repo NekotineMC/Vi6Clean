@@ -170,7 +170,7 @@
   evidence: Epic 6 retro F9 (verification-gap lens). `Vi6TestHooks.GAME_ENDED` is used only as a well-formedness filter; a wrong divisor or a start tick not reset between looping games stays green. Assert it in `Vi6BotRunIT.runsLoop` from the known start and end ticks.
 - source_spec: `_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md`
   summary: Move the fight helpers (`spots`, `placeThief`, `blocked`, `install`, `watch`, `cancel`, `Hits`) out of `Vi6ChaseIT` into a shared IT support class, and keep one `vi6Bots()` and one round set-up.
-  evidence: Epic 6 retro F10. `Vi6FleeIT` and `Vi6RunCatchIT` import them from a test class; `vi6Bots()` is defined in 4 IT classes and `round(...)` in 3. Do it when Epic 7 adds fight tests.
+  evidence: Epic 6 retro F10. `Vi6FleeIT` and `Vi6RunCatchIT` import them from a test class; `vi6Bots()` is defined in 4 IT classes and `round(...)` in 3. Scheduled in Story 7.6.
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
   summary: A searching guard walks to the target's raw last seen location, never snapped to a standable block, so a thief last seen mid-jump or on a ledge edge may leave the guard STUCK, standing still until `LOSE_TICKS`.
   evidence: Review finding (blind), maybe-false, medium if true: `ChaseBrain.search` passes `lastSeen` to `walkTo` as is, only once its walker has stopped. Would be proven by an IT where the thief is lost mid-air (teleported up a block, out of sight) and the guard's walker reports STUCK at once; a fix snaps `lastSeen` to the block below or records only on-ground positions.

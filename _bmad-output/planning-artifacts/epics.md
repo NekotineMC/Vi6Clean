@@ -35,7 +35,7 @@ This document breaks NekotineBots down into epics and stories. NekotineBots is t
   Movement keys, sneak/sprint, look and slot persist until changed. Hands actions and commands fire once. There is no setPosition, teleport or dialog control. (AD-4)
 - FR9: With no operator input, a bot travels between map areas on its own for the whole round and respects the map's entrance and exit rules. (CAP-4)
 - FR10: `core` provides a pathfinder port. It returns Paper's `Pathfinder.PathResult`, takes the caller's passability and cost rule for each search, and lets implementations be swapped without changing callers. (AD-6, AD-7)
-- FR11: `core` provides a walker strategy that follows any `PathResult`, including a vanilla mob's. It keeps its own progress cursor and infers step, jump, drop and door from the point geometry and the world. (AD-6, AD-8)
+- FR11: `core` provides a walker strategy that follows any `PathResult`, including a vanilla mob's. It keeps its own progress cursor and infers step, jump, drop and door from the point geometry and the world. It can sprint, or move at its fastest pace (sprint-jumping where it pays), when its caller asks, jumps gaps, sneaks where a path needs it, and follows diagonal and any-angle paths. (AD-6, AD-8; amended 2026-12-03, Epic 7)
 - FR12: `core` provides a melee controller with which a bot picks a target, aims, positions itself and lands hits that respect the attack cooldown and reach, without being snapped back by the server. Positioning is set by the caller: a standoff distance and a positioning policy. In Vi6, PvP is one-sided: guards are armed, and thieves don't fight back. Guard bots therefore stand as close as possible to the thief and cut off its retreat, and thief bots never attack (they may flee). It is checked in a 1v1 against a human. (CAP-8, AD-8, user decision 2026-11-05)
 - FR13: One console command starts an unattended run with 4 or 6 bots and zero humans. The run clears lobby, preparation, in-map and infiltration to a win condition, and the log shows the result with no exception. (CAP-5, AD-14)
 - FR14: An unattended run can be repeated. Each run starts from a clean roster with no leftover bots, scoreboard entries or bot player data. (CAP-5)
@@ -131,9 +131,9 @@ None. There is no UX document, and player-facing bot UX is a non-goal (commands 
 - FR6: Epic 2 - Bots pick a team and ready up through commands, and the lobby advances
 - FR7: Epic 3 - Bots drive one representative tool (Portable Teleporter); per-tool tests later
 - FR8: Epic 1 - AD-4 control surface through real packets
-- FR9: Epic 5 - Bots roam the map autonomously and respect entrance and exit rules
-- FR10: Epic 5 - `core` pathfinder port returning `PathResult`
-- FR11: Epic 5 - `core` walker strategy
+- FR9: Epic 5 - Bots roam the map autonomously and respect entrance and exit rules; Epic 7 - they reach the exits and get unstuck
+- FR10: Epic 5 - `core` pathfinder port returning `PathResult`; Epic 7 - diagonal and any-angle paths, gap jumps, block shapes, sneak gaps, ladder starts
+- FR11: Epic 5 - `core` walker strategy; Epic 7 - sprint, fastest pace, gap jumps, sneak, diagonal and any-angle paths
 - FR12: Epic 6 - `core` melee controller; Vi6 guards chase and cut off retreat, thieves flee
 - FR13: Epic 4 - One command starts an unattended 4-bot or 6-bot run to a win
 - FR14: Epic 4 - Repeatable runs from a clean roster
@@ -183,7 +183,11 @@ A spawned bot travels between map areas for the whole round and respects Vi6's e
 In Vi6's one-sided PvP, a guard bot chases a thief, stays as close as possible, cuts off its retreat, and lands hits within cooldown and reach. Thief bots flee instead of fighting. The epic builds a generic `core` melee controller (with a caller-set standoff distance and positioning policy, driving the walker's moving goal, with melee aim taking priority over the walker's), an integration test against a fleeing scripted bot, and the Vi6 guard-chase and thief-flee brains. Its last story adds the chases to the unattended run, with the soak test still green. A human 1v1 on the dev server is the acceptance gate.
 **FRs covered:** FR12
 
-### Epic 7: Bots are ready for real players and future adopters
+### Epic 7: Bots move like players
+Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and drops, and walk straight lines instead of block-centre zigzags. Chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. Path finding then reads real block shapes, crosses sneak-height gaps and starts from ladders. The epic is mostly NekotineCore `core` work behind the existing pathfinder port and walker; its last story checks the gains in the unattended run and on the dev server.
+**FRs covered:** FR9, FR10, FR11 (amended)
+
+### Epic 8: Bots are ready for real players and future adopters
 1-3 bots complete a 2v2 in front of real players on the dev server, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots.
 **FRs covered:** none new; this epic delivers the closing success-signal demo and the adopter-guide requirement.
 
@@ -1157,11 +1161,309 @@ So that bot-filled rounds play out Vi6's one-sided PvP.
 **When** the round runs
 **Then** the thief flees, the guard chases and lands hits, and the thief never damages the guard
 
-## Epic 7: Bots are ready for real players and future adopters
+## Epic 7: Bots move like players
 
-The closing epic. Bots fill a real 2v2 next to friends, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It runs after Epics 1-6 are done.
+Bots still only walk, move in 45° zigzags, and find no path through several block shapes players use. This epic makes them move like players: the walker sprints, moves at its fastest pace, jumps gaps and sneaks; A* takes diagonal step-ups and drops, returns any-angle paths, reads real block shapes and starts from ladders. Vi6 chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. Parkour beyond basic gap jumps, ladder climbing and swimming stay out of scope. It runs after Epics 1-6 and before Epic 8.
 
-### Story 7.1: Bots fill a 2v2 in front of real players
+### Story 7.1: The walker can sprint, and a bot keeps sprinting after a hit
+
+**Implements:** FR11 (amended), FR8 (sprint), NFR1, NFR10
+
+As a plugin developer,
+I want the walker to sprint when I ask, and my bot to keep sprinting after a hit as a client does,
+So that my bots chase and flee at player speed.
+
+**Acceptance Criteria:**
+
+**Given** a walker following a path with sprint turned on (settable per walk and changeable mid-walk)
+**When** it moves forward on flat ground
+**Then** it holds the sprint key, the body covers the distance at sprint speed (measured in ticks against a walking run), and it releases sprint when it stops or writes neutral movement
+**And** the melee controller passes a caller-set sprint option to the walker it drives
+
+**Given** a bot holding the sprint key
+**When** the server clears sprinting (a sprint hit by `attack()`, damage, a cancelled `PlayerToggleSprintEvent`)
+**Then** the bot resends START_SPRINTING as a real packet on a later tick, as a client does, but only while a vanilla client could sprint (moving forward, enough food), so a hungry bot sends no packet flood (NFR1)
+
+**Given** the sprint tests in `bots-test-host`
+**When** they run 3 times in a row
+**Then** they give the same result each time (NFR10)
+
+**Deferred work closed:** the sprint resync entries of Stories 1.6 and 1.7, and the Story 6.1 entry for the walker sprint story. The `PathWalker` Javadoc no longer says it never sprints.
+
+### Story 7.2: Diagonal step-ups and drops (octile paths)
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+As a plugin developer,
+I want A* to step up and drop on diagonals too,
+So that a bot climbs a diagonal staircase or a corner ledge in a straight diagonal line, not a zigzag.
+
+**Acceptance Criteria:**
+
+**Given** a diagonal neighbour one block higher or up to the drop limit lower
+**When** A* expands a position
+**Then** it may step up or drop diagonally only when both sides are clear for feet and head at every level the body passes through, and neither end is a door; the move costs the diagonal cost plus the straight move's extra, and the rule is asked about both sides
+
+**Given** a diagonal staircase and a diagonal ledge in `bots-test-host`
+**When** a path is requested
+**Then** it uses diagonal step-ups and drops, and the walker follows it to arrival with no STUCK report and no `PlayerFailMoveEvent` refusal
+
+**Given** the same structure with one side of a diagonal blocked
+**When** a path is requested
+**Then** it does not cut that corner
+
+**Given** these tests
+**When** they run 3 times in a row
+**Then** they give the same result each time (NFR10)
+
+### Story 7.3: The walker can move as fast as it can
+
+**Implements:** FR11 (amended), NFR1, NFR10
+
+As a plugin developer,
+I want to ask the walker for its fastest pace,
+So that my bots move as fast as a skilled player, not just a sprinting one.
+
+**Acceptance Criteria:**
+
+**Given** a walker whose caller picks its pace (walk, sprint, or fastest)
+**When** the pace is fastest
+**Then** on each stretch of the path the walker uses the fastest movement the body can do there: sprint-jumping where it pays (a straight run on one level, along an axis or a diagonal, and along any-angle segments once Story 7.5 ships, with headroom for the jump arc and no step, drop, door or sneak point within it), sprinting where it does not, and walking when the body cannot sprint; the choice is made inside the walker, so a faster movement can be added later without changing callers
+**And** while sprint-jumping it jumps again as soon as the body lands, keeping the sprint key and the heading, so the server's own physics give the impulse (no velocity is set, NFR1)
+
+**Given** a turn, a step, a drop, a door, a sneak point or a low ceiling ahead within the jump's reach
+**When** the walker approaches it at fastest pace
+**Then** it stops jumping early enough to land before it and takes it as a normal move, with no overshoot, STUCK report or `PlayerFailMoveEvent` refusal
+
+**Given** a straight corridor and the same corridor with a low ceiling in `bots-test-host`
+**When** a bot walks each at sprint pace, then at fastest pace
+**Then** fastest pace covers the open corridor in fewer ticks than sprint pace, and under the low ceiling it does not jump at all
+
+**Given** these tests
+**When** they run 3 times in a row
+**Then** they give the same result each time (NFR10)
+
+### Story 7.4: Bots jump gaps
+
+**Implements:** FR10, FR11 (amended), NFR1, NFR10
+
+As a plugin developer,
+I want paths and the walker to include basic jumps across gaps,
+So that a two-block gap is no obstacle for a bot, as it is none for a player.
+
+**Acceptance Criteria:**
+
+**Given** a straight (axis-aligned) gap with no floor between two standable blocks
+**When** A* expands the take-off block
+**Then** it may add a gap jump of up to 3 blocks on the same level, up to 2 blocks onto a block one level higher, and up to 3 blocks onto a lower block within the drop limit, only when the take-off and landing are standable, the whole jump arc is clear for feet and head, and the rule allows every block the body passes over; a gap jump carries a per-point hint
+
+**Given** the A* costs (today: distance, with a fixed extra for step-ups, doors and drops)
+**When** this story adds gap jumps
+**Then** every move costs its travel time at the pace the caller asks for (walk, sprint or fastest, as in Story 7.3), so a search returns the fastest path, not the shortest; a gap jump costs exactly the time it takes, with no extra charge
+**And** a test pins that, at fastest pace, a path that jumps a 2-block gap is chosen over a detour on foot that takes longer
+
+**Given** a path with a gap jump
+**When** the walker follows it
+**Then** it lines up with the gap, sprints the run-up when the gap needs it (more than 1 block), jumps from the edge of the take-off block, holds forward and sprint through the air, and lands on the landing block, with no velocity set (NFR1)
+**And** when the body cannot sprint (not enough food) it does not try a gap that needs sprint, and reports STUCK instead of falling
+
+**Given** a test structure in `bots-test-host` with 1-, 2- and 3-block flat gaps, a 2-block gap one level up, and a gap with a low ceiling over it
+**When** a bot walks each path
+**Then** it clears every gap and arrives with no fall, STUCK report or `PlayerFailMoveEvent` refusal, and no path jumps the gap under the low ceiling
+
+**Given** these tests, and the Vi6 soak test
+**When** they run 3 times in a row
+**Then** they give the same result each time, and the soak test stays green (NFR10)
+
+### Story 7.5: Any-angle (Euclidean) paths
+
+**Implements:** FR10, FR11 (amended), AD-6, AD-7, NFR10
+
+As a plugin developer,
+I want paths that go straight between corners at any angle,
+So that bots move like players instead of in 45° segments.
+
+**Acceptance Criteria:**
+
+**Given** the options (an any-angle search such as Theta* in `AStarSearch`, or line-of-sight smoothing of a finished `PathResult`, which a vanilla mob's path would also get)
+**When** the story picks one
+**Then** the choice and its reasons are recorded in the completion notes, and callers of the pathfinder port and the walker do not change (AD-6)
+
+**Given** a straight shortcut between two path points
+**When** it is taken
+**Then** the whole body width swept along the line stays on one level over standable floor with clear feet and head, every block it crosses is allowed by the caller's rule (passages and forbidden regions included), its cost is its Euclidean length plus the rule's costs, and no step, drop, door or sneak point is skipped
+
+**Given** an open room in `bots-test-host`
+**When** a bot walks between two corners at a non-45° angle
+**Then** it stays within half a block of the straight line, the path length is within 5% of the Euclidean distance, and at fastest pace it sprint-jumps along the line
+
+**Given** a rule that forbids a region between the two corners
+**When** a path is requested
+**Then** no shortcut crosses the region
+
+**Given** these tests, and the Vi6 soak test
+**When** they run 3 times in a row
+**Then** they give the same result each time, and the soak test stays green (NFR10)
+
+### Story 7.6: Chasing guards and fleeing thieves move as fast as they can
+
+**Implements:** FR12, FR9, NFR10
+
+As a Vi6 player,
+I want guard bots to run as fast as I do,
+So that a thief bot or a human thief can be caught after breaking line of sight.
+
+**Acceptance Criteria:**
+
+**Given** a guard bot engaged on a thief or searching for one, or a thief bot fleeing a guard
+**When** it moves
+**Then** its walker runs at fastest pace (Story 7.3), and its path searches use the same pace (Story 7.4), so it keeps up with a human who moves as fast as possible
+**And** a thief bot out of stamina (Vi6's asthma) gets no special handling: the walker falls back to the fastest movement the body can still do, as Story 7.3 requires
+
+**Given** a thief bot fleeing along the far side of a wall, with a guard bot starting behind it, both at fastest pace
+**When** the chase runs
+**Then** the guard lands at least one hit within a set number of ticks, on 3 consecutive runs (NFR10)
+
+**Given** the fight test helpers in `Vi6ChaseIT` (`spots`, `placeThief`, `blocked`, `install`, `watch`, `cancel`, `Hits`)
+**When** this story adds its fight tests
+**Then** they move into a shared IT support class, and the ITs keep one `vi6Bots()` and one round set-up
+
+**Deferred work closed:** "Guard bots walk as fast as thieves" (Epic 6 retro fixes) and the Epic 6 retro F10 helpers entry.
+
+### Story 7.7: Stuck bots recover
+
+**Implements:** FR9, FR12, NFR10
+
+As a Vi6 player,
+I want bots that get stuck to find another way or give up,
+So that a bot never stands still for the rest of a chase.
+
+**Acceptance Criteria:**
+
+**Given** a melee controller whose walker is stuck
+**When** the body cannot hit its target, because it is out of reach or out of sight
+**Then** it searches again on the retry period, with a `bots-test-host` test of a target behind a wall within reach
+
+**Given** a guard searching for a lost thief
+**When** the thief was last seen mid-air or on a ledge edge
+**Then** the guard walks to the standable block below that location, with an IT where the thief is lost mid-air
+
+**Given** a guard engaged on a thief it sees but cannot reach, standing still
+**When** its walker stays stuck for a set number of ticks
+**Then** the guard drops the target or moves to a reachable spot near it, with an IT of a still thief on an unreachable ledge in sight
+
+**Given** an active forcefield gate placed with `ForcefieldHandler#placeField`
+**When** a roaming guard's path crosses it
+**Then** the guard walks through before its stuck timer runs out
+
+**Deferred work closed:** the Story 6.3 MeleeController stuck-retry entry, the Story 6.2 unreachable-thief entry, the Epic 6 retro raw-last-seen entry and the Story 5.4 forcefield entry.
+
+### Story 7.8: A* reads blocks by their collision shape
+
+**Implements:** FR10, FR9, AD-7, NFR10
+
+As a plugin developer,
+I want the A* path finder to judge blocks by their collision shape,
+So that bots neither walk into thin blocks nor give up on floors a player stands on.
+
+**Acceptance Criteria:**
+
+**Given** a block whose collision shape is not a full cube (end rod, chain, iron bars, pane, lantern, trapdoor, slab, stairs)
+**When** A* reads it
+**Then** it blocks the feet or head level if its collision shape meets the body's box there, is passable if its collision shape is empty, and is a floor if its top supports the body (closed trapdoors, bottom slabs)
+**And** it reads each shape once per search, from the main-thread snapshot (AD-7)
+
+**Given** a test structure in `bots-test-host` with an end rod and a chain in a corridor, a trapdoor floor and a slab floor
+**When** a bot walks each path
+**Then** it goes around the thin blocks and across the floors, and arrives with no STUCK report and no `PlayerFailMoveEvent` refusal
+
+**Given** these tests, and the Vi6 soak test
+**When** they run 3 times in a row
+**Then** they give the same result each time, and the soak test stays green (NFR10)
+
+**Deferred work closed:** the Story 6.3 end-rod entry.
+
+### Story 7.9: Bots sneak through sneak-height gaps
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+As a plugin developer,
+I want paths to go under ceilings a sneaking player fits under,
+So that bots reach places players reach by sneaking.
+
+**Acceptance Criteria:**
+
+**Given** a gap a standing body does not fit under but a sneaking body does (a slab ceiling 1.5 blocks up)
+**When** A* searches through it
+**Then** the path crosses it, and each point inside it carries a sneak hint
+
+**Given** a path with sneak hints
+**When** the walker follows it
+**Then** it sneaks from before the first hinted point until the body has left the last one, then stands up, and never sprints or jumps while sneaking
+
+**Given** a test structure in `bots-test-host` with a slab-ceiling gap
+**When** a bot walks the path
+**Then** it arrives with no STUCK report and no `PlayerFailMoveEvent` refusal, on 3 consecutive runs (NFR10)
+
+### Story 7.10: Paths start from ladders, and thief bots reach the exits
+
+**Implements:** FR10, FR9, NFR10
+
+As a Vi6 player,
+I want a thief bot to leave the map soon after a capture,
+So that a round with bots ends the way a round with players does.
+
+**Acceptance Criteria:**
+
+**Given** a search that starts on a ladder or vine
+**When** A* resolves the start
+**Then** it starts from the floor the body can reach without climbing, instead of returning a partial path
+
+**Given** a test structure in `bots-test-host` with a ladder start
+**When** a bot walks the path
+**Then** it arrives with no STUCK report, on 3 consecutive runs (NFR10)
+
+**Given** the Story 5.6 probe (a thief bot leaving the test map after a capture)
+**When** it is rerun with Stories 7.8-7.10
+**Then** the thief leaves through the first exit it picks unless that exit needs parkour beyond Story 7.4's gap jumps, and the exits it reached are recorded in the completion notes
+
+**Deferred work closed:** the Story 5.6 partial-path entry.
+
+### Story 7.11: The unattended run shows the movement gains
+
+**Implements:** FR9, FR13, NFR10, NFR11
+
+As the operator,
+I want to see that bots move better in a real run,
+So that Epic 8's 2v2 with real players starts from bots that sprint, reach the exits and do not get stuck.
+
+**Acceptance Criteria:**
+
+**Given** the soak test with 4-bot and 6-bot games
+**When** it runs with the Epic 7 movement
+**Then** every game reaches a result with no exception in the log (NFR10)
+
+**Given** the dev server with the new jar
+**When** the operator runs unattended games and re-runs the Hangar crate (154 9 111) and end rod (106 10 175) spots on solar_industries
+**Then** thief bots leave soon after a capture, chasing guards and fleeing thieves move at fastest pace, guards still land hits, no bot stays stuck at either spot, and the outcome is summarized in `dev-server-check-7-11.md` (NFR11)
+
+**Given** the Story 6.3 Hangar crate entry
+**When** this story completes
+**Then** it is closed if the spot is fixed, or retargeted with the new evidence
+
+### Non-goals of Epic 7
+
+- Parkour beyond the basic gap jumps of Story 7.4 (diagonal gaps, neo jumps, ladder or head-hitter jumps), ladder climbing and swimming.
+- Keeping a bot's velocity across a relative teleport (Story 6.1 entry; low priority, stays deferred).
+- Thief pace and stamina management: when a thief bot spends or saves stamina, and how fast it roams outside a chase.
+- Switching a guard to another thief while it searches (brain logic, not movement; stays deferred).
+- NekotineCore `ClientTrackModule` fixes (parked until the bots work is done).
+
+## Epic 8: Bots are ready for real players and future adopters
+
+The closing epic. Bots fill a real 2v2 next to friends, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It runs after Epics 1-7 are done.
+
+### Story 8.1: Bots fill a 2v2 in front of real players
 
 **Implements:** FR1, FR5, FR9, FR12, NFR11 (SPEC success signal for Vi6)
 
@@ -1187,7 +1489,7 @@ So that a round can be played whenever not enough people are online.
 **When** they are run
 **Then** the outcome, player feedback and any tuning changes are summarized in a Markdown note, and the SPEC success signal is marked as met for Vi6 (with the second-minigame part deferred, per the scope decisions)
 
-### Story 7.2: The adopter guide matches the shipped bots API
+### Story 8.2: The adopter guide matches the shipped bots API
 
 **Implements:** FR15, adopter-guide requirement (Additional Requirements: Documentation)
 

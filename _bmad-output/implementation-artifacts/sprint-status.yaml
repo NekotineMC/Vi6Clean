@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 12-02-2026 23:46
+last_updated: 12-04-2026 12:00
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -86,9 +86,23 @@ development_status:
   epic-6-retrospective: done
 
   epic-7: backlog
-  7-1-bots-fill-a-2v2-in-front-of-real-players: backlog
-  7-2-the-adopter-guide-matches-the-shipped-bots-api: backlog
+  7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit: backlog
+  7-2-diagonal-step-ups-and-drops-octile-paths: backlog
+  7-3-the-walker-can-move-as-fast-as-it-can: backlog
+  7-4-bots-jump-gaps: backlog
+  7-5-any-angle-euclidean-paths: backlog
+  7-6-chasing-guards-and-fleeing-thieves-move-as-fast-as-they-can: backlog
+  7-7-stuck-bots-recover: backlog
+  7-8-a-star-reads-blocks-by-their-collision-shape: backlog
+  7-9-bots-sneak-through-sneak-height-gaps: backlog
+  7-10-paths-start-from-ladders-and-thief-bots-reach-the-exits: backlog
+  7-11-the-unattended-run-shows-the-movement-gains: backlog
   epic-7-retrospective: optional
+
+  epic-8: backlog
+  8-1-bots-fill-a-2v2-in-front-of-real-players: backlog
+  8-2-the-adopter-guide-matches-the-shipped-bots-api: backlog
+  epic-8-retrospective: optional
 action_items:
   - id: "epic-3-retro-item-1-before-story-4-4-clear-or-revalidate-the"
     epic: 3
@@ -208,7 +222,7 @@ action_items:
       resync (deferred-work.md:142) plus the A* passability and stuck-walker entries;
       add it to epics.md and sprint-status.yaml (F1)"
     owner: "pm/sm"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
   - id: "epic-6-retro-item-16-reconcile-planning-docs-epics-md-1067-an"
     epic: 6
