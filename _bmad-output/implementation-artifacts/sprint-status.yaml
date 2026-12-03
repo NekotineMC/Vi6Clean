@@ -225,5 +225,5 @@ action_items:
       naming the epic or its stories and schedule or close each (F1, Epic 4 retro
       item 10)"
     owner: "sm/dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md"
