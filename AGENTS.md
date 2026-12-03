@@ -11,6 +11,7 @@ PaperMC plugin for "Voleur Industriel 6" — thieves infiltrate a factory to ste
 - Build green with `gradlew` before opening a PR — no CI builds Java and branch protection only requires 1 approval, so the reviewer is the only gate.
 - `_bmad-output/` is version-controlled, except `*.log` files — server logs hold player names and IPs; never `git add -f` them. Summarize what you need from a log in a Markdown file instead.
 - Commit messages follow Conventional Commits: `type(scope): subject`, `!` before the colon for breaking changes.
+- Sprint bookkeeping in `_bmad-output/`: when a story is split, add the new story's section in `planning-artifacts/epics.md` and its key in `implementation-artifacts/sprint-status.yaml` in the same commit as the split. Before marking an epic `done`, grep `implementation-artifacts/deferred-work.md` for entries naming the epic or its stories, and schedule (an `epics.md` story or a sprint-status action item) or close each one first.
 
 ## Where things are
 
