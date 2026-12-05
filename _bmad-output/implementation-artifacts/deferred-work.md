@@ -174,3 +174,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
   summary: Guard bots walk as fast as thieves and, since the retro fixes, no longer track them through walls, so a guard rarely catches a moving thief that breaks line of sight; the flee hit test now starts the guard on the thief's path.
   evidence: Found while fixing F5: with the old wall tracking, `Vi6FleeIT.aGuardChasesAFleeingThiefThatNeverHitsBack` hit a thief fleeing along the far side of a wall; without it, the guard fell behind (3/3 fails). Belongs with walker sprint in the movement and path-finding epic (retro action item 5).
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
+  summary: `Vi6FleeIT.aThiefKeepsRoamingWithAnInvisibleGuardInSight` flakes on its precondition ("only 9 ticks with the invisible guard in sight and range", needs 10): the roaming thief may leave the guard's sight or range too soon.
+  evidence: Seen while verifying Story 7.1: 2 of 3 full Vi6 runs and 1 of 3 isolated runs failed with Story 7.1; with NekotineCore at the 7.1 baseline (bcd1548) it failed 1 of 9 isolated runs with the same message, so it predates 7.1 (Vi6 bots still walk). Settle by placing the thief so the guard stays in sight longer, or lowering the threshold.
