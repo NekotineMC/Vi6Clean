@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 12-04-2026 12:00
+last_updated: 12-05-2026 12:00
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -85,8 +85,8 @@ development_status:
   6-5-thief-bots-flee-guards: done
   epic-6-retrospective: done
 
-  epic-7: backlog
-  7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit: backlog
+  epic-7: in-progress
+  7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit: in-progress
   7-2-diagonal-step-ups-and-drops-octile-paths: backlog
   7-3-the-walker-can-move-as-fast-as-it-can: backlog
   7-4-bots-jump-gaps: backlog
