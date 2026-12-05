@@ -17,7 +17,7 @@ context:
 
 **Problem:** `PathWalker` writes `setSprint(false)` every tick, so walking bots and the melee controller never move faster than walking. A bot holding the sprint key never resends START_SPRINTING after the server clears sprinting (a sprint hit, damage, a cancelled `PlayerToggleSprintEvent`), because `BotBody.apply()` sends the sprint command only when the key changes.
 
-**Approach:** Add a caller-set pace (`Pace.WALK` / `Pace.SPRINT`) to `PathWalker` and `MeleeController`. Story 7.3 adds `FASTEST` to the same enum. Make `BotBody` resend START_SPRINTING on a later tick, as a client does, when the key is held and the server is not sprinting. It does so only while a vanilla client could sprint, at a bounded rate.
+**Approach:** Add a caller-set pace (`Pace.WALK` / `Pace.SPRINT`) to `PathWalker`; `MeleeController` never sets it, its caller does (see Post-review change). Story 7.3 adds `FASTEST` to the same enum. Make `BotBody` resend START_SPRINTING on a later tick, as a client does, when the key is held and the server is not sprinting. It does so only while a vanilla client could sprint, at a bounded rate.
 
 ## Boundaries & Constraints
 
@@ -32,7 +32,7 @@ context:
 | Walker sprint | `setPace(SPRINT)` then follow/walkTo | Each WALKING tick writes forward and sprint held; the body sprints on the server |
 | Mid-walk change | `setPace` while WALKING | The next tick's write uses the new pace; no neutral tick; path and stuck timer kept |
 | Stop | ARRIVED, STUCK, `stop()`, waiting for first path | Sprint written false |
-| Melee | `MeleeController.setPace(SPRINT)` | Each engaged tick passes the pace to the walker before `walkTo` |
+| Melee | Caller sets `walker.setPace(SPRINT)`, then engages | The controller leaves the pace alone; the bot closes in sprinting |
 | Server cleared sprint | Key held, forward held, not sneaking, `handle.canSprint()`, server `!isSprinting()` | One START_SPRINTING on the next apply step; the server sprints again |
 | Refused again | Cancelled event keeps the server not sprinting | Retries at most once every `SPRINT_RESYNC_TICKS` (10) ticks |
 | Cannot sprint | Food ≤ 6 (no mayfly), forward released, or sneaking | No resync packet |
@@ -54,25 +54,25 @@ context:
 **Execution:**
 - [x] `core/.../navigation/Pace.java` -- new public enum `WALK`, `SPRINT`, with Javadoc noting that `FASTEST` comes later -- the pace option shared by walker and melee
 - [x] `core/.../navigation/PathWalker.java` -- add `setPace(Pace)` (main thread, non-null) and `getPace()`, default `WALK`, persisting across walks and applied from the next tick. Sprint is held only on WALKING ticks that drive forward. Update the class Javadoc -- AC 1
-- [x] `core/.../combat/MeleeController.java` -- add `setPace`/`getPace`, default `WALK`. Each engaged tick sets the walker's pace before `walkTo`; document that the walker keeps it after disengage. Fix the Javadoc -- AC 1
+- [x] `core/.../combat/MeleeController.java` -- fix the Javadoc so the body closes in at the pace its caller set on the walker (pace setter removed after review) -- AC 1
 - [x] `bots/.../internal/BotBody.java` -- in `apply()`, when the input did not change, the key is held, `!handle.isSprinting()`, forward is held, sneak is not held, `handle.canSprint()`, and ≥ `SPRINT_RESYNC_TICKS` (10) apply steps have passed since the last sprint command, write START_SPRINTING. Count steps with a bot-own counter, and record every sprint command sent (key change or resync) -- AC 2
 - [x] `bots/.../Bot.java` and `NekotineCore/README.md` -- describe the walker/melee pace and the resync rule
 - [x] `core/src/test/.../PathWalkerTest.java` -- pace unit tests: SPRINT writes `sprint true` while driving, false on neutral/stop/waiting; a mid-walk change; null rejected; default WALK
 - [x] `bots-test-host/.../PathWalkerIT.java` -- a straight flat path of ≥ 20 blocks walked at WALK, then SPRINT: sprint takes < 0.85× the walking ticks, the server sprints during the sprint run, and nobody sprints after ARRIVED. A mid-walk switch to SPRINT makes the server sprint. No STUCK and no `PlayerFailMoveEvent`
-- [x] `bots-test-host/.../MeleeControllerIT.java` -- with `setPace(SPRINT)`, the walker's pace is SPRINT and the bot sprints while closing in
+- [x] `bots-test-host/.../MeleeControllerIT.java` -- with the walker at SPRINT, the controller keeps that pace and the bot sprints while closing in
 - [x] `bots-test-host/.../BotMovementIT.java` -- resync tests: server `setSprinting(false)` while forward and sprint are held → sprinting again within a few ticks with exactly one extra ENTITY_ACTION. A sprint attack on a target → sprinting again. One cancelled event → a retry after about 10 ticks, then sprinting. Food 0, or forward released → no ENTITY_ACTION over 40 ticks
 - [x] `_bmad-output/implementation-artifacts/deferred-work.md` -- remove the sprint entries of Stories 1.6 (sprint resync) and 1.7, and the Story 6.1 walker-sprint entry. Keep "Guard bots walk as fast as thieves" (Story 7.6). Keep the "(and sneak)" resync part as a non-goal
 - [x] NekotineCore gitlink in Vi6Clean -- commit the NekotineCore change on its branch, then `git add NekotineCore` in the Vi6 story branch
 
 **Acceptance Criteria:**
-- Given a walker with sprint pace on flat ground, when it walks, then it holds sprint, covers the path in fewer ticks than at walking pace, and releases sprint when it stops; the melee controller passes its caller-set pace to the walker.
+- Given a walker with sprint pace on flat ground, when it walks, then it holds sprint, covers the path in fewer ticks than at walking pace, and releases sprint when it stops; the melee controller closes in at the pace its caller set on the walker and never changes it.
 - Given a bot holding sprint whose sprinting the server cleared, when a vanilla client could sprint, then it resends START_SPRINTING on a later tick; when it could not (hungry, not moving forward), it sends none.
 - Given the new sprint tests, when run 3 times in a row, then they give the same result each time.
 
 ## Implementation Notes
 
 - The Code Map's server fact is wrong on 26.2: `Player.canSprint()` returns `true` for every player (javap), so it cannot tell a hungry bot. `BotBody` models the client's food rule itself (`hasEnoughFoodToSprint()`: food level > 6, or `abilities.mayfly`), as the I/O matrix's "Food <= 6 (no mayfly)" row asks.
-- `MeleeController` sets the walker's pace on every engaged tick (in `position()`), before the conditional `walkTo`, so a pace change applies even while the walker keeps its goal.
+- ~~`MeleeController` sets the walker's pace on every engaged tick.~~ Removed after review: see Post-review change.
 - `deferred-work.md`: the Story 1.6 resync entry is rewritten to its sneak part only (the 7.1 non-goal); the Story 1.7 and 6.1 sprint entries are removed.
 - Step-03 audit (orchestrator): the resync now also runs on a tick where another key changed but sprint did not (a jump on a step no longer delays it), and `BotMovementIT.aSneakingBotDoesNotResendTheSprint` covers the matrix's sneaking row.
 
@@ -84,7 +84,7 @@ context:
 |---|---|---|---|---|
 | 1 | VG, BH, ECH | Food rule tested only at food 0; mayfly branch untested | medium | patch: no test pins `> 6` or `\|\| mayfly`; add food-6 no-resync and hungry+allow-flight resync ITs |
 | 2 | VG | Resync on a tick where another key changed is untested | low | defer: one-tick delay at most; exact-tick assert couples to the 1000-TPS harness |
-| 3 | VG, BH | Walker keeps the melee pace after `disengage()`; shared Vi6 walker would roam at SPRINT; unasserted | medium | defer to Story 7.6: documented contract, Vi6 sets no pace before 7.6; 7.6 must reset roaming pace and assert it |
+| 3 | VG, BH | Walker keeps the melee pace after `disengage()`; shared Vi6 walker would roam at SPRINT; unasserted | medium | resolved after review: `MeleeController` no longer owns a pace (see Post-review change) |
 | 4 | BH, VG | NekotineCore gitlink `-dirty` in the diff | false | diff taken from the working tree mid-review; NekotineCore is committed before `git add NekotineCore` |
 | 5 | BH, ECH (x4) | First sprint press ignores food/forward/sneak; `Pace`/`PathWalker` Javadoc says the server stops a hungry sprint | medium | patch docs: javap shows `handlePlayerCommand` sets sprinting with no food check, so the claim is wrong. Gating the press is pre-existing behaviour kept by the frozen "one START/STOP per key change" -> defer to Story 7.3 (hungry fallback). ECH "each walk sends a fresh START" is one per key change, as a client: false as a flood |
 | 6 | BH, ECH | Resync ignores using an item, Blindness, riding, elytra, forward+backward | low | rejected as code (new guards for states not shown reachable by bots today); patch `Bot.setSprint` Javadoc to list them as not modelled |
@@ -109,3 +109,7 @@ The resync throttle covers a plugin that cancels every toggle: a vanilla client 
 - `cd NekotineCore && gradlew.bat build` -- expected: green (Spotless, `core` unit tests)
 - `cd NekotineCore && gradlew.bat integrationTest` 3 times -- expected: green each time
 - `gradlew.bat` then `gradlew.bat build` in Vi6Clean -- expected: green; `gradlew.bat integrationTest` green (soak test unaffected)
+
+## Post-review change
+
+After the PRs opened, the user questioned why `MeleeController` held a pace. It only passed the pace through to a walker the caller already owns, and it left the pace set after `disengage()` (review finding 3). `MeleeController.setPace`/`getPace` were removed. The caller sets the pace on the walker (`PathWalker.setPace`), and the controller never touches it. `MeleeControllerIT` now sets SPRINT on the walker and checks that the pace stays SPRINT on every engaged tick and that the bot sprints while closing in. The README and the deferred-work entry for finding 3 were updated.
