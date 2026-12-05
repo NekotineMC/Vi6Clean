@@ -50,8 +50,8 @@
   summary: Bots apply server-sent knockback: record `ClientboundSetEntityMotionPacket` for the bot's own entity (and explosion knockback) in `BotConnection#send` and start the next physics step from that velocity.
   evidence: User decision (2026-11-10) while planning Story 1.6: deferred, likely to Epic 5 melee; until then bots ignore hits and explosions. Retargeted to Story 6.1 by Story 5.1 (Epic 4 retro item 10): melee moved to Epic 6.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-6-bots-walk-look-jump-sneak-and-sprint-through-real-packets.md`
-  summary: Resync a bot's sprint (and sneak) with the server: when the sprint key is held but the server cleared sprinting (attack, damage, a cancelled `PlayerToggleSprintEvent`), resend START_SPRINTING as a client does.
-  evidence: Review pass 1 (B2/E2), medium: `apply()` compares only with the last sent input, so after `setSprinting(false)` on the server `setSprint(true)` is a no-op until toggled off and on; matters once bots attack (Story 1.7, Epic 5 melee). Retargeted to Story 6.1 by Story 5.1 (Epic 4 retro item 10): melee moved to Epic 6.
+  summary: Resync a bot's sneak with the server: when the sneak key is held but the server cleared sneaking (a plugin's `setSneaking(false)`, a cancelled `PlayerToggleSneakEvent`), resend the input as a client does.
+  evidence: Review pass 1 (B2/E2), medium: `apply()` compares only with the last sent input. The sprint part of this entry shipped in Story 7.1 (`BotBody` resends START_SPRINTING); sneak resync was a Story 7.1 non-goal.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-7-bots-use-their-hands-send-commands-and-respawn.md`
   summary: Add a release-use-item control (`ServerboundPlayerActionPacket` RELEASE_USE_ITEM) so bots can draw and loose bows, crossbows and tridents, eat on demand and stop blocking.
   evidence: Story 1.7 scope (Never list): `useItem` only starts using an item; stopping early needs the release packet.
@@ -61,9 +61,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-7-bots-use-their-hands-send-commands-and-respawn.md`
   summary: Signed commands: `sendCommand` sends `ServerboundChatCommandPacket` (unsigned), so a command with signed arguments (`/msg`, `/say`...) is refused when the server enforces secure profiles; bots would need a chat session and `ServerboundChatCommandSignedPacket`.
   evidence: Story 1.7 scope (Never list).
-- source_spec: `_bmad-output/implementation-artifacts/spec-1-7-bots-use-their-hands-send-commands-and-respawn.md`
-  summary: The sprint resync deferred from Story 1.6 is now reachable: a bot's `attack()` makes the server clear sprinting, and a held `setSprint(true)` is never resent.
-  evidence: Review pass 1 (B3): `apply()` sends sprint only on control change; `Player#attack` calls `setSprinting(false)` on a sprint hit.
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-1-a-bot-joins-the-vi6-lobby-like-a-player.md`
   summary: Core's `ModuleManager.load` logs a module constructor exception and `Ioc.resolve` then returns a cached `null`, so Story 2.2's bot commands must treat a null `BotRoster` like an unavailable one ("bots unavailable"), or Core should stop caching null.
   evidence: Review pass 1 (B2): `ModuleManager.load` catches `Exception` and never puts the type; `Vi6Main` now logs a French error when the resolve returns null.
@@ -139,9 +136,6 @@
   summary: No test checks that a thief bot waits for `canLeaveMap()` before heading to an exit, or keeps roaming on a map with no standable exit spot.
   evidence: Review pass 1 (verification gap). Low: `Vi6PhaseInMap` already refuses an early exit; the empty case needs a dedicated test map.
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
-  summary: New dedicated Epic 6 story: walker sprint (a `PathWalker` sprint option) and the bot sprint resync after an attack (resend START_SPRINTING when the sprint key is held but the server cleared sprinting), so melee bots can chase at sprint speed.
-  evidence: Human decision (2026-12-01) while planning Story 6.1: sprint moves out of 6.1 into its own Epic 6 story; until then the melee controller moves at walking speed. Supersedes the two sprint resync entries above (Stories 1.6 and 1.7). Story 6.1 shipped the knockback entry above (Story 1.6).
-- source_spec: `_bmad-output/implementation-artifacts/spec-6-1-a-melee-controller-fights-through-the-control-port.md`
   summary: Keep a bot's velocity across a relative teleport (ClientboundPlayerPositionPacket delta flags) instead of always zeroing it, as a client does.
   evidence: Review (edge-case), low, pre-existing: BotBody.sendAcks already reset the client velocity on every teleport before Story 6.1.
 - source_spec: `_bmad-output/implementation-artifacts/spec-load-config-before-tool-handlers.md`
@@ -180,3 +174,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
   summary: Guard bots walk as fast as thieves and, since the retro fixes, no longer track them through walls, so a guard rarely catches a moving thief that breaks line of sight; the flee hit test now starts the guard on the thief's path.
   evidence: Found while fixing F5: with the old wall tracking, `Vi6FleeIT.aGuardChasesAFleeingThiefThatNeverHitsBack` hit a thief fleeing along the far side of a wall; without it, the guard fell behind (3/3 fails). Belongs with walker sprint in the movement and path-finding epic (retro action item 5).
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
+  summary: `Vi6FleeIT.aThiefKeepsRoamingWithAnInvisibleGuardInSight` flakes on its precondition ("only 9 ticks with the invisible guard in sight and range", needs 10): the roaming thief may leave the guard's sight or range too soon.
+  evidence: Seen while verifying Story 7.1: 2 of 3 full Vi6 runs and 1 of 3 isolated runs failed with Story 7.1; with NekotineCore at the 7.1 baseline (bcd1548) it failed 1 of 9 isolated runs with the same message, so it predates 7.1 (Vi6 bots still walk). Settle by placing the thief so the guard stays in sight longer, or lowering the threshold.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
+  summary: A bot's first sprint press sends START_SPRINTING even when a vanilla client could not sprint (hungry, sneaking, forward released), and the server sets sprinting with no food check, so a hungry walker at SPRINT pace sprints.
+  evidence: Story 7.1 review (blind, edge-case), medium, pre-existing (the key-change command predates 7.1 and the 7.1 spec keeps it). Belongs with Story 7.3's "walking when the body cannot sprint" fallback: gate the press like the resync, or have the walker fall back.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
+  summary: `MeleeController` leaves its pace on the walker after `disengage()`; Vi6 shares one walker per bot, so once Story 7.6 sets a fight pace, a bot would roam at that pace unless the brain sets its own. No test asserts the pace after disengage.
+  evidence: Story 7.1 review (blind, verification gap), medium, documented contract. Story 7.6: set the roaming pace in the brain and assert it after a fight.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
+  summary: No test pins that the sprint resync also fires on a tick where another key (a jump) changed.
+  evidence: Story 7.1 review (verification gap), low. Reverting `!sprintChanged` to `input.equals(sentInput)` delays the resync one tick and stays green; an exact-tick assert would couple to the 1000-TPS harness.
