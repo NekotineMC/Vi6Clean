@@ -2,7 +2,7 @@
 title: 'Story 7.1: The walker can sprint, and a bot keeps sprinting after a hit'
 type: 'feature'
 created: '2026-12-05'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '9f969eb961bed36be8f58fb693ec8a9fa8e3c8e5'
 nekotinecore_baseline_commit: 'bcd1548132b57ae4fcb37eb20e8425630e2417d2'
 route: 'dispatch'
@@ -74,10 +74,30 @@ context:
 - The Code Map's server fact is wrong on 26.2: `Player.canSprint()` returns `true` for every player (javap), so it cannot tell a hungry bot. `BotBody` models the client's food rule itself (`hasEnoughFoodToSprint()`: food level > 6, or `abilities.mayfly`), as the I/O matrix's "Food <= 6 (no mayfly)" row asks.
 - `MeleeController` sets the walker's pace on every engaged tick (in `position()`), before the conditional `walkTo`, so a pace change applies even while the walker keeps its goal.
 - `deferred-work.md`: the Story 1.6 resync entry is rewritten to its sneak part only (the 7.1 non-goal); the Story 1.7 and 6.1 sprint entries are removed.
+- Step-03 audit (orchestrator): the resync now also runs on a tick where another key changed but sprint did not (a jump on a step no longer delays it), and `BotMovementIT.aSneakingBotDoesNotResendTheSprint` covers the matrix's sneaking row.
 
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Source | Finding | Verdict | Route / evidence |
+|---|---|---|---|---|
+| 1 | VG, BH, ECH | Food rule tested only at food 0; mayfly branch untested | medium | patch: no test pins `> 6` or `\|\| mayfly`; add food-6 no-resync and hungry+allow-flight resync ITs |
+| 2 | VG | Resync on a tick where another key changed is untested | low | defer: one-tick delay at most; exact-tick assert couples to the 1000-TPS harness |
+| 3 | VG, BH | Walker keeps the melee pace after `disengage()`; shared Vi6 walker would roam at SPRINT; unasserted | medium | defer to Story 7.6: documented contract, Vi6 sets no pace before 7.6; 7.6 must reset roaming pace and assert it |
+| 4 | BH, VG | NekotineCore gitlink `-dirty` in the diff | false | diff taken from the working tree mid-review; NekotineCore is committed before `git add NekotineCore` |
+| 5 | BH, ECH (x4) | First sprint press ignores food/forward/sneak; `Pace`/`PathWalker` Javadoc says the server stops a hungry sprint | medium | patch docs: javap shows `handlePlayerCommand` sets sprinting with no food check, so the claim is wrong. Gating the press is pre-existing behaviour kept by the frozen "one START/STOP per key change" -> defer to Story 7.3 (hungry fallback). ECH "each walk sends a fresh START" is one per key change, as a client: false as a flood |
+| 6 | BH, ECH | Resync ignores using an item, Blindness, riding, elytra, forward+backward | low | rejected as code (new guards for states not shown reachable by bots today); patch `Bot.setSprint` Javadoc to list them as not modelled |
+| 7 | BH | `Bot.setSprint` Javadoc contradicts itself on forward | low | patch: direct wording fix |
+| 8 | BH | "damage" listed as clearing sprint, untested | maybe-false | patch: drop "damage" from docs (no server path shown); direct correction |
+| 9 | BH | Refuse-every-toggle spacing not tested | low | patch: refuse twice, assert each retry >= `SPRINT_RESYNC_TICKS` apart |
+| 10 | BH | `sprintCommands` counts every ENTITY_ACTION | low | patch: count only START/STOP_SPRINTING, assert resend is START |
+| 11 | BH | Guard-speed deferred entry not updated | false | it is scheduled in Story 7.6's "Deferred work closed" |
+| 12 | BH | Spec missing from the diff; sprint-status still in-progress | false | spec is the claims file by design; status moves at step 5 |
+| 13 | BH | Rate limit counts apply steps, docs say ticks; `lastSprintCommand` not reset on respawn | false | one apply step per tick while active; respawn resets `sentInput` so the key-change path resends |
+| 14 | BH | `Pace` Javadoc describes a future constant | low | patch: "more constants may be added" |
+| 15 | BH | `noResyncWhen` lacks LogCapture; food 0 may starve | low | rejected: starvation needs 80 ticks of exhaustion, test lasts 40; unlikely, fix adds plumbing |
+| 16 | ECH | Dead bot holding sprint+forward resends every 10 ticks | low | patch: `handle.isAlive()` in `shouldResyncSprint`, with a no-resync IT after death |
 
 ## Design Notes
 

@@ -86,7 +86,7 @@ development_status:
   epic-6-retrospective: done
 
   epic-7: in-progress
-  7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit: in-progress
+  7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit: review
   7-2-diagonal-step-ups-and-drops-octile-paths: backlog
   7-3-the-walker-can-move-as-fast-as-it-can: backlog
   7-4-bots-jump-gaps: backlog
