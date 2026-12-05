@@ -181,8 +181,5 @@
   summary: A bot's first sprint press sends START_SPRINTING even when a vanilla client could not sprint (hungry, sneaking, forward released), and the server sets sprinting with no food check, so a hungry walker at SPRINT pace sprints.
   evidence: Story 7.1 review (blind, edge-case), medium, pre-existing (the key-change command predates 7.1 and the 7.1 spec keeps it). Belongs with Story 7.3's "walking when the body cannot sprint" fallback: gate the press like the resync, or have the walker fall back.
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
-  summary: `MeleeController` leaves its pace on the walker after `disengage()`; Vi6 shares one walker per bot, so once Story 7.6 sets a fight pace, a bot would roam at that pace unless the brain sets its own. No test asserts the pace after disengage.
-  evidence: Story 7.1 review (blind, verification gap), medium, documented contract. Story 7.6: set the roaming pace in the brain and assert it after a fight.
-- source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
   summary: No test pins that the sprint resync also fires on a tick where another key (a jump) changed.
   evidence: Story 7.1 review (verification gap), low. Reverting `!sprintChanged` to `input.equals(sentInput)` delays the resync one tick and stays green; an exact-tick assert would couple to the 1000-TPS harness.
