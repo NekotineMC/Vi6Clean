@@ -185,11 +185,8 @@
   evidence: Seen once in 3 Vi6 integration runs while verifying Story 7.2 (2 isolated reruns green). A probe of the map showed the pond under the trapdoor layer. A* reads every trapdoor as a solid floor (`SnapshotView`: `material.isSolid()`) and every liquid as blocked, so no path leads into the water; the body fell through the trapdoor layer, and bots cannot swim. Belongs with Story 7.8 (collision shapes: trapdoor floors); recheck in Story 7.10's exit probe.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-4-bots-jump-gaps.md`
-  summary: A* offers wide gap jumps with no run-up, so a 3-block flat or 2-block up gap from a standing start or right after a 90° turn may fall short.
-  evidence: Story 7.4 review (blind), maybe-false, medium if true. Every walker IT uses an 8-block straight run-up. Settle with a `PathWalkerIT` case starting on the take-off and one turning onto it. Scheduled in Story 7.12 (closed if its run-up ITs pass, else retargeted to a fix story).
-- source_spec: `_bmad-output/implementation-artifacts/spec-7-4-bots-jump-gaps.md`
-  summary: Gap jumps onto a lower landing (1 to 3 levels down) are tested only on a pure grid and a fake body, never by a bot on a server.
-  evidence: Story 7.4 review (blind, verification gap). Add a lower-landing lane to `PathFinderIT.gapLane` and walk it in `PathWalkerIT`. Scheduled in Story 7.12.
-- source_spec: `_bmad-output/implementation-artifacts/spec-7-4-bots-jump-gaps.md`
   summary: At SPRINT/FASTEST the heuristic factor (0.674) is below most moves' cost (0.769) and each expansion scans up to 12 gap jumps, so long searches may run out of node budget.
   evidence: Story 7.4 review (blind), maybe-false, medium if true. Compare expanded nodes on a long solar_industries search at FASTEST vs WALK before Story 7.6 sets Vi6 chases to FASTEST. Scheduled in Story 7.13 (before 7.6).
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-12-gap-jumps-hold-up-on-a-server.md`
+  summary: A bot that stands already past `GAP_TAKEOFF` on a take-off (after a halt or a new search next to the edge) jumps a wide gap from zero speed; untested.
+  evidence: Story 7.12 review (blind), maybe-false, medium if true. The standing-start ITs spawn at the take-off centre, 0.2 block before the jump point. Settle with a `PathWalkerIT` start at take-off + 0.35 for the 3-block flat gap.
