@@ -186,10 +186,10 @@
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-4-bots-jump-gaps.md`
   summary: A* offers wide gap jumps with no run-up, so a 3-block flat or 2-block up gap from a standing start or right after a 90° turn may fall short.
-  evidence: Story 7.4 review (blind), maybe-false, medium if true. Every walker IT uses an 8-block straight run-up. Settle with a `PathWalkerIT` case starting on the take-off and one turning onto it.
+  evidence: Story 7.4 review (blind), maybe-false, medium if true. Every walker IT uses an 8-block straight run-up. Settle with a `PathWalkerIT` case starting on the take-off and one turning onto it. Scheduled in Story 7.12 (closed if its run-up ITs pass, else retargeted to a fix story).
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-4-bots-jump-gaps.md`
   summary: Gap jumps onto a lower landing (1 to 3 levels down) are tested only on a pure grid and a fake body, never by a bot on a server.
-  evidence: Story 7.4 review (blind, verification gap). Add a lower-landing lane to `PathFinderIT.gapLane` and walk it in `PathWalkerIT`.
+  evidence: Story 7.4 review (blind, verification gap). Add a lower-landing lane to `PathFinderIT.gapLane` and walk it in `PathWalkerIT`. Scheduled in Story 7.12.
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-4-bots-jump-gaps.md`
   summary: At SPRINT/FASTEST the heuristic factor (0.674) is below most moves' cost (0.769) and each expansion scans up to 12 gap jumps, so long searches may run out of node budget.
-  evidence: Story 7.4 review (blind), maybe-false, medium if true. Compare expanded nodes on a long solar_industries search at FASTEST vs WALK before Story 7.6 sets Vi6 chases to FASTEST.
+  evidence: Story 7.4 review (blind), maybe-false, medium if true. Compare expanded nodes on a long solar_industries search at FASTEST vs WALK before Story 7.6 sets Vi6 chases to FASTEST. Scheduled in Story 7.13 (before 7.6).

@@ -90,6 +90,8 @@ development_status:
   7-2-diagonal-step-ups-and-drops-octile-paths: done
   7-3-the-walker-can-move-as-fast-as-it-can: done
   7-4-bots-jump-gaps: done
+  7-12-gap-jumps-hold-up-on-a-server-lower-landings-standing-starts-and-turns: backlog
+  7-13-path-searches-at-sprint-paces-stay-within-the-node-budget-on-solar-industries: backlog
   7-5-any-angle-euclidean-paths: backlog
   7-6-chasing-guards-and-fleeing-thieves-move-as-fast-as-they-can: backlog
   7-7-stuck-bots-recover: backlog

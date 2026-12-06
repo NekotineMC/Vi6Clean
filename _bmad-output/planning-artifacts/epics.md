@@ -1275,6 +1275,68 @@ So that a two-block gap is no obstacle for a bot, as it is none for a player.
 **When** they run 3 times in a row
 **Then** they give the same result each time, and the soak test stays green (NFR10)
 
+### Story 7.12: Gap jumps hold up on a server: lower landings, standing starts and turns
+
+**Implements:** FR10, FR11 (amended), NFR1, NFR10
+
+As a plugin developer,
+I want the gap jumps of Story 7.4 checked by a bot on a server where they were only checked on a grid, or with a long straight run-up,
+So that a path A* offers is one a bot can actually jump.
+
+Runs after Story 7.4 and before Story 7.5. Tests only, unless a case fails (below).
+
+**Acceptance Criteria:**
+
+**Given** gap lanes in `PathFinderIT.gapLane` with a landing 1, 2 and 3 levels below the take-off (gaps of 1 to 3 blocks, within `MAX_DROP`)
+**When** a search runs at fastest pace
+**Then** the path has one `GAP_JUMP` point, on the lower landing
+**And When** a bot walks each lane in `PathWalkerIT`
+**Then** it lands on the landing (feet at the landing level, never below it) with no STUCK report and no `PlayerFailMoveEvent` refusal
+
+**Given** a 3-block flat gap and a 2-block gap one level up
+**When** a bot at fastest pace starts standing still on the take-off block, and, separately, reaches the take-off through a 90° turn with no straight run-up
+**Then** it clears the gap with no fall, STUCK report or `PlayerFailMoveEvent` refusal
+
+**Given** any of these lanes where the bot falls short
+**When** the IT shows it
+**Then** the story records the case (tick, positions, gap), keeps it as a known failure and stops at an Open Question; a fix (such as A* requiring a run-up, or the walker backing up first) becomes a new story the human decides on, not part of this one
+
+**Given** these tests, and the Vi6 soak test
+**When** they run 3 times in a row
+**Then** they give the same result each time, and the soak test stays green (NFR10)
+
+**Deferred work closed:** the Story 7.4 entries "Gap jumps onto a lower landing … never by a bot on a server" and, if the run-up tests pass, "A* offers wide gap jumps with no run-up" (otherwise retargeted to the fix story).
+
+### Story 7.13: Path searches at sprint paces stay within the node budget on Solar Industries
+
+**Implements:** FR10, NFR10
+
+As a plugin developer,
+I want the node cost of long A* searches at walk, sprint and fastest pace measured on a real map,
+So that Story 7.6 can set Vi6 chases to fastest knowing their searches finish within the budget.
+
+Runs after Story 7.12 and before Story 7.6, which depends on it.
+
+**Acceptance Criteria:**
+
+**Given** the SolarIndustries map in a Vi6 integration test and at least 3 long routes (such as a thief entrance to the farthest exit, and a guard spawn to the far side of the map)
+**When** each route is searched with Vi6's path rule at walk, sprint and fastest pace
+**Then** the test records, per route and pace, whether the goal is reached, the expanded nodes, the path cost, the point count and the gap jumps used, and the numbers are written up in the spec's Implementation Notes
+
+**Given** those numbers
+**When** a route at sprint or fastest pace is not reached where walk pace reaches it, or uses more than half of `AStarPathFinder.DEFAULT_NODE_BUDGET`
+**Then** the story proposes a fix (heuristic factor, node budget or gap-scan pruning) with its numbers and stops for the human's decision; otherwise it closes with no library change
+
+**Given** the measurement test
+**When** it stays in the suite
+**Then** it asserts that every route is reached at every pace within the default budget, and asserts no timing
+
+**Given** this test, and the Vi6 soak test
+**When** they run 3 times in a row
+**Then** they give the same result each time, and the soak test stays green (NFR10)
+
+**Deferred work closed:** the Story 7.4 entry "At SPRINT/FASTEST the heuristic factor (0.674) is below most moves' cost" (or retargeted to the fix story the human chooses).
+
 ### Story 7.5: Any-angle (Euclidean) paths
 
 **Implements:** FR10, FR11 (amended), AD-6, AD-7, NFR10
@@ -1312,6 +1374,8 @@ So that bots move like players instead of in 45° segments.
 As a Vi6 player,
 I want guard bots to run as fast as I do,
 So that a thief bot or a human thief can be caught after breaking line of sight.
+
+Depends on Story 7.13 (searches at fastest pace stay within the node budget).
 
 **Acceptance Criteria:**
 

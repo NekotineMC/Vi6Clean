@@ -12,6 +12,8 @@ Bots still only walk, follow block centres in 45° zigzags, and find no path thr
 - Story 7.2: Diagonal step-ups and drops (octile paths)
 - Story 7.3: The walker can move as fast as it can
 - Story 7.4: Bots jump gaps
+- Story 7.12: Gap jumps hold up on a server: lower landings, standing starts and turns
+- Story 7.13: Path searches at sprint paces stay within the node budget on Solar Industries
 - Story 7.5: Any-angle (Euclidean) paths
 - Story 7.6: Chasing guards and fleeing thieves move as fast as they can
 - Story 7.7: Stuck bots recover
@@ -46,6 +48,7 @@ Bots still only walk, follow block centres in 45° zigzags, and find no path thr
 
 - 7.1 (sprint) precedes 7.3 (fastest pace), which defines the pace option 7.4 costs paths by and 7.6 uses for chases and searches.
 - 7.3's sprint-jumping extends along any-angle segments once 7.5 ships; 7.5's smoothing must respect 7.4's gap jumps and 7.9's sneak points.
+- 7.12 and 7.13 follow up 7.4 (server checks of gap jumps, node budget at sprint paces) and run before 7.5; 7.6 depends on 7.13.
 - 7.6 moves the `Vi6ChaseIT` fight helpers into a shared IT support class, which later Vi6 ITs (7.7, 7.10) can reuse.
 - 7.8 (collision shapes) underpins 7.9 (sneak gaps) and 7.10 (ladder starts); 7.10 reruns the Story 5.6 exit probe with 7.8-7.10 together.
 - 7.11 closes the epic: it re-runs the soak test and the solar_industries spots (Hangar crate 154 9 111, end rod 106 10 175) that 7.7-7.10 target, and closes or retargets the Hangar crate entry.
