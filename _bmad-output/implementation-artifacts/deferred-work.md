@@ -178,9 +178,6 @@
   summary: `Vi6FleeIT.aThiefKeepsRoamingWithAnInvisibleGuardInSight` flakes on its precondition ("only 9 ticks with the invisible guard in sight and range", needs 10): the roaming thief may leave the guard's sight or range too soon.
   evidence: Seen while verifying Story 7.1: 2 of 3 full Vi6 runs and 1 of 3 isolated runs failed with Story 7.1; with NekotineCore at the 7.1 baseline (bcd1548) it failed 1 of 9 isolated runs with the same message, so it predates 7.1 (Vi6 bots still walk). Settle by placing the thief so the guard stays in sight longer, or lowering the threshold.
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
-  summary: A bot's first sprint press sends START_SPRINTING even when a vanilla client could not sprint (hungry, sneaking, forward released), and the server sets sprinting with no food check, so a hungry walker at SPRINT pace sprints.
-  evidence: Story 7.1 review (blind, edge-case), medium, pre-existing (the key-change command predates 7.1 and the 7.1 spec keeps it). Belongs with Story 7.3's "walking when the body cannot sprint" fallback: gate the press like the resync, or have the walker fall back.
-- source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
   summary: No test pins that the sprint resync also fires on a tick where another key (a jump) changed.
   evidence: Story 7.1 review (verification gap), low. Reverting `!sprintChanged` to `input.equals(sentInput)` delays the resync one tick and stays green; an exact-tick assert would couple to the 1000-TPS harness.
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-2-diagonal-step-ups-and-drops-octile-paths.md`
