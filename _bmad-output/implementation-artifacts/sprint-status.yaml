@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 12-07-2026 19:02
+last_updated: 12-08-2026 00:22
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -91,7 +91,7 @@ development_status:
   7-3-the-walker-can-move-as-fast-as-it-can: done
   7-4-bots-jump-gaps: done
   7-12-gap-jumps-hold-up-on-a-server-lower-landings-standing-starts-and-turns: done
-  7-13-path-searches-at-sprint-paces-stay-within-the-node-budget-on-solar-industries: backlog
+  7-13-path-searches-at-sprint-paces-stay-within-the-node-budget-on-solar-industries: review
   7-5-any-angle-euclidean-paths: backlog
   7-6-chasing-guards-and-fleeing-thieves-move-as-fast-as-they-can: backlog
   7-7-stuck-bots-recover: backlog

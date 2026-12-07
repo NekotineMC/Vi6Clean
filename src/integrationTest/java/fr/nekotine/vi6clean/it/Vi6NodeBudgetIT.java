@@ -1,0 +1,237 @@
+package fr.nekotine.vi6clean.it;
+
+import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
+import static fr.nekotine.vi6clean.it.Vi6MapSpots.standableSpot;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.destroystokyo.paper.entity.Pathfinder.PathResult;
+import fr.nekotine.core.navigation.HintedPathResult;
+import fr.nekotine.core.navigation.Pace;
+import fr.nekotine.core.navigation.PathFinder;
+import fr.nekotine.core.navigation.PathMove;
+import fr.nekotine.core.navigation.PathRule;
+import fr.nekotine.core.navigation.astar.AStarPathFinder;
+import fr.nekotine.core.navigation.astar.SearchStats;
+import fr.nekotine.vi6clean.Vi6Main;
+import fr.nekotine.vi6clean.bot.Vi6PathRules;
+import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import org.bukkit.Chunk;
+import org.bukkit.Location;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Story 7.13: long searches on the loaded map with Vi6's path rules, at
+ * {@link Pace#WALK}, {@link Pace#SPRINT} and {@link Pace#FASTEST}, with the
+ * production finder (default margin and node budget, as {@code Vi6Bots}): each
+ * route is reached at every pace, and the search's own numbers
+ * ({@link SearchStats}) are logged, one line per route and pace.
+ */
+class Vi6NodeBudgetIT {
+
+	/**
+	 * The story's risk threshold: a search at any pace expanding more nodes than
+	 * this calls for a fix (the default budget is 100 000).
+	 */
+	private static final int NODE_THRESHOLD = 50_000;
+
+	@AfterEach
+	void reset() throws Exception {
+		Vi6TestHooks.reset();
+	}
+
+	private record Route(String name, Location from, Location to, PathRule rule) {
+	}
+
+	/** The numbers of one search. */
+	private record Row(String route, Pace pace, boolean reached, int expanded, double cost, double length, int points,
+			int gapJumps) {
+
+		@Override
+		public String toString() {
+			return String.format(Locale.ROOT,
+					"node budget: route=%s pace=%s reached=%s expanded=%d cost=%.3f length=%.3f points=%d gapJumps=%d",
+					route, pace, reached, expanded, cost, length, points, gapJumps);
+		}
+	}
+
+	private static void infiltration() throws Exception {
+		Vi6TestHooks.reset();
+		var bots = Vi6TestHooks.spawnBots(2);
+		Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(bots.get(1).player()));
+		Vi6TestHooks.forceKoths();
+		var spawn = PaperServer.onMain(Vi6MapSpots::spawnWithEntranceAndExit);
+		Vi6TestHooks.goToInfiltration(spawn);
+	}
+
+	/** A named spot, for picks that break ties by name. */
+	private record Spot(String name, Location location) {
+	}
+
+	/**
+	 * @return the spot of {@code spots} farthest from {@code from}, ties to the
+	 *         first by name
+	 */
+	private static Spot farthest(Location from, List<Spot> spots) {
+		Spot best = null;
+		for (var spot : spots.stream().sorted(Comparator.comparing(Spot::name)).toList()) {
+			if (best == null || spot.location().distance(from) > best.location().distance(from)) {
+				best = spot;
+			}
+		}
+		if (best == null) {
+			throw new IllegalStateException("no spot to pick from");
+		}
+		return best;
+	}
+
+	/** @return the standable spot of each artefact, by name; main thread only */
+	private static List<Spot> artefactSpots() {
+		return map().getArtefacts().entrySet().stream().sorted(Map.Entry.comparingByKey())
+				.map(e -> new Spot(e.getKey(), standableSpot(e.getValue().getBoundingBox(), null))).toList();
+	}
+
+	/** @return the standable spot inside the trigger box of the named entrance */
+	private static Location entranceSpot(String name) {
+		var entrance = map().getEntrances().get(name);
+		if (entrance == null) {
+			throw new IllegalStateException("the map has no entrance " + name);
+		}
+		return standableSpot(entrance.getEntranceTriggerBox(), null);
+	}
+
+	/** @return the 3 routes, picked deterministically; main thread only */
+	private static List<Route> routes() {
+		var map = map();
+		var routes = new ArrayList<Route>();
+
+		// A thief leaving: entrance Hangar's inside spot to entrance Livraison's (the
+		// factory side of the Livraison exit). The exit spots themselves need sneaking,
+		// climbing or real collision shapes (Stories 7.8-7.10).
+		routes.add(new Route("thief-leaving entrance Hangar -> entrance Livraison", entranceSpot("Hangar"),
+				entranceSpot("Livraison"), Vi6PathRules.thiefInside(map, true)));
+
+		// A guard across the map: the first guard spawn (by x, then z) to the artefact
+		// farthest from it.
+		var guardRule = Vi6PathRules.guard(map);
+		var spawn = Vi6TestHooks.guardSpawns().getFirst();
+		var artefacts = artefactSpots();
+		var far = farthest(spawn, artefacts);
+		routes.add(new Route("guard-across spawn " + spawn.getBlockX() + " " + spawn.getBlockY() + " "
+				+ spawn.getBlockZ() + " -> artefact " + far.name(), spawn, far.location(), guardRule));
+
+		// A guard between the two artefacts farthest apart, ties to the first pair by
+		// name.
+		Spot from = null;
+		Spot to = null;
+		double best = -1;
+		for (int i = 0; i < artefacts.size(); i++) {
+			for (int j = i + 1; j < artefacts.size(); j++) {
+				double d = artefacts.get(i).location().distance(artefacts.get(j).location());
+				if (d > best) {
+					best = d;
+					from = artefacts.get(i);
+					to = artefacts.get(j);
+				}
+			}
+		}
+		if (from == null) {
+			throw new IllegalStateException("fewer than 2 artefacts");
+		}
+		routes.add(new Route("guard-between artefact " + from.name() + " -> artefact " + to.name(), from.location(),
+				to.location(), guardRule));
+		return routes;
+	}
+
+	/**
+	 * Loads and holds, with a plugin ticket until {@link #release}, the chunks over
+	 * the box of {@code a} and {@code b} plus {@code margin}: unloaded chunks read
+	 * as impassable. Main thread only.
+	 */
+	private static List<Chunk> hold(Location a, Location b, int margin) {
+		var world = a.getWorld();
+		var plugin = JavaPlugin.getPlugin(Vi6Main.class);
+		var chunks = new ArrayList<Chunk>();
+		for (int cx = (Math.min(a.getBlockX(), b.getBlockX()) - margin) >> 4; cx <= (Math.max(a.getBlockX(),
+				b.getBlockX()) + margin) >> 4; cx++) {
+			for (int cz = (Math.min(a.getBlockZ(), b.getBlockZ()) - margin) >> 4; cz <= (Math.max(a.getBlockZ(),
+					b.getBlockZ()) + margin) >> 4; cz++) {
+				var chunk = world.getChunkAt(cx, cz);
+				chunk.addPluginChunkTicket(plugin);
+				chunks.add(chunk);
+			}
+		}
+		return chunks;
+	}
+
+	private static void release(List<Chunk> chunks) {
+		var plugin = JavaPlugin.getPlugin(Vi6Main.class);
+		chunks.forEach(chunk -> chunk.removePluginChunkTicket(plugin));
+	}
+
+	private static Row measure(PathFinder finder, Route route, Pace pace) throws Exception {
+		PathResult path = PaperServer.onMain(() -> finder.find(route.from(), route.to(), route.rule(), pace)).get(30,
+				TimeUnit.SECONDS);
+		assertTrue(path instanceof SearchStats, "the finder's result reports no search stats: " + path);
+		assertTrue(path instanceof HintedPathResult, "the finder's result has no hints: " + path);
+		var stats = (SearchStats) path;
+		var hinted = (HintedPathResult) path;
+		var points = path.getPoints();
+		double length = 0;
+		int gapJumps = 0;
+		for (int i = 1; i < points.size(); i++) {
+			length += points.get(i - 1).distance(points.get(i));
+			if (hinted.getMove(i) == PathMove.GAP_JUMP) {
+				gapJumps++;
+			}
+		}
+		return new Row(route.name(), pace, path.canReachFinalPoint(), stats.getExpandedNodes(), stats.getCost(), length,
+				points.size(), gapJumps);
+	}
+
+	@Test
+	void longRoutesAreReachedAtEveryPaceWithinTheNodeBudget() throws Exception {
+		infiltration();
+		var routes = PaperServer.onMain(Vi6NodeBudgetIT::routes);
+		var finder = new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class));
+		var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
+		var rows = new ArrayList<Row>();
+		for (var route : routes) {
+			var held = PaperServer.onMain(() -> hold(route.from(), route.to(), AStarPathFinder.DEFAULT_MARGIN));
+			try {
+				for (var pace : List.of(Pace.WALK, Pace.SPRINT, Pace.FASTEST)) {
+					var row = measure(finder, route, pace);
+					logger.info(row.toString());
+					rows.add(row);
+					var again = measure(finder, route, pace);
+					assertEquals(row.expanded(), again.expanded(), "expanded differs on a second search: " + row);
+					assertEquals(row.cost(), again.cost(), "cost differs on a second search: " + row);
+					assertEquals(row.points(), again.points(), "point count differs on a second search: " + row);
+					if (pace == Pace.WALK) {
+						assertTrue(row.reached(), "the route is not reachable at all, so it is a wrong pick: " + row);
+					}
+				}
+			} finally {
+				PaperServer.onMain(() -> {
+					release(held);
+					return null;
+				});
+			}
+		}
+		for (var row : rows) {
+			assertTrue(row.reached(), "not reached within the default node budget: " + row);
+			assertTrue(row.expanded() > 0, "no node expanded: " + row);
+			assertTrue(row.expanded() <= NODE_THRESHOLD,
+					"more than the " + NODE_THRESHOLD + "-node threshold expanded: " + row);
+			assertTrue(row.cost() > 0, "no path cost: " + row);
+		}
+	}
+}
