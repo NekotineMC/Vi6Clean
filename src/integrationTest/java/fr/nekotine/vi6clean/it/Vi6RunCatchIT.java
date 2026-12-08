@@ -1,9 +1,8 @@
 package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
-import static fr.nekotine.vi6clean.it.Vi6ChaseIT.placeThief;
-import static fr.nekotine.vi6clean.it.Vi6ChaseIT.spots;
-import static fr.nekotine.vi6clean.it.Vi6ChaseIT.vi6Bots;
+import static fr.nekotine.vi6clean.it.Vi6Fights.placeThief;
+import static fr.nekotine.vi6clean.it.Vi6Fights.spots;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.enterMap;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.GAME_TIMEOUT_TICKS;
@@ -14,6 +13,7 @@ import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.gameEndedLines;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.run;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.shortTimersWithoutKoths;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.vi6Bots;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;

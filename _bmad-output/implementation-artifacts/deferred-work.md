@@ -162,18 +162,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md`
   summary: No test checks the `duration=` value of `Vi6Run`'s `Game ended` line (game ticks / 20), only its shape.
   evidence: Epic 6 retro F9 (verification-gap lens). `Vi6TestHooks.GAME_ENDED` is used only as a well-formedness filter; a wrong divisor or a start tick not reset between looping games stays green. Assert it in `Vi6BotRunIT.runsLoop` from the known start and end ticks.
-- source_spec: `_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md`
-  summary: Move the fight helpers (`spots`, `placeThief`, `blocked`, `install`, `watch`, `cancel`, `Hits`) out of `Vi6ChaseIT` into a shared IT support class, and keep one `vi6Bots()` and one round set-up.
-  evidence: Epic 6 retro F10. `Vi6FleeIT` and `Vi6RunCatchIT` import them from a test class; `vi6Bots()` is defined in 4 IT classes and `round(...)` in 3. Scheduled in Story 7.6.
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
   summary: A searching guard walks to the target's raw last seen location, never snapped to a standable block, so a thief last seen mid-jump or on a ledge edge may leave the guard STUCK, standing still until `LOSE_TICKS`.
   evidence: Review finding (blind), maybe-false, medium if true: `ChaseBrain.search` passes `lastSeen` to `walkTo` as is, only once its walker has stopped. Would be proven by an IT where the thief is lost mid-air (teleported up a block, out of sight) and the guard's walker reports STUCK at once; a fix snaps `lastSeen` to the block below or records only on-ground positions.
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
   summary: A guard that is fighting or searching never picks another thief, even one in plain sight and range, until it drops its target (up to `LOSE_TICKS` while searching).
   evidence: Review finding (blind). The rule predates the retro fixes (`pick` runs only with no target), but a blind search now makes it visible. Consider switching to a thief in sight while the target is lost, with a test of two thieves, one hidden.
-- source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
-  summary: Guard bots walk as fast as thieves and, since the retro fixes, no longer track them through walls, so a guard rarely catches a moving thief that breaks line of sight; the flee hit test now starts the guard on the thief's path.
-  evidence: Found while fixing F5: with the old wall tracking, `Vi6FleeIT.aGuardChasesAFleeingThiefThatNeverHitsBack` hit a thief fleeing along the far side of a wall; without it, the guard fell behind (3/3 fails). Belongs with walker sprint in the movement and path-finding epic (retro action item 5).
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
   summary: No test pins that the sprint resync also fires on a tick where another key (a jump) changed.
   evidence: Story 7.1 review (verification gap), low. Reverting `!sprintChanged` to `input.equals(sentInput)` delays the resync one tick and stays green; an exact-tick assert would couple to the 1000-TPS harness.
@@ -197,3 +191,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-5-any-angle-euclidean-paths.md`
   summary: A walker line may accept two rises almost at the same distance (spacing only > 1e-6), which is a near 2-block climb the body cannot make.
   evidence: Story 7.5 review (edge case), maybe-false, medium if true. Settle with a `PathWalkerIT` diagonal staircase of full blocks: check whether `PathLine.check` returns a line whose consecutive rises are under about 0.7 block apart, and whether the bot stalls on it.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-6-chasing-guards-and-fleeing-thieves-move-as-fast-as-they-can.md`
+  summary: An assertion that fails inside a value-returning `PaperServer.onMain` lambda may not fail the test: in Story 7.6 one such assert surfaced as a `NullPointerException` from the null it seemed to return.
+  evidence: Unverified, medium if true (asserts inside `onMain` across the ITs could pass silently). `PaperServer.onMain` rethrows the `ExecutionException` cause, Error included, so the loss would be in Paper's `CraftFuture`/scheduler handling of an `Error`. Settle with a harness test: `onMain(() -> { fail("x"); return 1; })` must throw `AssertionError`.
