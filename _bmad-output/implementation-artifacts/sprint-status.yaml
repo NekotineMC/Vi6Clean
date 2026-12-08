@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 12-08-2026 21:00
+last_updated: 12-08-2026 21:39
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -94,7 +94,7 @@ development_status:
   7-13-path-searches-at-sprint-paces-stay-within-the-node-budget-on-solar-industries: done
   7-5-any-angle-euclidean-paths: done
   7-6-chasing-guards-and-fleeing-thieves-move-as-fast-as-they-can: done
-  7-7-stuck-bots-recover: in-progress
+  7-7-stuck-bots-recover: review
   7-8-a-star-reads-blocks-by-their-collision-shape: backlog
   7-9-bots-sneak-through-sneak-height-gaps: backlog
   7-10-paths-start-from-ladders-and-thief-bots-reach-the-exits: backlog
