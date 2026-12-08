@@ -51,4 +51,5 @@ Bots still only walk, follow block centres in 45° zigzags, and find no path thr
 - 7.12 and 7.13 follow up 7.4 (server checks of gap jumps, node budget at sprint paces) and run before 7.5; 7.6 depends on 7.13.
 - 7.6 moves the `Vi6ChaseIT` fight helpers into a shared IT support class, which later Vi6 ITs (7.7, 7.10) can reuse.
 - 7.8 (collision shapes) underpins 7.9 (sneak gaps) and 7.10 (ladder starts); 7.10 reruns the Story 5.6 exit probe with 7.8-7.10 together.
+- 7.8 also makes A* and the walker read the body's step height (`STEP_HEIGHT`, 1.1 in Vi6's map phase): a rise within it is walked, not jumped, and does not stop a sprint-jump stretch (human decision 2026-12-08, moved out of 7.5).
 - 7.11 closes the epic: it re-runs the soak test and the solar_industries spots (Hangar crate 154 9 111, end rod 106 10 175) that 7.7-7.10 target, and closes or retargets the Hangar crate entry.

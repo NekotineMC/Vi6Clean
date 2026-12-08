@@ -1437,9 +1437,15 @@ So that bots neither walk into thin blocks nor give up on floors a player stands
 **Then** it blocks the feet or head level if its collision shape meets the body's box there, is passable if its collision shape is empty, and is a floor if its top supports the body (closed trapdoors, bottom slabs)
 **And** it reads each shape once per search, from the main-thread snapshot (AD-7)
 
+**Given** a rise in the floor (a slab, a stair, a full block) and the body's step height (its `STEP_HEIGHT` attribute, which Vi6 raises to 1.1 in the map phase)
+**When** A* costs the move and the walker takes it
+**Then** a rise within the step height is costed and taken as a walk with no jump pressed, and only a higher rise is a jumped step; the walker reads the step height through the control port, and the search gets it from the walker
+**And** a rise walked up does not stop a sprint-jump stretch, so a bot sprint-jumping along a line keeps going across it
+
 **Given** a test structure in `bots-test-host` with an end rod and a chain in a corridor, a trapdoor floor and a slab floor
 **When** a bot walks each path
 **Then** it goes around the thin blocks and across the floors, and arrives with no STUCK report and no `PlayerFailMoveEvent` refusal
+**And** with a step height of 1.1, it walks up a full-block step with no jump, and with the vanilla 0.6 it jumps it
 
 **Given** these tests, and the Vi6 soak test
 **When** they run 3 times in a row
