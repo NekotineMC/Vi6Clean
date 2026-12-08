@@ -208,8 +208,14 @@ class Vi6FleeIT {
 	 * {@code sample}, each tick.
 	 */
 	private static BukkitTask trail(Flee flee, Runnable sample) throws Exception {
-		var thief = flee.thief().player();
-		var guard = flee.round().guard().player();
+		return trail(flee.thief().player(), flee.round().guard().player(), sample);
+	}
+
+	/**
+	 * As {@link #trail(Flee, Runnable)}, for any thief and guard: the guard stays
+	 * on the thief's path, a few blocks behind it.
+	 */
+	private static BukkitTask trail(Player thief, Player guard, Runnable sample) throws Exception {
 		var behind = new ArrayDeque<Location>();
 		return watch(() -> {
 			behind.addLast(thief.getLocation());
@@ -312,17 +318,22 @@ class Vi6FleeIT {
 					assertFalse(thiefPlayer.canSee(guardPlayer), "the invisible guard is shown to the thief");
 					return null;
 				});
-				var chase = PaperServer.onMain(() -> install(thief));
-				// The thief roams meanwhile: the guard may leave its sight or range
+				// The thief roams meanwhile, on a random route that may soon take it out of
+				// the guard's sight (behind a block 8-9 ticks in, from some spots): the guard
+				// trails it so that it stays in its range and sight
 				int[] hiddenTicks = {0};
 				var fled = new String[1];
-				var watcher = watch(() -> {
-					if (guardInRangeAndSight(thiefPlayer, guardPlayer)) {
-						hiddenTicks[0]++;
-					}
-					if (chase.fleeing() && fled[0] == null) {
-						fled[0] = "fled at tick " + Bukkit.getCurrentTick();
-					}
+				var chase = new ChaseBrain[1];
+				var watcher = PaperServer.onMain(() -> {
+					chase[0] = install(thief);
+					return trail(thiefPlayer, guardPlayer, () -> {
+						if (guardInRangeAndSight(thiefPlayer, guardPlayer)) {
+							hiddenTicks[0]++;
+						}
+						if (chase[0].fleeing() && fled[0] == null) {
+							fled[0] = "fled at tick " + Bukkit.getCurrentTick();
+						}
+					});
 				});
 				try {
 					PaperServer.awaitTicks(IGNORE_TICKS);
