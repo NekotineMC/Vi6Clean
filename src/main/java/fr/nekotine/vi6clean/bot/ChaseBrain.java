@@ -17,6 +17,7 @@ import fr.nekotine.core.combat.MeleeController;
 import fr.nekotine.core.combat.MeleePositioning;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.navigation.ControlPriority;
+import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.WalkStatus;
 import fr.nekotine.core.wrapper.WrappingModule;
@@ -42,7 +43,10 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * hotbar slot {@value #WEAPON_SLOT} (the guard kit's sword) at
  * {@link ControlPriority#BRAIN} priority and engages a {@link MeleeController}
  * on it, under {@link Vi6PathRules#guard}, standoff 0 and
- * {@link MeleePositioning#cutRetreat cut retreat}. The retreat point is the
+ * {@link MeleePositioning#cutRetreat cut retreat}. From that tick until it
+ * disengages, searching included, the walker moves at {@link Pace#FASTEST}
+ * (sprinting, and sprint-jumping where it pays, while the body can sprint); the
+ * controller's and the search's walks use that pace. The retreat point is the
  * {@link RoamAreas#exitSpots standable spot} of the exit nearest the thief by
  * straight distance, then by name (exits without one are skipped, as for a
  * fleeing thief), re-picked each tick; the positioning is replaced only when
@@ -61,7 +65,8 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * spectator, has left, quits or is no longer a thief, when it stays out of
  * range or sight for {@link #LOSE_TICKS} ticks in a row, when the guard is no
  * longer in play, and when the brain is {@link #halt halted} (e.g. the phase
- * ends). A bot out of play only delegates to its roaming brain.
+ * ends); its walker is set back to {@link Pace#WALK}. A bot out of play only
+ * delegates to its roaming brain.
  *
  * <p>
  * A thief in play (on the thief team, not in spectator mode, in the game's
@@ -81,9 +86,13 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * may leave escapes through that exit. With no exit spot, it keeps roaming. It
  * stops fleeing after {@link #CLEAR_TICKS} ticks in a row with no guard in
  * range and sight, when it is no longer in play, and when the brain is
- * {@link #halt halted}: the walker stops and the roaming brain is halted, so it
- * picks a fresh goal the same tick. A thief never attacks and never writes
- * hands; an {@link InMapState#ENTERING entering} thief only roams.
+ * {@link #halt halted}: the walker stops, back at {@link Pace#WALK}, and the
+ * roaming brain is halted, so it picks a fresh goal the same tick. While it
+ * flees, its walker moves at {@link Pace#FASTEST}, set before the first flee
+ * walk; a body that cannot sprint (an asthmatic thief out of food) walks, as
+ * the walker falls back. A bot that only roams, leaving thief included, walks.
+ * A thief never attacks and never writes hands; an {@link InMapState#ENTERING
+ * entering} thief only roams.
  *
  * <p>
  * State is read only through Vi6's public API; the bot acts only through the
@@ -184,14 +193,14 @@ public class ChaseBrain implements BotBrain {
 		var world = game.getWorld();
 		if (inMap != null && game.getThiefs().contains(player) && player.getGameMode() != GameMode.SPECTATOR
 				&& world.equals(player.getWorld())) {
-			disengage();
+			disengage(bot);
 			thief(bot, game, inMap.getMap(), world);
 			return;
 		}
 		endFlee(bot);
 		if (inMap == null || !game.getGuards().contains(player) || player.getGameMode() == GameMode.SPECTATOR
 				|| !world.equals(player.getWorld())) {
-			disengage();
+			disengage(bot);
 			roaming.tick(bot);
 			return;
 		}
@@ -199,12 +208,12 @@ public class ChaseBrain implements BotBrain {
 		if (target != null) {
 			var current = target;
 			if (!chaseable(current, game, world)) {
-				disengage();
+				disengage(bot);
 			} else if (inSight(bot, current)) {
 				lostTicks = 0;
 				lastSeen = current.getLocation();
 			} else if (++lostTicks >= LOSE_TICKS) {
-				disengage();
+				disengage(bot);
 			}
 		}
 		if (target == null) {
@@ -233,7 +242,7 @@ public class ChaseBrain implements BotBrain {
 				return;
 			}
 			// The controller dropped a dead or invalid target
-			disengage();
+			disengage(bot);
 		}
 		roaming.tick(bot);
 	}
@@ -342,6 +351,8 @@ public class ChaseBrain implements BotBrain {
 		fleeOrder = List.copyOf(order);
 		fleeIndex = 0;
 		clearTicks = 0;
+		// Before the first flee walk: its search is already fastest
+		roaming.walker(bot).setPace(Pace.FASTEST);
 		walkFlee(bot, map, canLeave);
 	}
 
@@ -368,7 +379,9 @@ public class ChaseBrain implements BotBrain {
 		fleeIndex = 0;
 		fleeStatus = null;
 		clearTicks = 0;
-		roaming.walker(bot).stop();
+		var walker = roaming.walker(bot);
+		walker.stop();
+		walker.setPace(Pace.WALK);
 		roaming.halt(bot);
 	}
 
@@ -407,7 +420,10 @@ public class ChaseBrain implements BotBrain {
 	private void engage(Bot bot, Player thief, Vi6Map map) {
 		roaming.halt(bot);
 		bot.body().controls(ControlPriority.BRAIN).setSlot(WEAPON_SLOT);
-		var controller = new MeleeController(bot.body(), roaming.walker(bot), finder, Vi6PathRules.guard(map));
+		var walker = roaming.walker(bot);
+		// Before the controller's first goal: its first search is already fastest
+		walker.setPace(Pace.FASTEST);
+		var controller = new MeleeController(bot.body(), walker, finder, Vi6PathRules.guard(map));
 		controller.setStandoff(0);
 		controller.engage(thief);
 		melee = controller;
@@ -463,10 +479,14 @@ public class ChaseBrain implements BotBrain {
 		return nearest;
 	}
 
-	/** Stops fighting, if fighting: the walker stops, roaming picks a new goal. */
-	private void disengage() {
+	/**
+	 * Stops fighting, if fighting: the walker stops and walks again, roaming picks
+	 * a new goal.
+	 */
+	private void disengage(Bot bot) {
 		if (melee != null) {
 			melee.disengage();
+			roaming.walker(bot).setPace(Pace.WALK);
 		}
 		melee = null;
 		target = null;
@@ -479,7 +499,7 @@ public class ChaseBrain implements BotBrain {
 
 	@Override
 	public void halt(Bot bot) {
-		disengage();
+		disengage(bot);
 		endFlee(bot);
 		roaming.halt(bot);
 	}

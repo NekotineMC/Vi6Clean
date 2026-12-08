@@ -2,6 +2,7 @@ package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.vi6Bots;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -25,13 +26,11 @@ import org.junit.jupiter.api.Test;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
-import fr.nekotine.core.module.ModuleManager;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.bot.RoamingBrain;
-import fr.nekotine.vi6clean.bot.Vi6Bots;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInfiltration;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseLobby;
@@ -58,10 +57,6 @@ class Vi6RoamingIT {
 	@AfterEach
 	void reset() throws Exception {
 		Vi6TestHooks.reset();
-	}
-
-	private static Vi6Bots vi6Bots() {
-		return Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
 	}
 
 	/** What the sampler saw of one bot, over the round. Main thread only. */

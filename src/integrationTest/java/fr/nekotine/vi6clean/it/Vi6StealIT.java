@@ -6,6 +6,7 @@ import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.stepInto;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.vi6Bots;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -27,13 +28,10 @@ import org.junit.jupiter.api.Test;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
-import fr.nekotine.core.module.ModuleManager;
 import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.bot.RoamingBrain;
-import fr.nekotine.vi6clean.bot.Vi6Bots;
-import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
 import fr.nekotine.vi6clean.map.artefact.Artefact;
 import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
@@ -78,27 +76,18 @@ class Vi6StealIT {
 		Vi6TestHooks.reset();
 	}
 
-	private static Vi6Bots vi6Bots() {
-		return Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
-	}
-
 	/** A guard and a thief in infiltration, the thief inside and able to steal. */
-	private record Round(Bot guard, Bot thief, String artefact) {
+	private record Steal(Bot guard, Bot thief, String artefact) {
 	}
 
-	private static Round round(Duration escapeDelay) throws Exception {
-		var bots = Vi6TestHooks.spawnBots(2);
-		var guard = bots.get(0);
-		var thief = bots.get(1);
-		Vi6TestHooks.putOnTeams(List.of(guard.player()), List.of(thief.player()));
-		Vi6TestHooks.forceKoths();
-		var artefact = PaperServer.onMain(() -> {
-			// Read by the in-map wrappers as they are built: set before the round
-			var config = Ioc.resolve(ConfigManager.class).getConfig().game().infiltration();
-			config.lostDuration(Duration.ofSeconds(300));
+	private static Steal steal(Duration escapeDelay) throws Exception {
+		var round = Vi6Fights.round(1, config -> {
 			config.delayBetweenCapture(SHORT_DELAY);
 			config.delayBeforeEscape(escapeDelay);
-			config.endSpectatorTime(Duration.ofMillis(500));
+		});
+		var guard = round.guard();
+		var thief = round.thieves().getFirst();
+		var artefact = PaperServer.onMain(() -> {
 			var guardSpawns = Vi6TestHooks.guardSpawns();
 			return Vi6TestHooks.currentMap().getArtefacts().entrySet().stream().sorted(Map.Entry.comparingByKey())
 					.filter(e -> guardSpawns.stream()
@@ -106,37 +95,35 @@ class Vi6StealIT {
 					.map(Map.Entry::getKey).findFirst()
 					.orElseThrow(() -> new IllegalStateException("every artefact box holds a guard spawn"));
 		});
-		var spawn = PaperServer.onMain(Vi6MapSpots::spawnWithEntranceAndExit);
-		Vi6TestHooks.goToInfiltration(spawn);
-		enterMap(thief, spawn);
+		enterMap(thief, round.spawn());
 		PaperServer.awaitUntil(() -> inMapWrapper(thief.player()).canCaptureArtefact(), SHORT_DELAY_TICKS + 20);
-		return new Round(guard, thief, artefact);
+		return new Steal(guard, thief, artefact);
 	}
 
 	/**
 	 * Steps the thief into the artefact's box, then gives it a roaming brain, and
 	 * waits until it steals.
 	 */
-	private static RoamingBrain stealWith(Round round, Artefact artefact) throws Exception {
-		stepInto(round.thief(), artefact.getBoundingBox(), artefact.getBlockPosition());
+	private static RoamingBrain stealWith(Steal steal, Artefact artefact) throws Exception {
+		stepInto(steal.thief(), artefact.getBoundingBox(), artefact.getBlockPosition());
 		var brain = PaperServer.onMain(() -> {
-			assertTrue(artefact.getInsideCaptureZone().contains(round.thief().player()),
-					"the thief is not in the zone of " + round.artefact());
+			assertTrue(artefact.getInsideCaptureZone().contains(steal.thief().player()),
+					"the thief is not in the zone of " + steal.artefact());
 			var roaming = vi6Bots().roamingBrain();
-			vi6Bots().setBrain(round.thief(), new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, roaming));
+			vi6Bots().setBrain(steal.thief(), new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, roaming));
 			return roaming;
 		});
-		PaperServer.awaitUntil(() -> round.artefact().equals(brain.stealing()), START_TICKS);
+		PaperServer.awaitUntil(() -> steal.artefact().equals(brain.stealing()), START_TICKS);
 		return brain;
 	}
 
 	@Test
 	void aRoamingThiefStaysUntilTheCaptureThenLeavesThroughAnExit() throws Exception {
 		try (var capture = new LogCapture()) {
-			var round = round(ESCAPE_DELAY);
-			var artefact = PaperServer.onMain(() -> map().getArtefacts().get(round.artefact()));
-			var brain = stealWith(round, artefact);
-			var thief = round.thief().player();
+			var steal = steal(ESCAPE_DELAY);
+			var artefact = PaperServer.onMain(() -> map().getArtefacts().get(steal.artefact()));
+			var brain = stealWith(steal, artefact);
+			var thief = steal.thief().player();
 			var left = new String[1];
 			BukkitTask watcher = PaperServer
 					.onMain(() -> Bukkit.getScheduler().runTaskTimer(JavaPlugin.getPlugin(Vi6Main.class), () -> {
@@ -146,7 +133,7 @@ class Vi6StealIT {
 						if (!artefact.getInsideCaptureZone().contains(thief)) {
 							left[0] = "left the zone at tick " + Bukkit.getCurrentTick() + ", at "
 									+ thief.getLocation().toVector();
-						} else if (!round.artefact().equals(brain.stealing())) {
+						} else if (!steal.artefact().equals(brain.stealing())) {
 							left[0] = "stopped stealing at tick " + Bukkit.getCurrentTick();
 						}
 					}, 0, 1));
@@ -160,7 +147,7 @@ class Vi6StealIT {
 			}
 			assertNull(left[0], "the thief did not stay in the zone until the capture");
 			PaperServer.onMain(() -> {
-				assertEquals(List.of(round.artefact()),
+				assertEquals(List.of(steal.artefact()),
 						Ioc.resolve(WrappingModule.class).getWrapper(thief, InfiltrationPhasePlayerWrapper.class)
 								.getStolenArtefacts().stream().map(Artefact::getName).toList(),
 						"stolen artefacts");
@@ -236,7 +223,7 @@ class Vi6StealIT {
 			assertNull(leftTooEarly[0], "the thief headed out before it could leave");
 			assertTrue(mayNotLeaveTicks[0] > 0, "no tick seen where the thief could not leave yet");
 			assertNull(extraSteal[0], "the thief stole again after its first steal");
-			assertEquals(List.of(List.of(round.artefact())), stolenAtLeave, "stolen artefacts when it left");
+			assertEquals(List.of(List.of(steal.artefact())), stolenAtLeave, "stolen artefacts when it left");
 			assertTrue(sawLeaving[0], "the brain never walked to an exit");
 			assertNotNull(exitAtLeave[0], "the thief did not leave from an exit");
 			assertCleanLog(capture);
@@ -246,21 +233,21 @@ class Vi6StealIT {
 	@Test
 	void aGuardInTheZoneMakesTheThiefGiveUp() throws Exception {
 		try (var capture = new LogCapture()) {
-			var round = round(SHORT_DELAY);
-			var artefact = PaperServer.onMain(() -> map().getArtefacts().get(round.artefact()));
-			var brain = stealWith(round, artefact);
-			var thief = round.thief().player();
+			var steal = steal(SHORT_DELAY);
+			var artefact = PaperServer.onMain(() -> map().getArtefacts().get(steal.artefact()));
+			var brain = stealWith(steal, artefact);
+			var thief = steal.thief().player();
 			PaperServer.awaitTicks(40);
-			stepInto(round.guard(), artefact.getBoundingBox(), artefact.getBlockPosition());
+			stepInto(steal.guard(), artefact.getBoundingBox(), artefact.getBlockPosition());
 			int guardIn = PaperServer.onMain(() -> {
-				assertTrue(artefact.getInsideCaptureZone().contains(round.guard().player()),
+				assertTrue(artefact.getInsideCaptureZone().contains(steal.guard().player()),
 						"the guard is not in the zone");
 				assertFalse(artefact.isCaptured(), "captured before the guard stepped in");
 				return Bukkit.getCurrentTick();
 			});
 			// On the give-up, the guard walks off at once: the thief, still in the zone
 			// for a while, must not steal again until it has been out of it
-			var guardBot = round.guard();
+			var guardBot = steal.guard();
 			var guardSpawn = PaperServer.onMain(() -> Vi6TestHooks.guardSpawns().getFirst());
 			int[] giveUpAt = {-1};
 			int[] outAt = {-1};

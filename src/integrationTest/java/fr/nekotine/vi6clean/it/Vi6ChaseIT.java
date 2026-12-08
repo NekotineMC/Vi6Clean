@@ -4,7 +4,20 @@ import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.enterMap;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
+import static fr.nekotine.vi6clean.it.Vi6Fights.NEAR;
+import static fr.nekotine.vi6clean.it.Vi6Fights.blocked;
+import static fr.nekotine.vi6clean.it.Vi6Fights.cancel;
+import static fr.nekotine.vi6clean.it.Vi6Fights.guardAnchor;
+import static fr.nekotine.vi6clean.it.Vi6Fights.install;
+import static fr.nekotine.vi6clean.it.Vi6Fights.nearestExit;
+import static fr.nekotine.vi6clean.it.Vi6Fights.placeBeyondRange;
+import static fr.nekotine.vi6clean.it.Vi6Fights.placeThief;
+import static fr.nekotine.vi6clean.it.Vi6Fights.round;
+import static fr.nekotine.vi6clean.it.Vi6Fights.spotOf;
+import static fr.nekotine.vi6clean.it.Vi6Fights.spots;
+import static fr.nekotine.vi6clean.it.Vi6Fights.watch;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.vi6Bots;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -12,47 +25,30 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.World;
-import org.bukkit.block.BlockFace;
-import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.util.BoundingBox;
-import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.nekotine.core.bot.Bot;
-import fr.nekotine.core.ioc.Ioc;
-import fr.nekotine.core.module.ModuleManager;
 import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.WalkStatus;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.BotBrain;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
-import fr.nekotine.vi6clean.bot.Vi6Bots;
-import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.constant.InMapState;
+import fr.nekotine.vi6clean.it.Vi6Fights.Hits;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseLobby;
 import fr.nekotine.vi6clean.status.flag.InvisibilityStatusFlag;
@@ -62,14 +58,11 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * Story 6.2: a guard bot with a {@link ChaseBrain} engages an inside thief it
  * sees, hits it, and roams again once the fight is over. Epic 6 retro: it
  * ignores a thief hidden from it, and searches a lost thief where it last saw
- * it. Story 7.5: the hit is tested on a thief standing still, and a sprinting
- * guard catches a thief walking away; a walking guard against a walking thief
- * only caught up when the thief zigzagged.
+ * it. Story 7.5: the hit is tested on a thief standing still, and a guard
+ * catches a thief walking away. Story 7.6: the guard's walker is at its fastest
+ * pace while it fights or searches, and walks again once it roams.
  */
 class Vi6ChaseIT {
-
-	/** How far from the guard a thief is placed in sight, in blocks. */
-	static final double NEAR = 8;
 
 	/** Ticks the guard may take to engage a thief in sight. */
 	private static final int ENGAGE_TICKS = 20;
@@ -112,126 +105,6 @@ class Vi6ChaseIT {
 		Vi6TestHooks.reset();
 	}
 
-	static Vi6Bots vi6Bots() {
-		return Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
-	}
-
-	/** A guard and thieves in infiltration, the thieves at their spawn. */
-	record Round(Bot guard, List<Bot> thieves, String spawn) {
-	}
-
-	static Round round(int thieves) throws Exception {
-		var bots = Vi6TestHooks.spawnBots(1 + thieves);
-		var guard = bots.getFirst();
-		var thiefBots = bots.subList(1, bots.size());
-		Vi6TestHooks.putOnTeams(List.of(guard.player()), thiefBots.stream().map(Bot::player).toList());
-		Vi6TestHooks.forceKoths();
-		PaperServer.onMain(() -> {
-			// Read by the in-map wrappers as they are built: set before the round
-			var config = Ioc.resolve(ConfigManager.class).getConfig().game().infiltration();
-			config.lostDuration(Duration.ofSeconds(300));
-			config.endSpectatorTime(Duration.ofMillis(500));
-			return null;
-		});
-		var spawn = PaperServer.onMain(Vi6MapSpots::spawnWithEntranceAndExit);
-		Vi6TestHooks.goToInfiltration(spawn);
-		PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
-		return new Round(guard, List.copyOf(thiefBots), spawn);
-	}
-
-	/**
-	 * @return standable feet spots, at block centres, {@code min} to {@code max}
-	 *         blocks horizontally from {@code anchor}, out of every exit and
-	 *         entrance box (by a block), nearest {@link #NEAR} first; main thread
-	 *         only
-	 */
-	static List<Location> spots(Location anchor, double min, double max) {
-		var map = map();
-		var avoid = new ArrayList<BoundingBox>();
-		map.getExits().values().stream().filter(Objects::nonNull).forEach(b -> avoid.add(b.clone().expand(1)));
-		map.getEntrances().values().stream().filter(Objects::nonNull).forEach(e -> {
-			avoid.add(e.getEntranceTriggerBox().clone().expand(1));
-			avoid.add(e.getBlockingBox().clone().expand(1));
-		});
-		var origin = anchor.getBlock();
-		int radius = (int) Math.ceil(max);
-		var found = new ArrayList<Location>();
-		for (int dx = -radius; dx <= radius; dx++) {
-			for (int dz = -radius; dz <= radius; dz++) {
-				for (int dy = -3; dy <= 3; dy++) {
-					var feet = origin.getRelative(dx, dy, dz);
-					var spot = feet.getLocation().add(0.5, 0, 0.5);
-					double d = Math.hypot(spot.getX() - anchor.getX(), spot.getZ() - anchor.getZ());
-					if (d < min || d > max || !Vi6MapSpots.passable(feet)
-							|| !Vi6MapSpots.passable(feet.getRelative(BlockFace.UP))
-							|| !feet.getRelative(BlockFace.DOWN).getType().isSolid()) {
-						continue;
-					}
-					var head = spot.clone().add(0, 1, 0).toVector();
-					if (avoid.stream().anyMatch(b -> b.contains(spot.toVector()) || b.contains(head))) {
-						continue;
-					}
-					found.add(spot);
-				}
-			}
-		}
-		found.sort(Comparator
-				.comparingDouble(
-						(Location l) -> Math.abs(Math.hypot(l.getX() - anchor.getX(), l.getZ() - anchor.getZ()) - NEAR))
-				.thenComparingDouble(Location::getX).thenComparingDouble(Location::getY)
-				.thenComparingDouble(Location::getZ));
-		return found;
-	}
-
-	/**
-	 * @return whether blocks hide a player's eye at {@code spot} from {@code eye}
-	 */
-	static boolean blocked(Location eye, Location spot) {
-		var to = spot.clone().add(0, 1.62, 0).toVector();
-		var direction = to.clone().subtract(eye.toVector());
-		double distance = direction.length();
-		var hit = eye.getWorld().rayTraceBlocks(eye, direction.normalize(), distance, FluidCollisionMode.NEVER, true);
-		return hit != null;
-	}
-
-	/**
-	 * Places {@code thief} on the first of {@code candidates}, at least 1.5 blocks
-	 * from {@code others}, from where the guard sees it, or does not.
-	 *
-	 * @return where it was placed
-	 */
-	static Location placeThief(Bot guard, Bot thief, List<Location> candidates, boolean sight, List<Location> others)
-			throws Exception {
-		var eye = PaperServer.onMain(() -> guard.player().getEyeLocation());
-		var misses = new ArrayList<String>();
-		int tries = 0;
-		for (var candidate : candidates) {
-			if (others.stream().anyMatch(o -> o.distance(candidate) < 1.5)) {
-				continue;
-			}
-			if (PaperServer.onMain(() -> blocked(eye, candidate)) == sight) {
-				continue;
-			}
-			if (++tries > 40) {
-				break;
-			}
-			Vi6TestHooks.place(thief.player(), candidate);
-			var seen = PaperServer.onMain(() -> guard.player().hasLineOfSight(thief.player()));
-			var at = PaperServer.onMain(() -> thief.player().getLocation());
-			if (seen == sight && at.distance(candidate) < 0.5) {
-				return candidate;
-			}
-			misses.add(candidate.toVector() + " seen " + seen + " at " + at.toVector());
-		}
-		throw new IllegalStateException("no spot for " + thief.name() + (sight ? " in" : " out of")
-				+ " the guard's sight among " + candidates.size() + ", guard eye " + eye.toVector() + ", tried "
-				+ misses.subList(0, Math.min(5, misses.size())));
-	}
-
-	static Location guardAnchor(Round round) throws Exception {
-		return PaperServer.onMain(() -> round.guard().player().getLocation());
-	}
-
 	/** Selects another slot than the weapon's. */
 	private static void selectOtherSlot(Bot guard) throws Exception {
 		PaperServer.onMain(() -> {
@@ -245,13 +118,6 @@ class Vi6ChaseIT {
 		});
 	}
 
-	/** Gives the bot a new chase brain; main thread only. */
-	static ChaseBrain install(Bot bot) {
-		var chase = vi6Bots().chaseBrain();
-		vi6Bots().setBrain(bot, new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, chase));
-		return chase;
-	}
-
 	/**
 	 * Gives the guard a chase brain, after selecting another slot than its weapon.
 	 */
@@ -261,7 +127,7 @@ class Vi6ChaseIT {
 	}
 
 	/** A guard engaged on one inside, idle thief, placed in its sight. */
-	private record Fight(Round round, Bot thief, ChaseBrain chase) {
+	private record Fight(Vi6Fights.Round round, Bot thief, ChaseBrain chase) {
 	}
 
 	/**
@@ -278,46 +144,33 @@ class Vi6ChaseIT {
 		PaperServer.awaitUntil(() -> chase.target() != null, ENGAGE_TICKS);
 		PaperServer.onMain(() -> {
 			assertSame(thief.player(), chase.target(), "target");
+			assertEquals(Pace.FASTEST, chase.roaming().walker(round.guard()).getPace(), "pace once engaged");
 			return null;
 		});
 		return new Fight(round, thief, chase);
 	}
 
-	/** Records every entity damage: damager and victim names. */
-	static final class Hits implements Listener {
-
-		final ConcurrentLinkedQueue<String> hits = new ConcurrentLinkedQueue<>();
-
-		@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-		public void onDamage(EntityDamageByEntityEvent event) {
-			hits.add(Bukkit.getCurrentTick() + ":" + event.getDamager().getName() + ">" + event.getEntity().getName());
-		}
-
-		long count(Player from, Player to) {
-			return hits.stream().filter(h -> h.endsWith(":" + from.getName() + ">" + to.getName())).count();
-		}
-	}
-
 	@Test
 	void aGuardEngagesAnInsideThiefInSightAndHitsIt() throws Exception {
 		// The thief stands still: the guard must reach and hit it
-		fight(() -> new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, PhaseBrain.IDLE), Pace.WALK);
+		fight(() -> new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, PhaseBrain.IDLE));
 	}
 
 	@Test
-	void aSprintingGuardCatchesAWalkingThief() throws Exception {
+	void aGuardCatchesAWalkingThief() throws Exception {
 		// The thief keeps walking and never flees, as a human might: a roaming brain,
-		// not a chase brain. Sprinting, the guard is faster and must catch it
-		fight(() -> new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, vi6Bots().roamingBrain()), Pace.SPRINT);
+		// not a chase brain. At its fastest pace, the guard is faster and must catch it
+		fight(() -> new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, vi6Bots().roamingBrain()));
 	}
 
 	/**
 	 * Places a thief with the brain {@code thiefBrain} makes (on the main thread,
-	 * after the roaming seed) in the guard's sight, near; the guard, its walker at
-	 * {@code guardPace}, engages it, retreats toward an exit, takes its weapon and
-	 * hits the thief within {@link #FIGHT_TICKS}, and the thief never hits back.
+	 * after the roaming seed) in the guard's sight, near; the guard engages it, its
+	 * walker at {@link Pace#FASTEST} on every tick it has a target, retreats toward
+	 * an exit, takes its weapon and hits the thief within {@link #FIGHT_TICKS}, and
+	 * the thief never hits back.
 	 */
-	private static void fight(Supplier<BotBrain> thiefBrain, Pace guardPace) throws Exception {
+	private static void fight(Supplier<BotBrain> thiefBrain) throws Exception {
 		try (var capture = new LogCapture()) {
 			var round = round(1);
 			var thief = round.thieves().getFirst();
@@ -331,17 +184,23 @@ class Vi6ChaseIT {
 				// Roaming draws depend on walk timing: the seed fixes where the route starts
 				vi6Bots().seedRandom(ROUTE_SEED);
 				vi6Bots().setBrain(thief, thiefBrain.get());
-				var installed = install(round.guard());
-				installed.roaming().walker(round.guard()).setPace(guardPace);
-				return installed;
+				return install(round.guard());
 			});
 			var guardPlayer = round.guard().player();
 			var thiefPlayer = thief.player();
 			var trace = new ArrayList<String>();
 			int[] lost = {0};
+			var offPace = new String[1];
+			var sprinted = new boolean[1];
 			var tracer = watch(() -> {
+				sprinted[0] |= chase.target() != null && guardPlayer.isSprinting();
 				if (chase.targetLost()) {
 					lost[0]++;
+				}
+				var pace = chase.roaming().walker(round.guard()).getPace();
+				if (chase.target() != null && pace != Pace.FASTEST && offPace[0] == null) {
+					offPace[0] = pace + " at tick " + Bukkit.getCurrentTick()
+							+ (chase.targetLost() ? ", searching" : "");
 				}
 				if (Bukkit.getCurrentTick() % 20 == 0) {
 					trace.add(Bukkit.getCurrentTick() + ": d "
@@ -378,6 +237,8 @@ class Vi6ChaseIT {
 			assertTrue(hits.count(guardPlayer, thiefPlayer) >= 1,
 					"the guard never hit the thief: " + hits.hits + String.join(" | ", trace));
 			assertEquals(0, hits.count(thiefPlayer, guardPlayer), "the thief hit the guard: " + hits.hits);
+			assertNull(offPace[0], "the engaged guard's walker is not at its fastest pace");
+			assertTrue(sprinted[0], "the guard never sprinted while it had a target: " + String.join(" | ", trace));
 			assertCleanLog(capture);
 		}
 	}
@@ -447,66 +308,6 @@ class Vi6ChaseIT {
 		}
 	}
 
-	/**
-	 * @return the standable spot of {@code box}, as {@code RoamAreas.standableSpot}
-	 *         finds it, or {@code null} without one; main thread only
-	 */
-	static @Nullable Location exitSpot(World world, BoundingBox box) {
-		var centre = box.getCenter();
-		var columns = new ArrayList<int[]>();
-		for (int x = (int) Math.floor(box.getMinX()); x < box.getMaxX(); x++) {
-			for (int z = (int) Math.floor(box.getMinZ()); z < box.getMaxZ(); z++) {
-				double cx = x + 0.5;
-				double cz = z + 0.5;
-				if (cx >= box.getMinX() && cx < box.getMaxX() && cz >= box.getMinZ() && cz < box.getMaxZ()) {
-					columns.add(new int[]{x, z});
-				}
-			}
-		}
-		columns.sort(Comparator
-				.comparingDouble(
-						(int[] c) -> Math.pow(c[0] + 0.5 - centre.getX(), 2) + Math.pow(c[1] + 0.5 - centre.getZ(), 2))
-				.thenComparingInt(c -> c[0]).thenComparingInt(c -> c[1]));
-		for (var column : columns) {
-			for (int y = (int) Math.ceil(box.getMinY()); y < box.getMaxY(); y++) {
-				var feet = world.getBlockAt(column[0], y, column[1]);
-				if (feet.getRelative(BlockFace.DOWN).getType().isSolid() && Vi6MapSpots.passable(feet)
-						&& Vi6MapSpots.passable(feet.getRelative(BlockFace.UP))) {
-					return new Location(world, column[0] + 0.5, y, column[1] + 0.5);
-				}
-			}
-		}
-		return null;
-	}
-
-	/**
-	 * @return the name of the exit whose spot is nearest {@code from}, ties by
-	 *         name, among the exits with a spot; main thread only
-	 */
-	static String nearestExit(Location from) {
-		var world = game().getWorld();
-		String nearest = null;
-		double best = Double.POSITIVE_INFINITY;
-		var names = new ArrayList<>(map().getExits().keySet());
-		names.sort(Comparator.naturalOrder());
-		for (var name : names) {
-			var spot = exitSpot(world, map().getExits().get(name));
-			if (spot == null) {
-				continue;
-			}
-			double d = spot.distanceSquared(from);
-			if (d < best) {
-				best = d;
-				nearest = name;
-			}
-		}
-		return Objects.requireNonNull(nearest, "the map has no exit");
-	}
-
-	static Location spotOf(String exit) {
-		return Objects.requireNonNull(exitSpot(game().getWorld(), map().getExits().get(exit)), "no spot in " + exit);
-	}
-
 	@Test
 	void theRetreatIsTheExitNearestTheThiefRePickedAsItMoves() throws Exception {
 		try (var capture = new LogCapture()) {
@@ -549,36 +350,6 @@ class Vi6ChaseIT {
 			PaperServer.awaitUntil(() -> spotOf(second).equals(chase.retreat()), DISENGAGE_TICKS);
 			assertCleanLog(capture);
 		}
-	}
-
-	/**
-	 * Places the guard, then the thief in its sight beyond range: from the guard's
-	 * spawn, else from another guard spawn or an artefact spot, the first with a
-	 * long enough view.
-	 */
-	static void placeBeyondRange(Bot guard, Bot thief) throws Exception {
-		var anchors = PaperServer.onMain(() -> {
-			var list = new ArrayList<Location>();
-			list.add(guard.player().getLocation());
-			list.addAll(Vi6TestHooks.guardSpawns());
-			map().getArtefacts().entrySet().stream().sorted(Map.Entry.comparingByKey())
-					.forEach(e -> list.add(Vi6MapSpots.standableSpot(e.getValue().getBoundingBox(), null)));
-			return list;
-		});
-		var failures = new ArrayList<String>();
-		for (var anchor : anchors) {
-			Vi6TestHooks.place(guard.player(), anchor);
-			try {
-				placeThief(guard, thief,
-						PaperServer
-								.onMain(() -> spots(anchor, ChaseBrain.ENGAGE_RANGE + 2, ChaseBrain.ENGAGE_RANGE + 6)),
-						true, List.of());
-				return;
-			} catch (IllegalStateException e) {
-				failures.add(e.getMessage());
-			}
-		}
-		throw new IllegalStateException("no view beyond range: " + failures);
 	}
 
 	@Test
@@ -739,11 +510,15 @@ class Vi6ChaseIT {
 			var watched = new ArrayList<String>();
 			int[] samples = {0};
 			int[] apart = {0};
+			var offPace = new String[1];
 			double[] closest = {Double.POSITIVE_INFINITY};
 			var watcher = watch(() -> {
 				var seen = chase.lastSeen();
 				if (!chase.targetLost() || seen == null) {
 					return;
+				}
+				if (chase.roaming().walker(guard).getPace() != Pace.FASTEST && offPace[0] == null) {
+					offPace[0] = chase.roaming().walker(guard).getPace() + " at tick " + Bukkit.getCurrentTick();
 				}
 				var at = guardPlayer.getLocation();
 				closest[0] = Math.min(closest[0], Math.hypot(seen.getX() - at.getX(), seen.getZ() - at.getZ()));
@@ -771,6 +546,7 @@ class Vi6ChaseIT {
 			} finally {
 				cancel(watcher);
 			}
+			assertNull(offPace[0], "the searching guard's walker is not at its fastest pace");
 			// The first lost ticks may still show the controller's look
 			assertTrue(watched.size() <= 2, "the guard looks elsewhere than where it saw the thief: " + watched);
 			assertTrue(samples[0] >= 5, "only " + samples[0] + " lost ticks away from the last seen point");
@@ -804,6 +580,7 @@ class Vi6ChaseIT {
 			PaperServer.awaitUntil(() -> chase.target() == null, DISENGAGE_TICKS);
 			PaperServer.awaitUntil(() -> chase.roaming().goalsPicked() > picksBefore, DISENGAGE_TICKS);
 			PaperServer.onMain(() -> {
+				assertEquals(Pace.WALK, chase.roaming().walker(fight.round().guard()).getPace(), "pace once roaming");
 				assertTrue(thief.getGameMode() == GameMode.SPECTATOR || inMapWrapper(thief).hasLeft(),
 						"the thief is still in play");
 				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseInMap.class), "the round ended");
@@ -853,6 +630,7 @@ class Vi6ChaseIT {
 			PaperServer.onMain(() -> {
 				assertEquals(InMapState.INSIDE, inMapWrapper(thief.player()).getState(), "thief state");
 				assertNotNull(chase.roaming().goal(), "the guard does not roam again");
+				assertEquals(Pace.WALK, chase.roaming().walker(fight.round().guard()).getPace(), "pace once roaming");
 				return null;
 			});
 			assertCleanLog(capture);
@@ -872,23 +650,12 @@ class Vi6ChaseIT {
 			PaperServer.awaitUntil(() -> chase.target() == null, DISENGAGE_TICKS);
 			PaperServer.onMain(() -> {
 				assertEquals(WalkStatus.IDLE, chase.roaming().walker(guard).getStatus(), "walker status");
+				assertEquals(Pace.WALK, chase.roaming().walker(guard).getPace(), "pace once halted");
 				assertNull(chase.roaming().goal(), "roaming goal");
 				assertFalse(guard.isForward(), "forward still held");
 				return null;
 			});
 			assertCleanLog(capture);
 		}
-	}
-
-	static BukkitTask watch(Runnable sample) throws Exception {
-		return PaperServer
-				.onMain(() -> Bukkit.getScheduler().runTaskTimer(JavaPlugin.getPlugin(Vi6Main.class), sample, 0, 1));
-	}
-
-	static void cancel(BukkitTask task) throws Exception {
-		PaperServer.onMain(() -> {
-			task.cancel();
-			return null;
-		});
 	}
 }

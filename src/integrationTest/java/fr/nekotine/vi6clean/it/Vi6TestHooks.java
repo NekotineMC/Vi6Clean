@@ -80,6 +80,11 @@ public final class Vi6TestHooks {
 	private Vi6TestHooks() {
 	}
 
+	/** @return the Vi6 bots module */
+	public static Vi6Bots vi6Bots() {
+		return Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
+	}
+
 	/**
 	 * Joins {@code count} idle bots ({@code Hook_1}, {@code Hook_2}...) at the game
 	 * world's spawn; the lobby puts each on a team as it joins. Then waits
