@@ -638,25 +638,27 @@ class Vi6ChaseIT {
 			var thiefPlayer = thief.player();
 			Map<Block, BlockData> saved = new HashMap<>();
 			try {
-				// The thief stands on a block 2 blocks above the floor, in the guard's
-				// sight; a 4-high wall hides the spot it is moved to from both
+				// The thief stands on a block 4 blocks above the floor, in the guard's
+				// sight: deeper than the 3 blocks A* drops a goal in the air by, so a
+				// walk to the raw point gets stuck, within the snap depth. A 5-high wall
+				// hides the spot it is moved to from both
 				var centre = PaperServer.onMain(() -> {
 					var at = platform(guardPlayer.getLocation(), saved);
 					var feet = at.getBlock();
-					set(feet.getRelative(BlockFace.UP), Material.STONE, saved);
+					set(feet.getRelative(0, 3, 0), Material.STONE, saved);
 					for (int dz = -4; dz <= 4; dz++) {
-						for (int dy = 0; dy < 4; dy++) {
+						for (int dy = 0; dy < 5; dy++) {
 							set(feet.getRelative(3, dy, dz), Material.STONE, saved);
 						}
 					}
 					return at;
 				});
 				var floor = centre;
-				var raised = centre.clone().add(0, 2, 0);
+				var raised = centre.clone().add(0, 4, 0);
 				var hidden = centre.clone().add(5, 0, 0);
 				Vi6TestHooks.place(guardPlayer, centre.clone().add(-6, 0, 0));
 				Vi6TestHooks.place(thiefPlayer, raised);
-				// Within the guard's reach up there: a hit's knockback would drop it
+				// Maybe within the guard's reach up there: a hit's knockback would drop it
 				var shield = new Listener() {
 					@EventHandler
 					public void onDamage(EntityDamageByEntityEvent event) {
@@ -695,7 +697,7 @@ class Vi6ChaseIT {
 						// tick
 						if (hideError[0] == null && chase.target() != null && walker.getStatus() != WalkStatus.WALKING
 								&& thiefPlayer.getLocation().distance(raised) < 0.1) {
-							floor.getBlock().getRelative(BlockFace.UP).setType(Material.AIR, false);
+							floor.getBlock().getRelative(0, 3, 0).setType(Material.AIR, false);
 							if (thiefPlayer.teleport(hidden) && !guardPlayer.hasLineOfSight(thiefPlayer)) {
 								lostAt[0] = Bukkit.getCurrentTick();
 							} else {
@@ -844,6 +846,35 @@ class Vi6ChaseIT {
 				assertNull(reengaged[0], "the guard re-engaged within the ignore time");
 				var thiefAt = PaperServer.onMain(() -> thiefPlayer.getLocation());
 				assertTrue(thiefAt.distance(top) < 0.5, "the thief left the pillar: " + thiefAt.toVector());
+				// Once the ignore time is over, a thief it can reach is engaged again
+				int dropped = droppedAt[0];
+				PaperServer.awaitUntil(() -> Bukkit.getCurrentTick() >= dropped + ChaseBrain.IGNORE_TICKS + 2, 30);
+				var moved = PaperServer.onMain(() -> {
+					var from = guardPlayer.getLocation();
+					var spots = new ArrayList<Location>();
+					for (int dx = -6; dx <= 6; dx++) {
+						for (int dz = -6; dz <= 6; dz++) {
+							if (Math.max(Math.abs(dx), Math.abs(dz)) >= 2) {
+								spots.add(base.clone().add(dx, 0, dz));
+							}
+						}
+					}
+					spots.sort(Comparator.comparingDouble((Location s) -> s.distanceSquared(from))
+							.thenComparingDouble(Location::getX).thenComparingDouble(Location::getZ));
+					for (var spot : spots) {
+						if (spot.distance(from) >= 2 && thiefPlayer.teleport(spot)
+								&& guardPlayer.hasLineOfSight(thiefPlayer)
+								&& spot.distance(from) <= ChaseBrain.ENGAGE_RANGE - 1) {
+							return spot;
+						}
+					}
+					throw new IllegalStateException("no reachable spot in the guard's sight on the platform");
+				});
+				try {
+					PaperServer.awaitUntil(() -> thiefPlayer.equals(chase.target()), ENGAGE_TICKS);
+				} catch (AssertionError e) {
+					throw new AssertionError("the guard did not engage the thief again at " + moved.toVector(), e);
+				}
 			} finally {
 				restore(saved);
 			}

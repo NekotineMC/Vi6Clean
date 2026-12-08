@@ -131,6 +131,37 @@ class RoamAreasTest {
 	}
 
 	@Test
+	void aFloorBetweenThePointAndALowerSpotHidesIt() {
+		// A solid block at y 64 under the point, a standable cell below it at y 62
+		RoamAreas.Cells cells = new RoamAreas.Cells() {
+			@Override
+			public boolean standable(int x, int y, int z) {
+				return x == 10 && y == 62 && z == 20;
+			}
+
+			@Override
+			public boolean passable(int x, int y, int z) {
+				return !(x == 10 && y == 64 && z == 20);
+			}
+		};
+		assertNull(RoamAreas.standableBelow(10.5, 66, 20.5, 0.3, cells));
+		// The column is closed, not the scan: a neighbour column the footprint
+		// overlaps still counts
+		RoamAreas.Cells beside = new RoamAreas.Cells() {
+			@Override
+			public boolean standable(int x, int y, int z) {
+				return (x == 10 || x == 11) && y == 62 && z == 20;
+			}
+
+			@Override
+			public boolean passable(int x, int y, int z) {
+				return !(x == 10 && y == 64 && z == 20);
+			}
+		};
+		assertArrayEquals(new int[]{11, 62, 20}, RoamAreas.standableBelow(10.8, 66, 20.5, 0.3, beside));
+	}
+
+	@Test
 	void nothingWithinTheDepthGivesNull() {
 		int depth = RoamAreas.SNAP_DEPTH;
 		assertArrayEquals(new int[]{10, 66 - depth, 20},

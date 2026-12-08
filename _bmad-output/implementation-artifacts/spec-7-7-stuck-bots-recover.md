@@ -2,7 +2,7 @@
 title: 'Story 7.7: Stuck bots recover'
 type: 'feature'
 created: '2026-12-08'
-status: 'in-progress'
+status: 'done'
 baseline_commit: '0bb841c1be8588e303b42fdc0e7e64bf682ff086'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -69,13 +69,31 @@ context:
 ## Implementation Notes
 
 - `RoamAreas.standableBelow` delegates to a world-free overload (`standableBelow(x, y, z, halfWidth, Cells)`) so the plain suite (`RoamAreasTest`) pins the ledge-edge, tie, footprint-edge and depth rows of the matrix; the ITs cover the wiring.
-- `AStarPathFinder` already counts a goal in the air from the first floor up to 3 blocks below it, in the goal's own column, so the walk to a raw point 2 blocks above a floor also arrives. `aSearchingGuardWalksToTheFloorBelowAThiefLostMidAir` checks the row as stated (the guard ends on the floor block below, ARRIVED, the last walk never STUCK, `lastSeen()` raw) but does not by itself tell the snap from A*'s own projection; the snap matters for the ledge edge and for a drop of 4 blocks.
-- The two chase ITs build their shapes on a rimmed stone platform above the map (`platform`), restored after the test: no spot near the guard spawns on solar_industries has the headroom and flat floor for a pillar or a raised thief. The pillar test adds a 2-high ring around the pillar so the guard stops 2 blocks out: from the pillar's foot the pillar itself hides the thief. The mid-air test cancels damage to the raised thief (a hit's knockback would drop it) and hides it once the guard's walker stopped below it, so the search walk starts at once.
+- `AStarPathFinder` already counts a goal in the air from the first floor up to 3 blocks below it, in its own column, so `aSearchingGuardWalksToTheFloorBelowAThiefLostMidAir` raises the thief 4 blocks (within `SNAP_DEPTH`): with `search` walking to the raw point the test fails (checked by reverting the snap).
+- The two chase ITs build their shapes on a rimmed stone platform above the map (`platform`), restored after the test: no spot near the guard spawns on solar_industries has the headroom and flat floor for a pillar or a raised thief. The pillar test adds a 2-high ring around the pillar so the guard stops 2 blocks out: from the pillar's foot the pillar itself hides the thief. The mid-air test cancels damage to the raised thief (a hit's knockback would drop it) and hides it once the guard's walker stopped short of it, so the search walk starts at once.
 - The forcefield walk needed no `ForcefieldHandler` change.
 
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Source | Finding | Verdict | Route / evidence |
+|---|---|---|---|---|
+| 1 | BH, ECH | The unreachable count grows on STUCK ticks while the guard is in reach and sight, hitting: it drops a thief it is hitting | medium | patch: `MeleeControllerIT.aStuckWalkerDoesNotRestartWhileItCanHitTheTarget` shows a walker STUCK while the body hits; count only while the body cannot hit (MeleeController's rule, `REACH_MARGIN`) |
+| 2 | ECH | Snap is not stopped by a solid floor: a point on a slab platform over a room snaps to the room below | medium | patch: `standableBelow` scans past non-passable cells in a column; stop a column at its first non-passable cell |
+| 3 | VG, BH | Mid-air IT passes without the snap (A* projects goals up to 3 blocks down) | medium | patch (VG pre-verified): raise the thief 4 blocks |
+| 4 | VG, BH | Nothing tests the ignored thief is picked again after `IGNORE_TICKS` (nor `halt` clearing it) | medium | patch (VG pre-verified): extend the drop test to a re-engage once the window ends |
+| 5 | ECH | `ignoreTicks` decremented before `pick`: the thief is skipped 199 ticks, not 200 | low | patch: direct correction |
+| 6 | BH, ECH | README dropped the still-open crate/thin-block caveat and hard-codes 100/200 | low | patch: restore the caveat, name the constants |
+| 7 | BH, ECH | Count resets on any WALKING-with-path tick, not on body movement: a retry path that lands just off its end, or a thief pacing a roof, may keep resetting it | maybe-false | defer (medium if true): green 3 runs on the pillar; settle with a trace of a retry landing off its end, or a pacing unreachable thief |
+| 8 | ECH, VG | `search` zeroes the count on one out-of-sight tick: an alternate-tick sight flicker stops both `LOSE_TICKS` and `UNREACHABLE_TICKS`; untested | maybe-false | defer (medium if true): a still guard and still thief give deterministic sight; settle with a repeatable flicker on the platform |
+| 9 | ECH | Snap to an overlapped column behind a wall | false | a column the player's box overlaps is passable at the point's height, so a lower cell in it is under the player's own footprint |
+| 10 | BH | Flat ignore window can be gamed by a thief stepping down | low | rejected: time-based ignore is the approved design (Design Notes) |
+| 11 | BH | Only one thief can be ignored | low | rejected: two thieves on two unreachable perches is rare; fix adds state |
+| 12 | BH | Drop test counts all STUCK ticks, not the streak; times out without a trace when stuck is 0 | low | rejected: sight and on-pillar asserted at the drop; fix more than a correction |
+| 13 | BH | Debug trace scaffolding left in the mid-air IT | low | rejected: the trace feeds the failure messages |
+| 14 | BH | `Vi6ForcefieldWalkIT` run-up fallback and `PlayerFailMoveEvent` for bots may mislead | low | rejected: deterministic gate pick, green 3 runs; the fail-move check is the epic-wide convention |
+| 15 | BH | `platform` has no build-height check | low | rejected: unlikely on the test map; fix adds guards |
 
 ## Design Notes
 

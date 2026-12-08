@@ -93,8 +93,11 @@ final class RoamAreas {
 	 * The highest standable feet block at or below {@code point}: y goes from the
 	 * point's block down {@value #SNAP_DEPTH} blocks; at each y, the point's own
 	 * column first, then the other columns its {@code halfWidth} footprint overlaps
-	 * (by x, then z). A block is standable as for {@link #standableSpot}. Main
-	 * thread only: reads the live world, loading chunks.
+	 * (by x, then z). A block is standable as for {@link #standableSpot}. A column
+	 * stops at its first block below the point's own that is not passable (or is
+	 * liquid): a floor between the point and a lower spot (a slab platform over a
+	 * room) hides that spot. Main thread only: reads the live world, loading
+	 * chunks.
 	 *
 	 * @param point
 	 *            a location in a world, e.g. where a player stood
@@ -105,15 +108,29 @@ final class RoamAreas {
 	 */
 	static @Nullable Location standableBelow(Location point, double halfWidth) {
 		var world = point.getWorld();
-		var cell = standableBelow(point.getX(), point.getY(), point.getZ(), halfWidth,
-				(x, y, z) -> standable(world.getBlockAt(x, y, z)));
+		var cell = standableBelow(point.getX(), point.getY(), point.getZ(), halfWidth, new Cells() {
+			@Override
+			public boolean standable(int x, int y, int z) {
+				return RoamAreas.standable(world.getBlockAt(x, y, z));
+			}
+
+			@Override
+			public boolean passable(int x, int y, int z) {
+				return RoamAreas.passable(world.getBlockAt(x, y, z));
+			}
+		});
 		return cell == null ? null : new Location(world, cell[0] + 0.5, cell[1], cell[2] + 0.5);
 	}
 
-	/** Whether the feet block at a cell is standable. */
+	/** Which cells are standable feet blocks, and which are passable. */
 	@FunctionalInterface
 	interface Cells {
 		boolean standable(int x, int y, int z);
+
+		/** @return whether the cell lets a body through; every cell by default */
+		default boolean passable(int x, int y, int z) {
+			return true;
+		}
 	}
 
 	/**
@@ -139,8 +156,18 @@ final class RoamAreas {
 			}
 		}
 		int top = (int) Math.floor(py);
+		var closed = new boolean[columns.size()];
 		for (int y = top; y >= top - SNAP_DEPTH; y--) {
-			for (var column : columns) {
+			for (int i = 0; i < columns.size(); i++) {
+				var column = columns.get(i);
+				if (closed[i]) {
+					continue;
+				}
+				if (y < top && !cells.passable(column[0], y, column[1])) {
+					// A floor between the point and anything lower in this column
+					closed[i] = true;
+					continue;
+				}
 				if (cells.standable(column[0], y, column[1])) {
 					return new int[]{column[0], y, column[1]};
 				}

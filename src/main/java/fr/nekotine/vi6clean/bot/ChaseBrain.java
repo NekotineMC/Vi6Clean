@@ -75,13 +75,17 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * <p>
  * A guard that sees its target but cannot reach it (on top of a pillar, say)
  * drops it: after {@link #UNREACHABLE_TICKS} fight ticks in a row with the
- * target in range and sight whose walker status, after its tick, is
+ * target in range and sight, the body unable to hit it (by the
+ * {@link MeleeController}'s rule: the target's box farther than the body's
+ * entity reach minus {@value MeleeController#REACH_MARGIN} block from its eye,
+ * or out of its line of sight) and the walker status, after its tick,
  * {@link WalkStatus#STUCK}, it disengages as above and does not pick that thief
- * again for {@link #IGNORE_TICKS} ticks, while it roams; it may pick another.
- * The count holds, neither growing nor reset, on a tick where the walker waits
- * for a path ({@link WalkStatus#WALKING} with no path yet, as the controller
- * restarts a stuck walker every {@value MeleeController#RETRY_TICKS} ticks),
- * and starts again on any other tick, out of sight included: a target lost from
+ * for the {@link #IGNORE_TICKS} ticks after the drop, while it roams; it may
+ * pick another. The count holds, neither growing nor reset, on a tick where the
+ * body cannot hit and the walker waits for a path ({@link WalkStatus#WALKING}
+ * with no path yet, as the controller restarts a stuck walker every
+ * {@value MeleeController#RETRY_TICKS} ticks), and starts again on any other
+ * tick: one where the body can hit, and one out of sight, as a target lost from
  * sight is given up only after {@link #LOSE_TICKS}. {@link #halt} forgets the
  * ignored thief.
  *
@@ -182,14 +186,20 @@ public class ChaseBrain implements BotBrain {
 	/** Whether the searching guard was sent to {@link #lastSeen} itself. */
 	private boolean walkedToSeen;
 
-	/** In-sight fight ticks in a row the walker was stuck. */
+	/**
+	 * In-sight fight ticks in a row the walker was stuck and the body could not
+	 * hit.
+	 */
 	private int unreachableTicks;
 
 	/** The thief dropped as unreachable, not picked, or {@code null}. */
 	private @Nullable Player ignored;
 
-	/** Ticks left before {@link #ignored} may be picked again. */
-	private int ignoreTicks;
+	/** Ticks this brain has run, the current one included. */
+	private long ticks;
+
+	/** The last tick on which {@link #ignored} is not picked. */
+	private long ignoredUntil;
 
 	/** The map whose standable exit spots are cached, or {@code null}. */
 	private @Nullable Vi6Map exitsOf;
@@ -228,9 +238,7 @@ public class ChaseBrain implements BotBrain {
 
 	@Override
 	public void tick(Bot bot) {
-		if (ignoreTicks > 0 && --ignoreTicks == 0) {
-			ignored = null;
-		}
+		ticks++;
 		var player = bot.player();
 		var game = Ioc.resolve(Vi6Game.class);
 		var inMap = game.getPhaseMachine().getPhase(Vi6PhaseInMap.class);
@@ -284,7 +292,9 @@ public class ChaseBrain implements BotBrain {
 			if (controller.isEngaged()) {
 				var walker = roaming.walker(bot);
 				var status = walker.tick();
-				if (status == WalkStatus.STUCK) {
+				if (canHit(bot, current)) {
+					unreachableTicks = 0;
+				} else if (status == WalkStatus.STUCK) {
 					unreachableTicks++;
 				} else if (status != WalkStatus.WALKING || walker.getPath() != null) {
 					unreachableTicks = 0;
@@ -294,7 +304,7 @@ public class ChaseBrain implements BotBrain {
 				}
 				// Seen but out of reach: drop it, and do not pick it again at once
 				ignored = current;
-				ignoreTicks = IGNORE_TICKS;
+				ignoredUntil = ticks + IGNORE_TICKS;
 				disengage(bot);
 				roaming.tick(bot);
 				return;
@@ -465,13 +475,31 @@ public class ChaseBrain implements BotBrain {
 	}
 
 	/**
+	 * @return whether the body could hit {@code thief} now, by the
+	 *         {@link MeleeController}'s rule: its box within the body's entity
+	 *         reach minus {@value MeleeController#REACH_MARGIN} block of the eye,
+	 *         and in the body's line of sight
+	 */
+	private static boolean canHit(Bot bot, Player thief) {
+		var body = bot.body();
+		var eye = body.getEyeLocation();
+		var box = thief.getBoundingBox();
+		double dx = Math.max(Math.max(box.getMinX() - eye.getX(), 0), eye.getX() - box.getMaxX());
+		double dy = Math.max(Math.max(box.getMinY() - eye.getY(), 0), eye.getY() - box.getMaxY());
+		double dz = Math.max(Math.max(box.getMinZ() - eye.getZ(), 0), eye.getZ() - box.getMaxZ());
+		return Math.sqrt(dx * dx + dy * dy + dz * dz) <= body.getEntityReach() - MeleeController.REACH_MARGIN
+				&& body.hasLineOfSight(thief);
+	}
+
+	/**
 	 * @return a thief drawn among the chaseable ones in sight, but the ignored one,
 	 *         or {@code null}
 	 */
 	private @Nullable Player pick(Bot bot, Vi6Game game, World world) {
 		var candidates = new ArrayList<Player>();
 		for (var thief : game.getThiefs()) {
-			if (!thief.equals(ignored) && chaseable(thief, game, world) && inSight(bot, thief)) {
+			if ((ticks > ignoredUntil || !thief.equals(ignored)) && chaseable(thief, game, world)
+					&& inSight(bot, thief)) {
 				candidates.add(thief);
 			}
 		}
@@ -567,7 +595,6 @@ public class ChaseBrain implements BotBrain {
 	@Override
 	public void halt(Bot bot) {
 		ignored = null;
-		ignoreTicks = 0;
 		disengage(bot);
 		endFlee(bot);
 		roaming.halt(bot);
