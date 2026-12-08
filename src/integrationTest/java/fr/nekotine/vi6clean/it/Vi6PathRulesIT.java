@@ -47,7 +47,7 @@ class Vi6PathRulesIT {
 	 * Margin of the gate searches: small, so the snapshot holds the gate and its
 	 * two sides but no way around it.
 	 */
-	private static final int GATE_MARGIN = 2;
+	static final int GATE_MARGIN = 2;
 
 	@AfterEach
 	void reset() throws Exception {
@@ -165,11 +165,11 @@ class Vi6PathRulesIT {
 	/**
 	 * A gate one block thick, with a standable block on each side at its bottom.
 	 */
-	private record Gate(String name, BoundingBox box, Location sideA, Location sideB) {
+	record Gate(String name, BoundingBox box, Location sideA, Location sideB) {
 	}
 
 	/** @return the first gate by name with standable sides; main thread only */
-	private static Gate gateWithStandableSides() {
+	static Gate gateWithStandableSides() {
 		var world = game().getWorld();
 		var gates = map().getGates();
 		assertTrue(gates != null && !gates.isEmpty(), "the map has no gate");
@@ -204,7 +204,7 @@ class Vi6PathRulesIT {
 				&& passable(feet.getRelative(BlockFace.UP));
 	}
 
-	private static List<Block> cells(BoundingBox box) {
+	static List<Block> cells(BoundingBox box) {
 		var world = game().getWorld();
 		var cells = new ArrayList<Block>();
 		for (int x = (int) Math.floor(box.getMinX()); x < box.getMaxX(); x++) {
@@ -232,7 +232,7 @@ class Vi6PathRulesIT {
 	 * test tick rate. A search reads an unloaded chunk as impassable. Main thread
 	 * only.
 	 */
-	private static List<Chunk> hold(Location a, Location b, int margin) {
+	static List<Chunk> hold(Location a, Location b, int margin) {
 		var world = a.getWorld();
 		var plugin = JavaPlugin.getPlugin(Vi6Main.class);
 		var chunks = new ArrayList<Chunk>();
@@ -248,12 +248,12 @@ class Vi6PathRulesIT {
 		return chunks;
 	}
 
-	private static void release(List<Chunk> chunks) {
+	static void release(List<Chunk> chunks) {
 		var plugin = JavaPlugin.getPlugin(Vi6Main.class);
 		chunks.forEach(chunk -> chunk.removePluginChunkTicket(plugin));
 	}
 
-	private static boolean crosses(PathResult path, BoundingBox gate) {
+	static boolean crosses(PathResult path, BoundingBox gate) {
 		return path.getPoints().stream().anyMatch(p -> gate.overlaps(BoundingBox.of(p.getBlock())));
 	}
 

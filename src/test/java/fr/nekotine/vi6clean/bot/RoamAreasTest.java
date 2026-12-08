@@ -1,5 +1,6 @@
 package fr.nekotine.vi6clean.bot;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Story 5.5: how {@link RoamAreas#pick} draws the next goal, with no server.
+ * Story 7.7: which cell {@link RoamAreas#standableBelow} snaps a point to.
  */
 class RoamAreasTest {
 
@@ -74,5 +76,66 @@ class RoamAreasTest {
 	void noAreaGivesNull() {
 		assertNull(RoamAreas.pick(List.<String>of(), null, new Random(5)));
 		assertNull(RoamAreas.pick(List.<String>of(), "a", new Random(5)));
+	}
+
+	/** @return cells standable at exactly the given {x, y, z} */
+	private static RoamAreas.Cells only(int[]... cells) {
+		var set = new HashSet<List<Integer>>();
+		for (var c : cells) {
+			set.add(List.of(c[0], c[1], c[2]));
+		}
+		return (x, y, z) -> set.contains(List.of(x, y, z));
+	}
+
+	@Test
+	void aPointMidAirSnapsToTheFloorBelowIt() {
+		// Seen 2 blocks above standing height: feet at y 66, floor feet at y 64
+		var cell = RoamAreas.standableBelow(10.5, 66, 20.5, 0.3, only(new int[]{10, 64, 20}));
+		assertArrayEquals(new int[]{10, 64, 20}, cell);
+	}
+
+	@Test
+	void aStandablePointStaysInItsOwnBlock() {
+		var cell = RoamAreas.standableBelow(10.5, 64.2, 20.5, 0.3, only(new int[]{10, 64, 20}, new int[]{10, 63, 20}));
+		assertArrayEquals(new int[]{10, 64, 20}, cell);
+	}
+
+	@Test
+	void aLedgeTheFootprintOverlapsSnapsToTheHighestBlock() {
+		// The point's column has its floor 4 blocks down; the column at x + 1, which
+		// the footprint overlaps, a ledge 1 block down
+		var cell = RoamAreas.standableBelow(10.8, 66, 20.5, 0.3, only(new int[]{10, 62, 20}, new int[]{11, 65, 20}));
+		assertArrayEquals(new int[]{11, 65, 20}, cell);
+		// The point's own column has no floor within the depth at all
+		cell = RoamAreas.standableBelow(10.8, 66, 20.5, 0.3, only(new int[]{11, 63, 20}));
+		assertArrayEquals(new int[]{11, 63, 20}, cell);
+	}
+
+	@Test
+	void theOwnColumnWinsATieThenXThenZ() {
+		// Footprint over x 9..10 and z 19..20 from (9.8, 19.8)
+		var all = only(new int[]{9, 64, 19}, new int[]{10, 64, 19}, new int[]{9, 64, 20}, new int[]{10, 64, 20});
+		assertArrayEquals(new int[]{9, 64, 19}, RoamAreas.standableBelow(9.8, 65, 19.8, 0.3, all));
+		var others = only(new int[]{10, 64, 19}, new int[]{9, 64, 20}, new int[]{10, 64, 20});
+		assertArrayEquals(new int[]{9, 64, 20}, RoamAreas.standableBelow(9.8, 65, 19.8, 0.3, others));
+		var lastTwo = only(new int[]{10, 64, 19}, new int[]{10, 64, 20});
+		assertArrayEquals(new int[]{10, 64, 19}, RoamAreas.standableBelow(9.8, 65, 19.8, 0.3, lastTwo));
+	}
+
+	@Test
+	void columnsTheFootprintDoesNotOverlapAreIgnored() {
+		// From the block centre, a 0.3 footprint stays in its own column
+		assertNull(RoamAreas.standableBelow(10.5, 66, 20.5, 0.3, only(new int[]{11, 65, 20}, new int[]{9, 65, 20})));
+		// A footprint edge exactly on a block face only touches the next column
+		assertNull(RoamAreas.standableBelow(10.75, 66, 20.5, 0.25, only(new int[]{11, 65, 20})));
+	}
+
+	@Test
+	void nothingWithinTheDepthGivesNull() {
+		int depth = RoamAreas.SNAP_DEPTH;
+		assertArrayEquals(new int[]{10, 66 - depth, 20},
+				RoamAreas.standableBelow(10.5, 66, 20.5, 0.3, only(new int[]{10, 66 - depth, 20})));
+		assertNull(RoamAreas.standableBelow(10.5, 66, 20.5, 0.3, only(new int[]{10, 65 - depth, 20})));
+		assertNull(RoamAreas.standableBelow(10.5, 66, 20.5, 0.3, (x, y, z) -> false));
 	}
 }
