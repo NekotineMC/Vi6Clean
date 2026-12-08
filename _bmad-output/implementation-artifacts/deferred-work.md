@@ -193,3 +193,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-13-node-budget-at-sprint-paces.md`
   summary: Remove the FAWE command-tree workaround once FastAsyncWorldEdit ships its own fix: `BotBody.awaitCommandTrees()`, `COMMAND_TREES_TIMEOUT_MS`, its call in `BotRoster.exit()` and `BotCommandTreesIT` (NekotineCore `bots`).
   evidence: Human decision 2026-12-08: keep the workaround only until upstream fixes the race. https://github.com/IntellectualSites/FastAsyncWorldEdit/pull/3660 replaces FAWE's `"WE"` player metadata with a `ConcurrentHashMap`, which removes the `ConcurrentModificationException` at its source (open, not in any release as of 2.16.3; servers run 2.15.3). When a FAWE release includes it: upgrade `test-bundle/`, the dev and production servers, delete the workaround, and check that `Vi6BotRunIT` stays clean over 3 runs.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-5-any-angle-euclidean-paths.md`
+  summary: A walker line may accept two rises almost at the same distance (spacing only > 1e-6), which is a near 2-block climb the body cannot make.
+  evidence: Story 7.5 review (edge case), maybe-false, medium if true. Settle with a `PathWalkerIT` diagonal staircase of full blocks: check whether `PathLine.check` returns a line whose consecutive rises are under about 0.7 block apart, and whether the bot stalls on it.
