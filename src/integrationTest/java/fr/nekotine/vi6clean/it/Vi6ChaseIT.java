@@ -27,14 +27,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +69,9 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * ignores a thief hidden from it, and searches a lost thief where it last saw
  * it. Story 7.5: the hit is tested on a thief standing still, and a guard
  * catches a thief walking away. Story 7.6: the guard's walker is at its fastest
- * pace while it fights or searches, and walks again once it roams.
+ * pace while it fights or searches, and walks again once it roams. Story 7.7: a
+ * searching guard walks to the floor below a thief lost mid-air, and drops a
+ * thief it sees but cannot reach.
  */
 class Vi6ChaseIT {
 
@@ -561,6 +572,281 @@ class Vi6ChaseIT {
 						"the last seen point follows the thief: " + seen.toVector());
 				return null;
 			});
+			assertCleanLog(capture);
+		}
+	}
+
+	/** Half the width of the test platform, rim included, in blocks. */
+	private static final int PLATFORM_HALF = 8;
+
+	/**
+	 * Builds a flat stone platform above the map, over {@code near}: a floor
+	 * {@code 2 * PLATFORM_HALF + 1} blocks wide with a 2-high rim, so no bot walks
+	 * off it, saving every block it changes in {@code saved}; main thread only. The
+	 * map's own clutter (slabs, low ceilings) would make the shapes built on it
+	 * depend on where they stand.
+	 *
+	 * @return the feet location at the platform's centre block
+	 */
+	private static Location platform(Location near, Map<Block, BlockData> saved) {
+		var world = near.getWorld();
+		int cx = near.getBlockX();
+		int cz = near.getBlockZ();
+		int top = world.getMinHeight();
+		for (int dx = -PLATFORM_HALF - 2; dx <= PLATFORM_HALF + 2; dx++) {
+			for (int dz = -PLATFORM_HALF - 2; dz <= PLATFORM_HALF + 2; dz++) {
+				top = Math.max(top, world.getHighestBlockYAt(cx + dx, cz + dz));
+			}
+		}
+		int y = top + 3;
+		for (int dx = -PLATFORM_HALF; dx <= PLATFORM_HALF; dx++) {
+			for (int dz = -PLATFORM_HALF; dz <= PLATFORM_HALF; dz++) {
+				set(world.getBlockAt(cx + dx, y, cz + dz), Material.STONE, saved);
+				if (Math.abs(dx) == PLATFORM_HALF || Math.abs(dz) == PLATFORM_HALF) {
+					set(world.getBlockAt(cx + dx, y + 1, cz + dz), Material.STONE, saved);
+					set(world.getBlockAt(cx + dx, y + 2, cz + dz), Material.STONE, saved);
+				}
+			}
+		}
+		return new Location(world, cx + 0.5, y + 1, cz + 0.5);
+	}
+
+	/**
+	 * Sets {@code block} to {@code material}, saving its old data in {@code saved}
+	 * first; main thread only.
+	 */
+	private static void set(Block block, Material material, Map<Block, BlockData> saved) {
+		saved.putIfAbsent(block, block.getBlockData());
+		block.setType(material, false);
+	}
+
+	private static void restore(Map<Block, BlockData> saved) throws Exception {
+		PaperServer.onMain(() -> {
+			saved.forEach((block, data) -> block.setBlockData(data, false));
+			return null;
+		});
+	}
+
+	@Test
+	void aSearchingGuardWalksToTheFloorBelowAThiefLostMidAir() throws Exception {
+		try (var capture = new LogCapture()) {
+			var round = round(1);
+			var thief = round.thieves().getFirst();
+			enterMap(thief, round.spawn());
+			var guard = round.guard();
+			var guardPlayer = guard.player();
+			var thiefPlayer = thief.player();
+			Map<Block, BlockData> saved = new HashMap<>();
+			try {
+				// The thief stands on a block 2 blocks above the floor, in the guard's
+				// sight; a 4-high wall hides the spot it is moved to from both
+				var centre = PaperServer.onMain(() -> {
+					var at = platform(guardPlayer.getLocation(), saved);
+					var feet = at.getBlock();
+					set(feet.getRelative(BlockFace.UP), Material.STONE, saved);
+					for (int dz = -4; dz <= 4; dz++) {
+						for (int dy = 0; dy < 4; dy++) {
+							set(feet.getRelative(3, dy, dz), Material.STONE, saved);
+						}
+					}
+					return at;
+				});
+				var floor = centre;
+				var raised = centre.clone().add(0, 2, 0);
+				var hidden = centre.clone().add(5, 0, 0);
+				Vi6TestHooks.place(guardPlayer, centre.clone().add(-6, 0, 0));
+				Vi6TestHooks.place(thiefPlayer, raised);
+				// Within the guard's reach up there: a hit's knockback would drop it
+				var shield = new Listener() {
+					@EventHandler
+					public void onDamage(EntityDamageByEntityEvent event) {
+						if (event.getEntity().equals(thiefPlayer)) {
+							event.setCancelled(true);
+						}
+					}
+				};
+				var chase = PaperServer.onMain(() -> {
+					Bukkit.getPluginManager().registerEvents(shield, JavaPlugin.getPlugin(Vi6Main.class));
+					assertTrue(guardPlayer.hasLineOfSight(thiefPlayer), "the raised thief is out of sight");
+					return install(guard);
+				});
+				PaperServer.awaitUntil(() -> {
+					var seen = chase.lastSeen();
+					return chase.target() != null && seen != null && seen.getY() >= raised.getY() - 0.01;
+				}, ENGAGE_TICKS);
+				var statuses = new ArrayList<String>();
+				var lostAt = new int[]{-1};
+				var trace = new ArrayList<String>();
+				var hideError = new String[1];
+				var watcher = watch(() -> {
+					var walker = chase.roaming().walker(guard);
+					if (lostAt[0] < 0 && Bukkit.getCurrentTick() % 20 == 0 && trace.size() < 30) {
+						var path = walker.getPath();
+						trace.add(Bukkit.getCurrentTick() + ": before " + walker.getStatus() + " at "
+								+ guardPlayer.getLocation().toVector() + " thief "
+								+ thiefPlayer.getLocation().toVector() + " path end "
+								+ (path == null || path.getFinalPoint() == null
+										? null
+										: path.getFinalPoint().toVector() + " reaches " + path.canReachFinalPoint()));
+					}
+					if (lostAt[0] < 0) {
+						// Once the guard's walker stopped below the raised thief, so the search
+						// walks at once: out of sight, and the block it stood on gone, in one
+						// tick
+						if (hideError[0] == null && chase.target() != null && walker.getStatus() != WalkStatus.WALKING
+								&& thiefPlayer.getLocation().distance(raised) < 0.1) {
+							floor.getBlock().getRelative(BlockFace.UP).setType(Material.AIR, false);
+							if (thiefPlayer.teleport(hidden) && !guardPlayer.hasLineOfSight(thiefPlayer)) {
+								lostAt[0] = Bukkit.getCurrentTick();
+							} else {
+								hideError[0] = "the hidden spot is in the guard's sight";
+							}
+						}
+						return;
+					}
+					if ((Bukkit.getCurrentTick() - lostAt[0]) % 5 == 0) {
+						trace.add(Bukkit.getCurrentTick() + ": lost " + chase.targetLost() + " target "
+								+ (chase.target() != null) + " sight " + guardPlayer.hasLineOfSight(thiefPlayer) + " "
+								+ walker.getStatus() + " at " + guardPlayer.getLocation().toVector());
+					}
+					if (!chase.targetLost()) {
+						return;
+					}
+					var status = walker.getStatus().toString();
+					if (statuses.isEmpty() || !statuses.getLast().endsWith(":" + status)) {
+						statuses.add(Bukkit.getCurrentTick() + ":" + status);
+					}
+				});
+				try {
+					try {
+						PaperServer.awaitUntil(() -> lostAt[0] >= 0 || hideError[0] != null, 1000);
+					} catch (AssertionError e) {
+						throw new AssertionError("the walker never stopped below the raised thief: " + trace, e);
+					}
+					assertNull(hideError[0]);
+					PaperServer.awaitUntil(chase::targetLost, DISENGAGE_TICKS);
+					PaperServer.awaitUntil(
+							() -> !chase.targetLost()
+									|| chase.roaming().walker(guard).getStatus() == WalkStatus.ARRIVED,
+							ChaseBrain.LOSE_TICKS);
+				} finally {
+					cancel(watcher);
+					PaperServer.onMain(() -> {
+						HandlerList.unregisterAll(shield);
+						return null;
+					});
+				}
+				var at = PaperServer.onMain(() -> guardPlayer.getLocation());
+				var lost = PaperServer.onMain(chase::targetLost);
+				var status = PaperServer.onMain(() -> chase.roaming().walker(guard).getStatus());
+				var seen = PaperServer.onMain(chase::lastSeen);
+				assertTrue(lost,
+						"the guard gave the thief up or saw it again, walker " + statuses + ", trace " + trace);
+				assertEquals(WalkStatus.ARRIVED, status, "the search walk did not arrive: " + statuses);
+				// The last walk is the search's: it ended arrived, never stuck
+				assertTrue(statuses.getLast().endsWith(":ARRIVED"), "walker " + statuses);
+				assertEquals(floor.getBlockX(), at.getBlockX(), "x of the guard's block, at " + at.toVector()
+						+ ", seen " + seen + ", walker " + statuses + ", trace " + trace);
+				assertEquals(floor.getBlockY(), at.getBlockY(), "y of the guard's block, at " + at.toVector());
+				assertEquals(floor.getBlockZ(), at.getBlockZ(), "z of the guard's block, at " + at.toVector());
+				assertNotNull(seen);
+				assertEquals(raised.getY(), seen.getY(), 0.01, "the last seen point is not the raw one");
+			} finally {
+				restore(saved);
+			}
+			assertCleanLog(capture);
+		}
+	}
+
+	@Test
+	void aGuardDropsAStillThiefItSeesButCannotReach() throws Exception {
+		try (var capture = new LogCapture()) {
+			var round = round(1);
+			var thief = round.thieves().getFirst();
+			enterMap(thief, round.spawn());
+			var guard = round.guard();
+			var guardPlayer = guard.player();
+			var thiefPlayer = thief.player();
+			Map<Block, BlockData> saved = new HashMap<>();
+			try {
+				// A 5-high pillar with the thief on top. A 2-high ring around it keeps the
+				// guard 2 blocks out, from where it sees the thief over the pillar's top;
+				// right at the pillar's foot, the pillar itself would hide the thief
+				var base = PaperServer.onMain(() -> {
+					var at = platform(guardPlayer.getLocation(), saved);
+					var feet = at.getBlock();
+					for (int dy = 0; dy < 5; dy++) {
+						set(feet.getRelative(0, dy, 0), Material.STONE, saved);
+					}
+					for (int dx = -1; dx <= 1; dx++) {
+						for (int dz = -1; dz <= 1; dz++) {
+							if (dx != 0 || dz != 0) {
+								set(feet.getRelative(dx, 0, dz), Material.STONE, saved);
+								set(feet.getRelative(dx, 1, dz), Material.STONE, saved);
+							}
+						}
+					}
+					return at;
+				});
+				var top = base.clone().add(0, 5, 0);
+				Vi6TestHooks.place(guardPlayer, base.clone().add(-6, 0, 0));
+				Vi6TestHooks.place(thiefPlayer, top);
+				PaperServer.onMain(() -> {
+					assertTrue(guardPlayer.hasLineOfSight(thiefPlayer), "the thief on the pillar is out of sight");
+					return null;
+				});
+				var chase = PaperServer.onMain(() -> install(guard));
+				int[] stuck = {0};
+				int[] droppedAt = {-1};
+				var lastLost = new boolean[1];
+				var atDrop = new String[1];
+				var reengaged = new String[1];
+				var trace = new ArrayList<String>();
+				var watcher = watch(() -> {
+					var walker = chase.roaming().walker(guard);
+					if (droppedAt[0] < 0) {
+						if (chase.target() != null) {
+							lastLost[0] = chase.targetLost();
+							if (walker.getStatus() == WalkStatus.STUCK) {
+								stuck[0]++;
+							}
+							if (Bukkit.getCurrentTick() % 20 == 0) {
+								trace.add(Bukkit.getCurrentTick() + ": " + walker.getStatus() + " lost "
+										+ chase.targetLost() + " at " + guardPlayer.getLocation().toVector());
+							}
+						} else if (stuck[0] > 0 || lastLost[0]) {
+							droppedAt[0] = Bukkit.getCurrentTick();
+							atDrop[0] = "sight " + guardPlayer.hasLineOfSight(thiefPlayer) + " distance "
+									+ guardPlayer.getLocation().distance(thiefPlayer.getLocation()) + " pace "
+									+ walker.getPace() + " goal " + chase.roaming().goal();
+						}
+					} else if (chase.target() != null && reengaged[0] == null) {
+						reengaged[0] = "engaged " + chase.target().getName() + " "
+								+ (Bukkit.getCurrentTick() - droppedAt[0]) + " ticks after the drop";
+					}
+				});
+				try {
+					PaperServer.awaitUntil(() -> chase.target() != null, ENGAGE_TICKS);
+					PaperServer.awaitUntil(() -> droppedAt[0] >= 0, 2000);
+					int dropped = droppedAt[0];
+					// Polled on the main thread
+					PaperServer.awaitUntil(() -> Bukkit.getCurrentTick() >= dropped + ChaseBrain.IGNORE_TICKS - 10,
+							ChaseBrain.IGNORE_TICKS + 20);
+				} finally {
+					cancel(watcher);
+				}
+				assertFalse(lastLost[0], "the guard dropped a thief out of its sight: " + trace);
+				assertTrue(stuck[0] >= ChaseBrain.UNREACHABLE_TICKS - 2,
+						"dropped after only " + stuck[0] + " stuck ticks: " + trace);
+				assertTrue(atDrop[0].startsWith("sight true"), "at the drop: " + atDrop[0]);
+				assertTrue(atDrop[0].contains("pace " + Pace.WALK), "at the drop: " + atDrop[0]);
+				assertFalse(atDrop[0].endsWith("goal null"), "the guard does not roam: " + atDrop[0]);
+				assertNull(reengaged[0], "the guard re-engaged within the ignore time");
+				var thiefAt = PaperServer.onMain(() -> thiefPlayer.getLocation());
+				assertTrue(thiefAt.distance(top) < 0.5, "the thief left the pillar: " + thiefAt.toVector());
+			} finally {
+				restore(saved);
+			}
 			assertCleanLog(capture);
 		}
 	}

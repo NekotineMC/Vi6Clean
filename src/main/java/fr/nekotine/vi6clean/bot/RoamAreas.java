@@ -83,6 +83,72 @@ final class RoamAreas {
 		return List.copyOf(spots);
 	}
 
+	/**
+	 * How many blocks below a point's own block {@link #standableBelow} looks for a
+	 * standable feet block.
+	 */
+	static final int SNAP_DEPTH = 4;
+
+	/**
+	 * The highest standable feet block at or below {@code point}: y goes from the
+	 * point's block down {@value #SNAP_DEPTH} blocks; at each y, the point's own
+	 * column first, then the other columns its {@code halfWidth} footprint overlaps
+	 * (by x, then z). A block is standable as for {@link #standableSpot}. Main
+	 * thread only: reads the live world, loading chunks.
+	 *
+	 * @param point
+	 *            a location in a world, e.g. where a player stood
+	 * @param halfWidth
+	 *            half the width of the footprint, in blocks (0.3 for a player)
+	 * @return the feet location at its block's horizontal centre, or {@code null}
+	 *         with none
+	 */
+	static @Nullable Location standableBelow(Location point, double halfWidth) {
+		var world = point.getWorld();
+		var cell = standableBelow(point.getX(), point.getY(), point.getZ(), halfWidth,
+				(x, y, z) -> standable(world.getBlockAt(x, y, z)));
+		return cell == null ? null : new Location(world, cell[0] + 0.5, cell[1], cell[2] + 0.5);
+	}
+
+	/** Whether the feet block at a cell is standable. */
+	@FunctionalInterface
+	interface Cells {
+		boolean standable(int x, int y, int z);
+	}
+
+	/**
+	 * {@link #standableBelow(Location, double)} on {@code cells}, so the order can
+	 * be checked without a world.
+	 *
+	 * @return the cell's {x, y, z}, or {@code null} with none
+	 */
+	static int @Nullable [] standableBelow(double px, double py, double pz, double halfWidth, Cells cells) {
+		int bx = (int) Math.floor(px);
+		int bz = (int) Math.floor(pz);
+		int minX = (int) Math.floor(px - halfWidth);
+		int maxX = (int) Math.ceil(px + halfWidth) - 1;
+		int minZ = (int) Math.floor(pz - halfWidth);
+		int maxZ = (int) Math.ceil(pz + halfWidth) - 1;
+		var columns = new ArrayList<int[]>();
+		columns.add(new int[]{bx, bz});
+		for (int x = minX; x <= maxX; x++) {
+			for (int z = minZ; z <= maxZ; z++) {
+				if (x != bx || z != bz) {
+					columns.add(new int[]{x, z});
+				}
+			}
+		}
+		int top = (int) Math.floor(py);
+		for (int y = top; y >= top - SNAP_DEPTH; y--) {
+			for (var column : columns) {
+				if (cells.standable(column[0], y, column[1])) {
+					return new int[]{column[0], y, column[1]};
+				}
+			}
+		}
+		return null;
+	}
+
 	private static boolean standable(Block feet) {
 		return feet.getRelative(0, -1, 0).getType().isSolid() && passable(feet) && passable(feet.getRelative(0, 1, 0));
 	}

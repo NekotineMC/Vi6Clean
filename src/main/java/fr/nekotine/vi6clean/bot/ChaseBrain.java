@@ -57,16 +57,33 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * While the target is out of range or sight, the guard searches: the
  * controller, which aims and positions on the live target, is not ticked, and
  * the guard keeps walking to the goal the controller gave from where it last
- * saw the target, then, once its walker stops, to that point itself under
- * {@link Vi6PathRules#guard}; it looks at that point ({@value #BOX_CENTRE}
- * block above the feet) at {@link ControlPriority#BRAIN} priority. Seen again,
- * the controller fights it again with the same positioning. It disengages, and
- * roams again with a fresh goal from the same tick, when the target dies, turns
- * spectator, has left, quits or is no longer a thief, when it stays out of
- * range or sight for {@link #LOSE_TICKS} ticks in a row, when the guard is no
- * longer in play, and when the brain is {@link #halt halted} (e.g. the phase
- * ends); its walker is set back to {@link Pace#WALK}. A bot out of play only
- * delegates to its roaming brain.
+ * saw the target, then, once its walker stops, to that point under
+ * {@link Vi6PathRules#guard}: to the {@link RoamAreas#standableBelow standable
+ * feet block below it} (within {@value RoamAreas#SNAP_DEPTH} blocks, the
+ * point's column first, then the columns a player's box there overlaps), or to
+ * the point itself with none, so a thief lost mid-air is searched on the floor
+ * below; it looks at the point itself ({@value #BOX_CENTRE} block above the
+ * feet) at {@link ControlPriority#BRAIN} priority. Seen again, the controller
+ * fights it again with the same positioning. It disengages, and roams again
+ * with a fresh goal from the same tick, when the target dies, turns spectator,
+ * has left, quits or is no longer a thief, when it stays out of range or sight
+ * for {@link #LOSE_TICKS} ticks in a row, when the guard is no longer in play,
+ * and when the brain is {@link #halt halted} (e.g. the phase ends); its walker
+ * is set back to {@link Pace#WALK}. A bot out of play only delegates to its
+ * roaming brain.
+ *
+ * <p>
+ * A guard that sees its target but cannot reach it (on top of a pillar, say)
+ * drops it: after {@link #UNREACHABLE_TICKS} fight ticks in a row with the
+ * target in range and sight whose walker status, after its tick, is
+ * {@link WalkStatus#STUCK}, it disengages as above and does not pick that thief
+ * again for {@link #IGNORE_TICKS} ticks, while it roams; it may pick another.
+ * The count holds, neither growing nor reset, on a tick where the walker waits
+ * for a path ({@link WalkStatus#WALKING} with no path yet, as the controller
+ * restarts a stuck walker every {@value MeleeController#RETRY_TICKS} ticks),
+ * and starts again on any other tick, out of sight included: a target lost from
+ * sight is given up only after {@link #LOSE_TICKS}. {@link #halt} forgets the
+ * ignored thief.
  *
  * <p>
  * A thief in play (on the thief team, not in spectator mode, in the game's
@@ -120,6 +137,21 @@ public class ChaseBrain implements BotBrain {
 	public static final int CLEAR_TICKS = 60;
 
 	/**
+	 * Fight ticks in a row a guard sees its target while its walker is stuck before
+	 * it drops that target.
+	 */
+	public static final int UNREACHABLE_TICKS = 100;
+
+	/** Ticks a guard does not pick a thief it dropped as unreachable. */
+	public static final int IGNORE_TICKS = 200;
+
+	/**
+	 * Half the width of a player's box, in blocks: the footprint a searching guard
+	 * snaps the last seen point's floor by.
+	 */
+	private static final double HALF_WIDTH = 0.3;
+
+	/**
 	 * How high above the feet a searching guard looks: the centre of a standing
 	 * player's box, in blocks.
 	 */
@@ -149,6 +181,15 @@ public class ChaseBrain implements BotBrain {
 
 	/** Whether the searching guard was sent to {@link #lastSeen} itself. */
 	private boolean walkedToSeen;
+
+	/** In-sight fight ticks in a row the walker was stuck. */
+	private int unreachableTicks;
+
+	/** The thief dropped as unreachable, not picked, or {@code null}. */
+	private @Nullable Player ignored;
+
+	/** Ticks left before {@link #ignored} may be picked again. */
+	private int ignoreTicks;
 
 	/** The map whose standable exit spots are cached, or {@code null}. */
 	private @Nullable Vi6Map exitsOf;
@@ -187,6 +228,9 @@ public class ChaseBrain implements BotBrain {
 
 	@Override
 	public void tick(Bot bot) {
+		if (ignoreTicks > 0 && --ignoreTicks == 0) {
+			ignored = null;
+		}
 		var player = bot.player();
 		var game = Ioc.resolve(Vi6Game.class);
 		var inMap = game.getPhaseMachine().getPhase(Vi6PhaseInMap.class);
@@ -238,7 +282,21 @@ public class ChaseBrain implements BotBrain {
 			updateRetreat(controller, current, map, world);
 			controller.tick();
 			if (controller.isEngaged()) {
-				roaming.walker(bot).tick();
+				var walker = roaming.walker(bot);
+				var status = walker.tick();
+				if (status == WalkStatus.STUCK) {
+					unreachableTicks++;
+				} else if (status != WalkStatus.WALKING || walker.getPath() != null) {
+					unreachableTicks = 0;
+				}
+				if (unreachableTicks < UNREACHABLE_TICKS) {
+					return;
+				}
+				// Seen but out of reach: drop it, and do not pick it again at once
+				ignored = current;
+				ignoreTicks = IGNORE_TICKS;
+				disengage(bot);
+				roaming.tick(bot);
 				return;
 			}
 			// The controller dropped a dead or invalid target
@@ -251,16 +309,20 @@ public class ChaseBrain implements BotBrain {
 	 * A tick with the target out of sight: the controller, which aims and positions
 	 * on the live target, is not ticked. A walking guard keeps the goal the
 	 * controller gave it from where it last saw the target; once its walker stops,
-	 * it walks to that point itself, once per loss. It looks there.
+	 * it walks to the standable block below that point (or the point itself), once
+	 * per loss. It looks at the point.
 	 */
 	private void search(Bot bot, Vi6Map map) {
 		var seen = Objects.requireNonNull(lastSeen, "lastSeen");
 		var walker = roaming.walker(bot);
 		searching = true;
+		unreachableTicks = 0;
 		// Re-goaling a walking guard on every sight flicker loses ground in a chase
 		if (!walkedToSeen && walker.getStatus() != WalkStatus.WALKING) {
 			walkedToSeen = true;
-			walker.walkTo(seen, finder, Vi6PathRules.guard(map));
+			// A thief seen mid-air: search the floor below, not a point no path reaches
+			var floor = RoamAreas.standableBelow(seen, HALF_WIDTH);
+			walker.walkTo(floor != null ? floor : seen, finder, Vi6PathRules.guard(map));
 		}
 		look(bot, seen);
 		walker.tick();
@@ -402,11 +464,14 @@ public class ChaseBrain implements BotBrain {
 				&& player.canSee(thief) && bot.body().hasLineOfSight(thief);
 	}
 
-	/** @return a thief drawn among the chaseable ones in sight, or {@code null} */
+	/**
+	 * @return a thief drawn among the chaseable ones in sight, but the ignored one,
+	 *         or {@code null}
+	 */
 	private @Nullable Player pick(Bot bot, Vi6Game game, World world) {
 		var candidates = new ArrayList<Player>();
 		for (var thief : game.getThiefs()) {
-			if (chaseable(thief, game, world) && inSight(bot, thief)) {
+			if (!thief.equals(ignored) && chaseable(thief, game, world) && inSight(bot, thief)) {
 				candidates.add(thief);
 			}
 		}
@@ -433,6 +498,7 @@ public class ChaseBrain implements BotBrain {
 		lostTicks = 0;
 		searching = false;
 		walkedToSeen = false;
+		unreachableTicks = 0;
 	}
 
 	/** Cuts the retreat to the exit nearest the target, if it changed. */
@@ -495,10 +561,13 @@ public class ChaseBrain implements BotBrain {
 		lostTicks = 0;
 		searching = false;
 		walkedToSeen = false;
+		unreachableTicks = 0;
 	}
 
 	@Override
 	public void halt(Bot bot) {
+		ignored = null;
+		ignoreTicks = 0;
 		disengage(bot);
 		endFlee(bot);
 		roaming.halt(bot);

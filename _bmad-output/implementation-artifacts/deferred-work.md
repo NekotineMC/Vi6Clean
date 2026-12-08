@@ -126,9 +126,6 @@
   summary: Add a regression test for `Vi6GameReset.clearBots()` leaving the remaining lobby players unready, so a `/bot run` rollback cannot start a game for a ready human alone.
   evidence: The IT harness cannot put a non-bot player online and `clearBots()` removes every bot, so the step is untested; extracting it into a `Vi6PhaseLobby` method would make it testable with ready bots.
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-5-4-vi6-passability-rules-respect-entrances-exits-and-gates.md`
-  summary: No test has a walking guard bot follow `Vi6PathRules.guard` through a field placed with `ForcefieldHandler#placeField`.
-  evidence: Unverified (medium if wrong): the field opens only while the guard's feet are within the gate box expanded by 1; a 5.5 roaming IT crossing an active field would settle whether the walker gets through before its stuck timer.
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-6-the-unattended-run-uses-roaming-bots.md`
   summary: A leaving thief bot is slow to escape because `AStarPathFinder` returns partial paths (`canReachFinalPoint()` false) near several exits, so the walker goes `STUCK` and the thief cycles to the next exit.
   evidence: Review pass 1 (blind), then a probe in Vi6StealIT case (a): on the test map, failures were all STUCK on a partial path, with `canLeaveMap()` true: a path starting on a ladder (Hangar, Camion), trapdoor floors (Jardin, Secretariat), a slab ceiling only a sneaking player fits under (Livraison). The thief left about 1500 ticks after the capture, on its second Hangar try. The human notes some exits also need parkour, which bots cannot do. Fix is NekotineCore A* work: trapdoor floors, sneak-height gaps, ladder starts.
@@ -147,24 +144,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
   summary: No test pins that `ChaseBrain` gives up only after `LOSE_TICKS` ticks out of range or sight in a row (the counter reset when the thief is seen again).
   evidence: Review (verification gap), pre-verified: deleting `lostTicks = 0` in the in-sight branch keeps every test green. Needs a repeatable out-of-sight, back, out-again sequence on the test map.
-- source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
-  summary: A guard engaged on a thief it sees but cannot reach stands still while the thief stays put: the walker is STUCK and `lostTicks` resets every tick in sight.
-  evidence: Review (edge-case), unverified medium. Settle with a still thief on an unreachable ledge in sight. Related to Story 6.1's deferred MeleeController stuck-walker entry.
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-human-guard.md`
   summary: A guard bot chasing near a crate by the Hangar gets stuck: even with the 6.3 retry (a new search every 20 ticks), the path finder finds no way around, so the bot waits until it loses its target.
   evidence: Story 6.3 rerun of check 1 (`dev-server-check-6-3.md`), about 154 9 111 on solar_industries. Path-finding limit, accepted for now by the operator; the controller-side stall itself was fixed in 6.3.
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-human-guard.md`
   summary: A bot got stuck inside the block of an end rod: the A* path finder seems to treat thin, non-full blocks (end rods) as passable, so the walker pushes into their hitbox.
   evidence: Story 6.3 check 2, a thief bot at 106 10 175 on solar_industries, no horizontal motion until the operator teleported it. NekotineCore A* passability: use the block's collision shape, not only full-block checks.
-- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-human-guard.md`
-  summary: MeleeController's stuck retry fires only with the target out of reach (distance), so a guard stuck within reach of a target it cannot see (behind a crate) neither retries nor attacks until it loses the target.
-  evidence: Review finding (blind), real by code reading. Human decision (2026-12-02): keep the out-of-reach rule for 6.3. A fix would retry while the body cannot hit (out of reach or out of sight), with a bots-test-host test behind a wall.
 - source_spec: `_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md`
   summary: No test checks the `duration=` value of `Vi6Run`'s `Game ended` line (game ticks / 20), only its shape.
   evidence: Epic 6 retro F9 (verification-gap lens). `Vi6TestHooks.GAME_ENDED` is used only as a well-formedness filter; a wrong divisor or a start tick not reset between looping games stays green. Assert it in `Vi6BotRunIT.runsLoop` from the known start and end ticks.
-- source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
-  summary: A searching guard walks to the target's raw last seen location, never snapped to a standable block, so a thief last seen mid-jump or on a ledge edge may leave the guard STUCK, standing still until `LOSE_TICKS`.
-  evidence: Review finding (blind), maybe-false, medium if true: `ChaseBrain.search` passes `lastSeen` to `walkTo` as is, only once its walker has stopped. Would be proven by an IT where the thief is lost mid-air (teleported up a block, out of sight) and the guard's walker reports STUCK at once; a fix snaps `lastSeen` to the block below or records only on-ground positions.
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-6-retro-bot-sight-and-lost-target.md`
   summary: A guard that is fighting or searching never picks another thief, even one in plain sight and range, until it drops its target (up to `LOSE_TICKS` while searching).
   evidence: Review finding (blind). The rule predates the retro fixes (`pick` runs only with no target), but a blind search now makes it visible. Consider switching to a thief in sight while the target is lost, with a test of two thieves, one hidden.
