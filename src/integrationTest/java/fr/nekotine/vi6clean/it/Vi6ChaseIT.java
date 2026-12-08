@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Supplier;
 
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
@@ -43,8 +44,10 @@ import org.junit.jupiter.api.Test;
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.module.ModuleManager;
+import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.WalkStatus;
 import fr.nekotine.vi6clean.Vi6Main;
+import fr.nekotine.vi6clean.bot.BotBrain;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.bot.Vi6Bots;
@@ -59,7 +62,9 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * Story 6.2: a guard bot with a {@link ChaseBrain} engages an inside thief it
  * sees, hits it, and roams again once the fight is over. Epic 6 retro: it
  * ignores a thief hidden from it, and searches a lost thief where it last saw
- * it.
+ * it. Story 7.5: the hit is tested on a thief standing still, and a sprinting
+ * guard catches a thief walking away; a walking guard against a walking thief
+ * only caught up when the thief zigzagged.
  */
 class Vi6ChaseIT {
 
@@ -72,7 +77,7 @@ class Vi6ChaseIT {
 	/** Ticks the guard is watched not engaging. */
 	private static final int IGNORE_TICKS = 60;
 
-	/** Ticks the guard fights in the hit test. */
+	/** Ticks the guard fights in the hit tests. */
 	private static final int FIGHT_TICKS = 600;
 
 	/** Ticks a disengage may take once its cause happened. */
@@ -81,7 +86,10 @@ class Vi6ChaseIT {
 	/** A slot other than the weapon's, selected before the chase. */
 	private static final int OTHER_SLOT = 4;
 
-	/** The roaming seed of the hit test: the thief's areas and the guard's pick. */
+	/**
+	 * The roaming seed of the hit tests: the walking thief's areas and the guard's
+	 * pick.
+	 */
 	private static final long ROUTE_SEED = 1;
 
 	/**
@@ -292,6 +300,24 @@ class Vi6ChaseIT {
 
 	@Test
 	void aGuardEngagesAnInsideThiefInSightAndHitsIt() throws Exception {
+		// The thief stands still: the guard must reach and hit it
+		fight(() -> new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, PhaseBrain.IDLE), Pace.WALK);
+	}
+
+	@Test
+	void aSprintingGuardCatchesAWalkingThief() throws Exception {
+		// The thief keeps walking and never flees, as a human might: a roaming brain,
+		// not a chase brain. Sprinting, the guard is faster and must catch it
+		fight(() -> new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, vi6Bots().roamingBrain()), Pace.SPRINT);
+	}
+
+	/**
+	 * Places a thief with the brain {@code thiefBrain} makes (on the main thread,
+	 * after the roaming seed) in the guard's sight, near; the guard, its walker at
+	 * {@code guardPace}, engages it, retreats toward an exit, takes its weapon and
+	 * hits the thief within {@link #FIGHT_TICKS}, and the thief never hits back.
+	 */
+	private static void fight(Supplier<BotBrain> thiefBrain, Pace guardPace) throws Exception {
 		try (var capture = new LogCapture()) {
 			var round = round(1);
 			var thief = round.thieves().getFirst();
@@ -304,10 +330,10 @@ class Vi6ChaseIT {
 				Bukkit.getPluginManager().registerEvents(hits, JavaPlugin.getPlugin(Vi6Main.class));
 				// Roaming draws depend on walk timing: the seed fixes where the route starts
 				vi6Bots().seedRandom(ROUTE_SEED);
-				// The thief keeps moving and never flees, as a human might: a roaming brain,
-				// not a chase brain
-				vi6Bots().setBrain(thief, new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, vi6Bots().roamingBrain()));
-				return install(round.guard());
+				vi6Bots().setBrain(thief, thiefBrain.get());
+				var installed = install(round.guard());
+				installed.roaming().walker(round.guard()).setPace(guardPace);
+				return installed;
 			});
 			var guardPlayer = round.guard().player();
 			var thiefPlayer = thief.player();
