@@ -147,9 +147,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-human-guard.md`
   summary: A guard bot chasing near a crate by the Hangar gets stuck: even with the 6.3 retry (a new search every 20 ticks), the path finder finds no way around, so the bot waits until it loses its target.
   evidence: Story 6.3 rerun of check 1 (`dev-server-check-6-3.md`), about 154 9 111 on solar_industries. Path-finding limit, accepted for now by the operator; the controller-side stall itself was fixed in 6.3.
-- source_spec: `_bmad-output/implementation-artifacts/spec-6-3-a-guard-bot-chases-a-human-thief-and-a-thief-bot-flees-a-human-guard.md`
-  summary: A bot got stuck inside the block of an end rod: the A* path finder seems to treat thin, non-full blocks (end rods) as passable, so the walker pushes into their hitbox.
-  evidence: Story 6.3 check 2, a thief bot at 106 10 175 on solar_industries, no horizontal motion until the operator teleported it. NekotineCore A* passability: use the block's collision shape, not only full-block checks.
 - source_spec: `_bmad-output/implementation-artifacts/epic-6-retro-2026-12-02.md`
   summary: No test checks the `duration=` value of `Vi6Run`'s `Game ended` line (game ticks / 20), only its shape.
   evidence: Epic 6 retro F9 (verification-gap lens). `Vi6TestHooks.GAME_ENDED` is used only as a well-formedness filter; a wrong divisor or a start tick not reset between looping games stays green. Assert it in `Vi6BotRunIT.runsLoop` from the known start and end ticks.
@@ -161,7 +158,7 @@
   evidence: Story 7.1 review (verification gap), low. Reverting `!sprintChanged` to `input.equals(sentInput)` delays the resync one tick and stays green; an exact-tick assert would couple to the 1000-TPS harness.
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-2-diagonal-step-ups-and-drops-octile-paths.md`
   summary: A leaving thief bot can end up for good in the Jardin pond at 187 8 102 (water and seagrass under the spruce trapdoors at y 9) and never leave; `Vi6StealIT.aRoamingThiefStaysUntilTheCaptureThenLeavesThroughAnExit` then fails with "the thief did not leave".
-  evidence: Seen once in 3 Vi6 integration runs while verifying Story 7.2 (2 isolated reruns green). A probe of the map showed the pond under the trapdoor layer. A* reads every trapdoor as a solid floor (`SnapshotView`: `material.isSolid()`) and every liquid as blocked, so no path leads into the water; the body fell through the trapdoor layer, and bots cannot swim. Belongs with Story 7.8 (collision shapes: trapdoor floors); recheck in Story 7.10's exit probe.
+  evidence: Seen once in 3 Vi6 integration runs while verifying Story 7.2 (2 isolated reruns green). A probe of the map showed the pond under the trapdoor layer. A* reads every trapdoor as a solid floor (`SnapshotView`: `material.isSolid()`) and every liquid as blocked, so no path leads into the water; the body fell through the trapdoor layer, and bots cannot swim. Story 7.8: A* now reads blocks by their collision shape, so open trapdoors are edge cells, no longer floors, and closed ones are partial floors; the recheck stays with Story 7.10's exit probe.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-12-gap-jumps-hold-up-on-a-server.md`
   summary: A bot that stands already past `GAP_TAKEOFF` on a take-off (after a halt or a new search next to the edge) jumps a wide gap from zero speed; untested.
@@ -188,3 +185,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-7-stuck-bots-recover.md`
   summary: `ChaseBrain.search` zeroes the unreachable count on a single out-of-sight tick, so a thief flickering in and out of sight on alternate ticks resets both `LOSE_TICKS` and `UNREACHABLE_TICKS` and the guard stands stuck; no test breaks sight mid-count.
   evidence: Review finding (edge-case, verification gap), maybe-false, medium if true: a still guard and a still thief give deterministic sight. Settle with a repeatable sight flicker on the test platform, the same setup the deferred `lostTicks = 0` reset test needs; a fix would hold the count on out-of-sight ticks instead of zeroing it.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-8-a-star-reads-blocks-by-their-collision-shape.md`
+  summary: A* never enters an edge cell heading toward its leaf, so a goal or dead end inside one (a ladder at the end of a 1-wide corridor) is reachable only from the side, or not at all.
+  evidence: Story 7.8 review (blind), medium. `AStarSearch.crosses` refuses the face ahead as well as the entry face, added after a thief carried by its momentum climbed an open trapdoor's leaf at step height 1.1. Settle in Story 7.10 (ladders): exempt the goal cell, or a ladder approach rule, with a corridor-end ladder test.
