@@ -95,11 +95,14 @@ class Vi6FleeIT {
 	/**
 	 * Where the thief of the fight test starts, in the guard's sight from its spawn
 	 * on solar_industries: from there it flees along the far side of a wall from
-	 * the guard. Story 7.6 probe, with both bots at their fastest pace: 14 hits in
-	 * 14 runs from here; from the first spot {@code spots} gives (166.5 9 142.5), 3
-	 * in 4, and the guard falls behind from the next two.
+	 * the guard. Story 7.8 probe, both bots stepping 1.1 blocks: of the 57 spots in
+	 * the guard's sight within 3 to 11.5 blocks of its spawn, this is the only one
+	 * where the guard hits the thief after losing sight of it, in 11 of 11 runs
+	 * (191 to 203 ticks, 41 to 66 of them lost); from 16, the Story 7.6 spot (167.5
+	 * 9 152.5) among them, the thief outruns it for 600 ticks, and from the other
+	 * 40 the guard hits it within 37 ticks, never losing sight.
 	 */
-	private static final Vector WALL_FLEE_SPOT = new Vector(167.5, 9, 152.5);
+	private static final Vector WALL_FLEE_SPOT = new Vector(168.5, 9, 151.5);
 
 	/** Ticks the out-of-stamina thief is watched fleeing. */
 	private static final int TIRED_TICKS = 100;
@@ -116,7 +119,7 @@ class Vi6FleeIT {
 	/**
 	 * Ticks the guard of the fight test must have its target out of sight before
 	 * the hit: more than a sight flicker (a sprint-jump, a corner clip), well under
-	 * the 43 to 126 seen in the Story 7.6 probe, so a wall hid the thief.
+	 * the 41 to 66 seen in the Story 7.8 probe, so a wall hid the thief.
 	 */
 	private static final int WALL_LOST_TICKS = 20;
 
