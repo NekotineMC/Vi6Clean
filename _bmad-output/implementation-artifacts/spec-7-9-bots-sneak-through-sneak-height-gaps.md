@@ -2,7 +2,7 @@
 title: 'Story 7.9: Bots sneak through sneak-height gaps'
 type: 'feature'
 created: '2026-12-10'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '1ae0e33507679d8e158a09dd705f08abd23d2fd1'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -65,12 +65,29 @@ context:
 ## Implementation Notes
 
 - Test corridors are closed at both ends: open, the cheaper path at sprint pace goes round the slab ceiling (4 sneak moves cost about 13.3 walk units).
-- A move out of a door cell into a sneak cell is allowed (only the target's feet are checked for a door, as the Code Map says); a move from a sneak cell into a door is not.
+- A sneak move also needs a sneaking body on the higher of the two floors to fit under the lower of the ends' sneak ceilings (it straddles both): a full floor next to a bottom-slab sneak cell under a full block is no move. Neither end's feet may be a door.
 - Vi6 `integrationTest`: run 1 had one `Vi6BotRunIT` failure (details lost to `cleanIntegrationTest`); runs 2-6 green in a row, `Vi6SoakIT` included.
 
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Source | Finding | Verdict | Route / evidence |
+|---|---|---|---|---|
+| 1 | ECH, VG, BH | A sneak move checks only the target's room, not the higher of the two floors against the lower ceiling: full floor → bottom slab under a full block puts the crouched box (feet +1, top +2.5) into the ceiling; walked step up out of a 1.5-room cell clips it too | high | patch: a move between cells needs `max(high(src floor), high(tgt floor)) + SNEAK_ROOM <= min(ceiling of each sneak cell)`; the `PathFinderIT` `overSlabs` case is such an unfollowable path |
+| 2 | VG, BH, ECH | No walker test on the slab-floor sneak gap (full block over bottom slabs) | medium | patch (VG pre-verified): `PathWalkerIT` variant on a bottom-slab corridor with full blocks over part of it |
+| 3 | BH, VG | Door → sneak cell allowed, which the frozen Never forbids | medium | patch: also reject a move whose source cell is a `DOOR`; test it |
+| 4 | BH | Vi6 run-1 `Vi6BotRunIT` failure unexplained, report wiped | medium | patch: rerun Vi6 ITs keeping each run's report; investigate any failure |
+| 5 | BH | Livraison annotation asserts its geometry without evidence | low | patch: word the deferred-work annotation neutrally |
+| 6 | BH | `PathFinderIT` `indexOf` -1 gives a bare exception; `overSlabs` asserts little | low | patch: assert the index first; rebuilt with #1 |
+| 7 | BH | Cells with standing room (top trapdoor, 1.81) become slow forced sneak cells | false | the frozen intent chose this (conservative) |
+| 8 | BH | Spec `in-review` vs sprint-status `in-progress` | false | the workflow syncs sprint-status at its end |
+| 9 | BH, ECH | Sneak flags read once at `follow`, ignoring later ceilings and rule overrides | low | rejected: A* paths carry hints; a later ceiling stalls into the 7.7 recovery; per-tick reads add state. `WORLD_CLEARANCE` never loads chunks (checks `isChunkLoaded`) |
+| 10 | ECH | Plain path point in an unloaded chunk never marked sneak | low | rejected: rare (plain paths, unloaded), fix adds re-reads |
+| 11 | ECH | Gap take-off right after a sneak exit: sprint suppressed on the run-up | low | rejected: standing-start take-offs are supported (Story 7.12), geometry rare |
+| 12 | ECH | 1/64 rounding may admit room just under 1.5 | false | vanilla shapes are 1/16 multiples, exact in 1/64 |
+| 13 | ECH | A start with SOLID head and EDGE/DOOR feet expands normal moves | low | rejected: rare start, fix adds a branch |
+| 14 | BH | Untested: pushed back under the ceiling past cursor-2, stall writes sneak false, re-path from a sneak cell | low | rejected: server keeps the crouching pose where standing does not fit; re-path uses the head-FLOOR fallback |
 
 ## Design Notes
 
