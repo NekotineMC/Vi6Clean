@@ -2,7 +2,7 @@
 title: 'Story 7.9: Bots sneak through sneak-height gaps'
 type: 'feature'
 created: '2026-12-10'
-status: 'in-review'
+status: 'done'
 baseline_commit: '1ae0e33507679d8e158a09dd705f08abd23d2fd1'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -77,7 +77,7 @@ context:
 | 1 | ECH, VG, BH | A sneak move checks only the target's room, not the higher of the two floors against the lower ceiling: full floor → bottom slab under a full block puts the crouched box (feet +1, top +2.5) into the ceiling; walked step up out of a 1.5-room cell clips it too | high | patch: a move between cells needs `max(high(src floor), high(tgt floor)) + SNEAK_ROOM <= min(ceiling of each sneak cell)`; the `PathFinderIT` `overSlabs` case is such an unfollowable path |
 | 2 | VG, BH, ECH | No walker test on the slab-floor sneak gap (full block over bottom slabs) | medium | patch (VG pre-verified): `PathWalkerIT` variant on a bottom-slab corridor with full blocks over part of it |
 | 3 | BH, VG | Door → sneak cell allowed, which the frozen Never forbids | medium | patch: also reject a move whose source cell is a `DOOR`; test it |
-| 4 | BH | Vi6 run-1 `Vi6BotRunIT` failure unexplained, report wiped | medium | patch: rerun Vi6 ITs keeping each run's report; investigate any failure |
+| 4 | BH | Vi6 run-1 `Vi6BotRunIT` failure unexplained, report wiped | medium | patch: after the fixes, Vi6 ITs rerun 3 times keeping each report: 153 tests green each run, no `Vi6BotRunIT` failure; not reproduced |
 | 5 | BH | Livraison annotation asserts its geometry without evidence | low | patch: word the deferred-work annotation neutrally |
 | 6 | BH | `PathFinderIT` `indexOf` -1 gives a bare exception; `overSlabs` asserts little | low | patch: assert the index first; rebuilt with #1 |
 | 7 | BH | Cells with standing room (top trapdoor, 1.81) become slow forced sneak cells | false | the frozen intent chose this (conservative) |
