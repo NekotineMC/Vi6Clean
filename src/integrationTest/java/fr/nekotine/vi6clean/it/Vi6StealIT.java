@@ -57,12 +57,12 @@ class Vi6StealIT {
 	private static final int CAPTURE_MARGIN_TICKS = 40;
 
 	/**
-	 * Ticks the thief may take to walk to an exit, trying several: on the test map,
-	 * the path finder finds no full path to most exit spots (trapdoor floors, a gap
-	 * only a sneaking player fits, a start on a ladder), and it takes it about
-	 * 1500.
+	 * Ticks the thief may take to leave through an exit once it may. Since Story
+	 * 7.10 starts paths from ladders and vines, it takes the first exit it picks on
+	 * the test map: Hangar, a little over 1000 ticks on the slowest of the three
+	 * runs.
 	 */
-	private static final int LEAVE_TIMEOUT_TICKS = 3600;
+	private static final int LEAVE_TIMEOUT_TICKS = 1200;
 
 	/** Ticks the thief may take to leave the zone once a guard is in it. */
 	private static final int GIVE_UP_TICKS = 60;
@@ -220,11 +220,14 @@ class Vi6StealIT {
 					return null;
 				});
 			}
+			JavaPlugin.getPlugin(Vi6Main.class).getLogger().info("steal: artefact " + steal.artefact() + ", left via "
+					+ exitAtLeave[0] + ", exits tried " + history);
 			assertNull(leftTooEarly[0], "the thief headed out before it could leave");
 			assertTrue(mayNotLeaveTicks[0] > 0, "no tick seen where the thief could not leave yet");
 			assertNull(extraSteal[0], "the thief stole again after its first steal");
 			assertEquals(List.of(List.of(steal.artefact())), stolenAtLeave, "stolen artefacts when it left");
 			assertTrue(sawLeaving[0], "the brain never walked to an exit");
+			assertEquals(1, history.size(), "the thief did not leave through the first exit it picked: " + history);
 			assertNotNull(exitAtLeave[0], "the thief did not leave from an exit");
 			assertCleanLog(capture);
 		}
