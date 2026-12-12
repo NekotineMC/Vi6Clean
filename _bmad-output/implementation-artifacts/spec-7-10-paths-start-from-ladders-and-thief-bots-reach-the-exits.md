@@ -2,7 +2,7 @@
 title: 'Story 7.10: Paths start from ladders, and thief bots reach the exits'
 type: 'feature'
 created: '2026-12-12'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 1
 baseline_commit: '3eb0e440edd9922dd355186e58f6acd1c7cf1f71'
