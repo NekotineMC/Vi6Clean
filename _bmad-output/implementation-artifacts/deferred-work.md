@@ -153,6 +153,10 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit.md`
   summary: No test pins that the sprint resync also fires on a tick where another key (a jump) changed.
   evidence: Story 7.1 review (verification gap), low. Reverting `!sprintChanged` to `input.equals(sentInput)` delays the resync one tick and stays green; an exact-tick assert would couple to the 1000-TPS harness.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-2-diagonal-step-ups-and-drops-octile-paths.md`
+  summary: A leaving thief bot can end up for good in the Jardin pond at 187 8 102 (water and seagrass under the spruce trapdoors at y 9) and never leave; `Vi6StealIT.aRoamingThiefStaysUntilTheCaptureThenLeavesThroughAnExit` then fails with "the thief did not leave".
+  evidence: Seen once in 3 Vi6 integration runs while verifying Story 7.2 (2 isolated reruns green). A probe of the map showed the pond under the trapdoor layer. A* reads every trapdoor as a solid floor (`SnapshotView`: `material.isSolid()`) and every liquid as blocked, so no path leads into the water; the body fell through the trapdoor layer, and bots cannot swim. Story 7.8: A* now reads blocks by their collision shape, so open trapdoors are edge cells, no longer floors, and closed ones are partial floors. Story 7.10 (2026-12-12): not rechecked — its seeded `Vi6StealIT` runs left via Hangar and never crossed the pond; the recheck stays open until a run visits Jardin.
+
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-12-gap-jumps-hold-up-on-a-server.md`
   summary: A bot that stands already past `GAP_TAKEOFF` on a take-off (after a halt or a new search next to the edge) jumps a wide gap from zero speed; untested.
   evidence: Story 7.12 review (blind), maybe-false, medium if true. The standing-start ITs spawn at the take-off centre, 0.2 block before the jump point. Settle with a `PathWalkerIT` start at take-off + 0.35 for the 3-block flat gap.

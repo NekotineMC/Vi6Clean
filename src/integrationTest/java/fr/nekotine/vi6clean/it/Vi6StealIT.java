@@ -57,10 +57,16 @@ class Vi6StealIT {
 	private static final int CAPTURE_MARGIN_TICKS = 40;
 
 	/**
-	 * Ticks the thief may take to leave through an exit once it may. Since Story
-	 * 7.10 starts paths from ladders and vines, it takes the first exit it picks on
-	 * the test map: Hangar, a little over 1000 ticks on the slowest of the three
-	 * runs.
+	 * Seed of the roaming picks, so the first exit the thief targets is the same
+	 * each run.
+	 */
+	private static final long ROUTE_SEED = 1;
+
+	/**
+	 * Ticks the thief may take to leave through an exit once it may. Seeded and
+	 * since Story 7.10 starts paths from ladders and vines, it takes the first exit
+	 * it picks on the test map: the green runs left through Hangar 206 to 221 ticks
+	 * after it may, well inside this.
 	 */
 	private static final int LEAVE_TIMEOUT_TICKS = 1200;
 
@@ -109,6 +115,8 @@ class Vi6StealIT {
 		var brain = PaperServer.onMain(() -> {
 			assertTrue(artefact.getInsideCaptureZone().contains(steal.thief().player()),
 					"the thief is not in the zone of " + steal.artefact());
+			// Roaming draws depend on walk timing: the seed fixes where the route starts
+			vi6Bots().seedRandom(ROUTE_SEED);
 			var roaming = vi6Bots().roamingBrain();
 			vi6Bots().setBrain(steal.thief(), new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, roaming));
 			return roaming;
@@ -162,6 +170,8 @@ class Vi6StealIT {
 			var extraSteal = new String[1];
 			var stolenAtLeave = new ArrayList<List<String>>();
 			int[] mayNotLeaveTicks = {0};
+			int[] mayLeaveTick = {-1};
+			int[] leftTick = {-1};
 			var leftTooEarly = new String[1];
 			BukkitTask leaveWatcher = PaperServer
 					.onMain(() -> Bukkit.getScheduler().runTaskTimer(JavaPlugin.getPlugin(Vi6Main.class), () -> {
@@ -177,6 +187,7 @@ class Vi6StealIT {
 								});
 						if (inMapWrapper(thief).hasLeft()) {
 							hasLeft[0] = true;
+							leftTick[0] = Bukkit.getCurrentTick();
 							return;
 						}
 						// Stolen, may not leave yet: it roams, with no exit goal
@@ -186,6 +197,8 @@ class Vi6StealIT {
 								leftTooEarly[0] = "walking to an exit at tick " + Bukkit.getCurrentTick()
 										+ " while it may not leave";
 							}
+						} else if (mayLeaveTick[0] < 0) {
+							mayLeaveTick[0] = Bukkit.getCurrentTick();
 						}
 						if (brain.stealing() != null && extraSteal[0] == null) {
 							extraSteal[0] = "stole " + brain.stealing() + " at tick " + Bukkit.getCurrentTick();
@@ -220,8 +233,6 @@ class Vi6StealIT {
 					return null;
 				});
 			}
-			JavaPlugin.getPlugin(Vi6Main.class).getLogger().info("steal: artefact " + steal.artefact() + ", left via "
-					+ exitAtLeave[0] + ", exits tried " + history);
 			assertNull(leftTooEarly[0], "the thief headed out before it could leave");
 			assertTrue(mayNotLeaveTicks[0] > 0, "no tick seen where the thief could not leave yet");
 			assertNull(extraSteal[0], "the thief stole again after its first steal");
@@ -229,6 +240,9 @@ class Vi6StealIT {
 			assertTrue(sawLeaving[0], "the brain never walked to an exit");
 			assertEquals(1, history.size(), "the thief did not leave through the first exit it picked: " + history);
 			assertNotNull(exitAtLeave[0], "the thief did not leave from an exit");
+			JavaPlugin.getPlugin(Vi6Main.class).getLogger()
+					.info("steal: artefact " + steal.artefact() + ", left via " + exitAtLeave[0] + " "
+							+ (leftTick[0] - mayLeaveTick[0]) + " ticks after it may, exits tried " + history);
 			assertCleanLog(capture);
 		}
 	}
