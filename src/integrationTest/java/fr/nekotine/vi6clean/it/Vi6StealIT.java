@@ -65,8 +65,10 @@ class Vi6StealIT {
 	/**
 	 * Ticks the thief may take to leave through an exit once it may. Seeded and
 	 * since Story 7.10 starts paths from ladders and vines, it takes the first exit
-	 * it picks on the test map: the green runs left through Hangar 206 to 221 ticks
-	 * after it may, well inside this.
+	 * it picks on the test map: on this host's 1000-TPS harness the green runs left
+	 * through Hangar 206 to 221 ticks after it may, well inside this. A loaded
+	 * machine stretches the async search spans, so that headroom is measured on
+	 * this harness, not universal.
 	 */
 	private static final int LEAVE_TIMEOUT_TICKS = 1200;
 
@@ -240,6 +242,8 @@ class Vi6StealIT {
 			assertTrue(sawLeaving[0], "the brain never walked to an exit");
 			assertEquals(1, history.size(), "the thief did not leave through the first exit it picked: " + history);
 			assertNotNull(exitAtLeave[0], "the thief did not leave from an exit");
+			assertTrue(mayLeaveTick[0] >= 0,
+					"no tick was sampled where the thief first may leave: the leave ticks logged below are meaningless");
 			JavaPlugin.getPlugin(Vi6Main.class).getLogger()
 					.info("steal: artefact " + steal.artefact() + ", left via " + exitAtLeave[0] + " "
 							+ (leftTick[0] - mayLeaveTick[0]) + " ticks after it may, exits tried " + history);
