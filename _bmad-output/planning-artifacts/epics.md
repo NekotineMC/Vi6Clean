@@ -188,7 +188,7 @@ Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and d
 **FRs covered:** FR9, FR10, FR11 (amended)
 
 ### Epic 8: Bots are ready for real players and future adopters
-1-3 bots complete a 2v2 in front of real players on the dev server, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots.
+Bots say in chat when they cannot play or play degraded. 1-3 bots complete a 2v2 in front of real players on the dev server, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots.
 **FRs covered:** none new; this epic delivers the closing success-signal demo and the adopter-guide requirement.
 
 ## Epic 1: Any Nekotine plugin can spawn, drive and remove a bot
@@ -1643,7 +1643,19 @@ So that no bot is stuck for good in a pond.
 **When** it searches again
 **Then** it swims out and leaves the map
 
-**Deferred work closed:** the Story 7.2 Jardin pond entry.
+**Given** a thief bot that picked the Hangar entrance on Solar Industries, whose spawn (107.5 9 96.5) is a lone slab in a pool, 2 water blocks (z 97-98) from the floor at 107 9 99
+**When** infiltration starts
+**Then** it gets off the slab, by swimming or by a sprint gap jump, walks through the Hangar trigger box and is inside (on 2026-12-12 both thief bots stayed on the slab for the whole infiltration, see `deferred-work.md`)
+
+**Given** a thief bot roaming at walking pace whose search finds no way to its goal (no path, or a partial one)
+**When** a faster pace would reach it (a gap only a sprint jump clears, as off the Hangar slab)
+**Then** it searches again at fastest pace, walks that leg at fastest pace, and goes back to walking pace once there; it does not pace up for a goal no pace reaches, and a thief out of stamina falls back as Story 7.3 requires (human decision 2026-12-13)
+
+**Given** every thief spawn of Solar Industries
+**When** a Vi6 IT searches from the spawn to its entrance trigger box, with the entering thief's rule at the pace it would use (walking, then fastest)
+**Then** every entrance is reachable, so a thief bot gets in whichever entrance it picks (today the roaming IT spawns every thief at one entrance, and the others teleport thieves into the trigger box)
+
+**Deferred work closed:** the Story 7.2 Jardin pond entry, and the Hangar spawn entry (2026-12-13).
 
 ### Story 7.11: The unattended run shows the movement gains
 
@@ -1654,6 +1666,10 @@ I want to see that bots move better in a real run,
 So that Epic 8's 2v2 with real players starts from bots that sprint, reach the exits and do not get stuck.
 
 **Acceptance Criteria:**
+
+**Given** a guard bot with no target (roaming, or back to roaming after a fight or a search)
+**When** it walks
+**Then** its walker and its path searches run at fastest pace by default, as when it chases; today `ChaseBrain` sets fastest only while fighting or searching and goes back to walking pace (human decision 2026-12-13)
 
 **Given** the soak test with 4-bot and 6-bot games
 **When** it runs with the Epic 7 movement
@@ -1670,13 +1686,47 @@ So that Epic 8's 2v2 with real players starts from bots that sprint, reach the e
 ### Non-goals of Epic 7
 
 - Keeping a bot's velocity across a relative teleport (Story 6.1 entry; low priority, stays deferred).
-- Thief pace and stamina management: when a thief bot spends or saves stamina, and how fast it roams outside a chase.
+- Thief pace and stamina management: when a thief bot spends or saves stamina, and how fast it roams outside a chase. Exception (2026-12-13): a roaming thief paces up when walking finds no way (Story 7.17).
 - Switching a guard to another thief while it searches (brain logic, not movement; stays deferred).
 - NekotineCore `ClientTrackModule` fixes (parked until the bots work is done).
 
 ## Epic 8: Bots are ready for real players and future adopters
 
-The closing epic. Bots fill a real 2v2 next to friends, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It runs after Epics 1-7 are done.
+The closing epic. Bots tell players in chat when they cannot play, or play degraded. Bots fill a real 2v2 next to friends, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It runs after Epics 1-7 are done.
+
+### Story 8.3: Bots say in chat when they cannot play, or play degraded
+
+**Implements:** FR9, FR18 (brain side), AD-11, AD-12, NFR10
+
+Runs before Story 8.1, so the real players of that round hear from a bot that is stuck or degraded.
+
+As a Vi6 player,
+I want a bot to tell me in chat when it cannot play, or plays worse than it should,
+So that I know when a bot is not in an optimal environment, instead of wondering why it stands still.
+
+**Acceptance Criteria:**
+
+**Given** a bot blocked for good, so that it cannot play the round: a thief with no way from its spawn into the map (the Hangar spawn on 2026-12-12, see `deferred-work.md`), or a bot whose brain stopped after an error (FR18)
+**When** the block is detected
+**Then** the bot posts a chat message, as a player does, saying that it cannot play and why in general terms, and the server log gets a matching line with bot and game context (AD-11)
+
+**Given** a bot that keeps playing but degraded: for example a thief that finds some exits or entrances unreachable and falls back to others
+**When** the degradation is detected
+**Then** the bot posts a chat message saying that it plays degraded, in general terms that reveal no game-critical information: no exit, entrance, artefact, room or position by name or coordinates (for example "some exits are unreachable for me, I may play worse"), and the log line, which players do not see, carries the details
+
+**Given** a failure the bot recovers from by itself: a failed search that a retry or a new goal fixes, a STUCK walk followed by a new goal
+**When** it happens
+**Then** the bot says nothing in chat; only a failure that persists past a set threshold counts as blocked or degraded
+
+**Given** the messages
+**When** they are posted
+**Then** there is no cap per problem or per round (human decision 2026-12-13), each message goes through the bot's own chat as a real packet (NFR1), and the brain code stays in `fr.nekotine.vi6clean.bot` and uses only the Vi6 public API and bot controls (AD-12)
+
+**Given** a Vi6 IT with a thief whose spawn cannot reach its entrance, and one where an exit is made unreachable
+**When** the round runs
+**Then** the thief posts the blocked message and the degraded message, neither names the exit or entrance, and a roaming bot with only recoverable failures posts nothing, on 3 consecutive runs (NFR10)
+
+**Deferred work closed:** the chat report entry (human request 2026-12-13).
 
 ### Story 8.1: Bots fill a 2v2 in front of real players
 
