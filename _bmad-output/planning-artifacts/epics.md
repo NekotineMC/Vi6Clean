@@ -132,8 +132,8 @@ None. There is no UX document, and player-facing bot UX is a non-goal (commands 
 - FR7: Epic 3 - Bots drive one representative tool (Portable Teleporter); per-tool tests later
 - FR8: Epic 1 - AD-4 control surface through real packets
 - FR9: Epic 5 - Bots roam the map autonomously and respect entrance and exit rules; Epic 7 - they reach the exits and get unstuck
-- FR10: Epic 5 - `core` pathfinder port returning `PathResult`; Epic 7 - diagonal and any-angle paths, gap jumps, block shapes, sneak gaps, ladder starts, ladder, vine and scaffolding climbing, parkour, swimming
-- FR11: Epic 5 - `core` walker strategy; Epic 7 - sprint, fastest pace, gap jumps, sneak, diagonal and any-angle paths, ladder, vine and scaffolding climbing, parkour, swimming
+- FR10: Epic 5 - `core` pathfinder port returning `PathResult`; Epic 7 - diagonal and any-angle paths, gap jumps, block shapes, sneak gaps, ladder starts, passing thin posts off the block centre, ladder, vine and scaffolding climbing, parkour, swimming
+- FR11: Epic 5 - `core` walker strategy; Epic 7 - sprint, fastest pace, gap jumps, sneak, diagonal and any-angle paths, passing thin posts off the block centre, ladder, vine and scaffolding climbing, parkour, swimming
 - FR12: Epic 6 - `core` melee controller; Vi6 guards chase and cut off retreat, thieves flee
 - FR13: Epic 4 - One command starts an unattended 4-bot or 6-bot run to a win
 - FR14: Epic 4 - Repeatable runs from a clean roster
@@ -184,7 +184,7 @@ In Vi6's one-sided PvP, a guard bot chases a thief, stays as close as possible, 
 **FRs covered:** FR12
 
 ### Epic 7: Bots move like players
-Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and drops, and walk straight lines instead of block-centre zigzags. Chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. Path finding then reads real block shapes, crosses sneak-height gaps, starts from ladders, climbs ladders, vines and scaffolding, takes parkour jumps and swims. The epic is mostly NekotineCore `core` work behind the existing pathfinder port and walker; its last story checks the gains in the unattended run and on the dev server.
+Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and drops, and walk straight lines instead of block-centre zigzags. Chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. Path finding then reads real block shapes, crosses sneak-height gaps, starts from ladders, squeezes past thin posts, climbs ladders, vines and scaffolding, takes parkour jumps and swims. The epic is mostly NekotineCore `core` work behind the existing pathfinder port and walker; its last story checks the gains in the unattended run and on the dev server.
 **FRs covered:** FR9, FR10, FR11 (amended)
 
 ### Epic 8: Bots are ready for real players and future adopters
@@ -1163,7 +1163,7 @@ So that bot-filled rounds play out Vi6's one-sided PvP.
 
 ## Epic 7: Bots move like players
 
-Bots still only walk, move in 45° zigzags, and find no path through several block shapes players use. This epic makes them move like players: the walker sprints, moves at its fastest pace, jumps gaps and sneaks; A* takes diagonal step-ups and drops, returns any-angle paths, reads real block shapes, starts from ladders, climbs ladders, vines and scaffolding, takes parkour jumps and swims. Vi6 chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. It runs after Epics 1-6 and before Epic 8.
+Bots still only walk, move in 45° zigzags, and find no path through several block shapes players use. This epic makes them move like players: the walker sprints, moves at its fastest pace, jumps gaps and sneaks; A* takes diagonal step-ups and drops, returns any-angle paths, reads real block shapes, starts from ladders, squeezes past thin posts, climbs ladders, vines and scaffolding, takes parkour jumps and swims. Vi6 chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. It runs after Epics 1-6 and before Epic 8.
 
 ### Story 7.1: The walker can sprint, and a bot keeps sprinting after a hit
 
@@ -1499,6 +1499,36 @@ So that a round with bots ends the way a round with players does.
 
 **Deferred work closed:** the Story 5.6 partial-path entry.
 
+### Story 7.18: Bots walk past thin posts off the block centre
+
+**Implements:** FR10, FR11 (amended), FR9, NFR10
+
+As a Vi6 player,
+I want bots to squeeze past a thin post the way players do, with part of the body over the side,
+So that routes such as the ledge to Camion are open to them without a jump.
+
+**Acceptance Criteria:**
+
+**Given** a wall, fence or other thin post standing on a 1-wide ledge or in a 1-wide corridor, such as the andesite wall columns on the Camion ledge (from 104 13 142 to 119 13 142, one at 109 14 142)
+**When** A* reads the block
+**Then** it uses the post's real collision footprint, which depends on its connections, instead of blocking the whole cell; a body still never stands on top of a wall or fence
+
+**Given** a route along that ledge or corridor
+**When** A* searches it
+**Then** the path passes the post on a side where the body's box clears the post and still overlaps the floor it stands on, with the sub-block offset carried on that point, and a post with no such side still blocks
+
+**Given** a path with an offset point
+**When** the walker follows it
+**Then** it steers the body's centre into the gap before reaching the post, passes without touching the post or falling off the ledge, and returns to the block centre after it, with real inputs only
+
+**Given** a test structure in `bots-test-host`: a 1-wide ledge over a drop with lone wall posts and fence posts on it, open on one side and on both
+**When** a bot walks it at the walking and the fastest pace
+**Then** it arrives with no STUCK report, no `PlayerFailMoveEvent` refusal and no fall, on 3 consecutive runs (NFR10)
+
+**Given** a bot on the Camion ledge at 104 13 142 on the Vi6 test map
+**When** it walks to the Camion exit spot
+**Then** it passes every wall column and reaches the spot; Story 7.14's climb up the vines then completes the route to Camion
+
 ### Story 7.14: Bots climb ladders and vines
 
 **Implements:** FR10, FR11 (amended), FR9, NFR10
@@ -1527,7 +1557,7 @@ So that exits only a climb reaches, such as Camion, are open to them.
 
 **Given** a thief bot leaving the Vi6 test map
 **When** its exit is Camion, or it starts a search pressed into Camion's vines
-**Then** it climbs the vines and leaves through Camion, and `Vi6StealIT` counts Camion as a reachable exit
+**Then** it climbs the vines, walks the ledge past the wall columns (Story 7.18) and leaves through Camion, and `Vi6StealIT` counts Camion as a reachable exit
 
 **Deferred work closed:** the climbing half of the Story 7.10 climbing and parkour entry (parkour for Jardin and Secretariat is Story 7.16), the Story 7.8 edge-cell goal entry, and the Story 7.10 entry on no Vi6 test starting a thief mid-vine.
 
