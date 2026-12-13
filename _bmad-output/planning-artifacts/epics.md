@@ -1509,7 +1509,7 @@ So that routes such as the ledge to Camion are open to them without a jump.
 
 **Acceptance Criteria:**
 
-**Given** a wall, fence or other thin post standing on a 1-wide ledge or in a 1-wide corridor, such as the Camion ledge on solar_industries: a row of top slabs at y 13, z 142, from x 103 to 118 (the body stands at y 14), with the building face at z 141 and a drop at z 143, carrying 2-high andesite wall columns at x 109, 111 and 118 (y 14 and 15), each joined to the building face by a low arm to the north (checked on the dev server 2026-12-13)
+**Given** a wall, fence or other thin post standing on a 1-wide ledge or in a 1-wide corridor, such as the Camion ledge on the Solar Industries map (the dimension is `vi6clean:solar_industries` on the dev server only; the integration server names it differently, so tests find it through the map, not that name): a row of top slabs at y 13, z 142, from x 103 to 118 (the body stands at y 14), with the building face at z 141 and a drop at z 143, carrying 2-high andesite wall columns at x 109, 111 and 118 (y 14 and 15), each joined to the building face by a low arm to the north (checked on the dev server 2026-12-13)
 **When** A* reads the block
 **Then** it uses the post's real collision footprint, arms included, instead of blocking the whole cell; a body still never stands on top of a wall or fence
 
@@ -1525,7 +1525,7 @@ So that routes such as the ledge to Camion are open to them without a jump.
 **When** a bot walks it at the walking and the fastest pace
 **Then** it arrives with no STUCK report, no `PlayerFailMoveEvent` refusal and no fall, on 3 consecutive runs (NFR10)
 
-**Given** a bot on the Camion ledge at 105 14 142 on solar_industries
+**Given** a bot on the Camion ledge at 105 14 142 on the Solar Industries map (the integration server's copy)
 **When** it walks to the Camion exit spot
 **Then** it passes every wall column and reaches the spot; Story 7.14's climb up the vines then completes the route to Camion
 
