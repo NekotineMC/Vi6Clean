@@ -188,7 +188,7 @@ Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and d
 **FRs covered:** FR9, FR10, FR11 (amended)
 
 ### Epic 8: Bots are ready for real players and future adopters
-1-3 bots complete a 2v2 in front of real players on the dev server, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots.
+Bots say in chat when they cannot play or play degraded. 1-3 bots complete a 2v2 in front of real players on the dev server, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots.
 **FRs covered:** none new; this epic delivers the closing success-signal demo and the adopter-guide requirement.
 
 ## Epic 1: Any Nekotine plugin can spawn, drive and remove a bot
@@ -1692,7 +1692,41 @@ So that Epic 8's 2v2 with real players starts from bots that sprint, reach the e
 
 ## Epic 8: Bots are ready for real players and future adopters
 
-The closing epic. Bots fill a real 2v2 next to friends, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It runs after Epics 1-7 are done.
+The closing epic. Bots tell players in chat when they cannot play, or play degraded. Bots fill a real 2v2 next to friends, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It runs after Epics 1-7 are done.
+
+### Story 8.3: Bots say in chat when they cannot play, or play degraded
+
+**Implements:** FR9, FR18 (brain side), AD-11, AD-12, NFR10
+
+Runs before Story 8.1, so the real players of that round hear from a bot that is stuck or degraded.
+
+As a Vi6 player,
+I want a bot to tell me in chat when it cannot play, or plays worse than it should,
+So that I know when a bot is not in an optimal environment, instead of wondering why it stands still.
+
+**Acceptance Criteria:**
+
+**Given** a bot blocked for good, so that it cannot play the round: a thief with no way from its spawn into the map (the Hangar spawn on 2026-12-12, see `deferred-work.md`), or a bot whose brain stopped after an error (FR18)
+**When** the block is detected
+**Then** the bot posts a chat message, as a player does, saying that it cannot play and why in general terms, and the server log gets a matching line with bot and game context (AD-11)
+
+**Given** a bot that keeps playing but degraded: for example a thief that finds some exits or entrances unreachable and falls back to others
+**When** the degradation is detected
+**Then** the bot posts a chat message saying that it plays degraded, in general terms that reveal no game-critical information: no exit, entrance, artefact, room or position by name or coordinates (for example "some exits are unreachable for me, I may play worse"), and the log line, which players do not see, carries the details
+
+**Given** a failure the bot recovers from by itself: a failed search that a retry or a new goal fixes, a STUCK walk followed by a new goal
+**When** it happens
+**Then** the bot says nothing in chat; only a failure that persists past a set threshold counts as blocked or degraded
+
+**Given** the messages
+**When** they are posted
+**Then** there is no cap per problem or per round (human decision 2026-12-13), each message goes through the bot's own chat as a real packet (NFR1), and the brain code stays in `fr.nekotine.vi6clean.bot` and uses only the Vi6 public API and bot controls (AD-12)
+
+**Given** a Vi6 IT with a thief whose spawn cannot reach its entrance, and one where an exit is made unreachable
+**When** the round runs
+**Then** the thief posts the blocked message and the degraded message, neither names the exit or entrance, and a roaming bot with only recoverable failures posts nothing, on 3 consecutive runs (NFR10)
+
+**Deferred work closed:** the chat report entry (human request 2026-12-13).
 
 ### Story 8.1: Bots fill a 2v2 in front of real players
 
