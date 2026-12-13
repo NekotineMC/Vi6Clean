@@ -1509,23 +1509,23 @@ So that routes such as the ledge to Camion are open to them without a jump.
 
 **Acceptance Criteria:**
 
-**Given** a wall, fence or other thin post standing on a 1-wide ledge or in a 1-wide corridor, such as the andesite wall columns on the Camion ledge (from 104 13 142 to 119 13 142, one at 109 14 142)
+**Given** a wall, fence or other thin post standing on a 1-wide ledge or in a 1-wide corridor, such as the Camion ledge on solar_industries: a row of top slabs at y 13, z 142, from x 103 to 118 (the body stands at y 14), with the building face at z 141 and a drop at z 143, carrying 2-high andesite wall columns at x 109, 111 and 118 (y 14 and 15), each joined to the building face by a low arm to the north (checked on the dev server 2026-12-13)
 **When** A* reads the block
-**Then** it uses the post's real collision footprint, which depends on its connections, instead of blocking the whole cell; a body still never stands on top of a wall or fence
+**Then** it uses the post's real collision footprint, arms included, instead of blocking the whole cell; a body still never stands on top of a wall or fence
 
 **Given** a route along that ledge or corridor
 **When** A* searches it
-**Then** the path passes the post on a side where the body's box clears the post and still overlaps the floor it stands on, with the sub-block offset carried on that point, and a post with no such side still blocks
+**Then** the path passes the post on a side where the body's box clears the post and still overlaps the floor it stands on, with the feet and head blocks beside it free (on the Camion ledge, only the drop side: the body's centre between z 143.05 and 143.3), and a post with no such side still blocks; the point stays a block position, and the offset is derived from the post's shape where it is needed, as the standing height on a slab is derived from the slab's shape
 
-**Given** a path with an offset point
+**Given** a path that passes a post
 **When** the walker follows it
-**Then** it steers the body's centre into the gap before reaching the post, passes without touching the post or falling off the ledge, and returns to the block centre after it, with real inputs only
+**Then** it reads the post's shape, steers the body's centre into the gap before reaching the post, stays in it past posts close together (x 109 and 111 on the Camion ledge), passes without touching a post or falling off the ledge, and returns to the block centre after the last, with real inputs only
 
-**Given** a test structure in `bots-test-host`: a 1-wide ledge over a drop with lone wall posts and fence posts on it, open on one side and on both
+**Given** a test structure in `bots-test-host`: a 1-wide ledge over a drop along a wall, with wall posts (lone, and joined to the wall by an arm) and fence posts on it, two of them one block apart
 **When** a bot walks it at the walking and the fastest pace
 **Then** it arrives with no STUCK report, no `PlayerFailMoveEvent` refusal and no fall, on 3 consecutive runs (NFR10)
 
-**Given** a bot on the Camion ledge at 104 13 142 on the Vi6 test map
+**Given** a bot on the Camion ledge at 105 14 142 on solar_industries
 **When** it walks to the Camion exit spot
 **Then** it passes every wall column and reaches the spot; Story 7.14's climb up the vines then completes the route to Camion
 
