@@ -17,6 +17,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -57,10 +58,25 @@ class Vi6StealIT {
 	private static final int CAPTURE_MARGIN_TICKS = 40;
 
 	/**
-	 * Ticks the thief may take to walk to an exit, trying several: on the test map,
-	 * the path finder finds no full path to most exit spots (trapdoor floors, a gap
-	 * only a sneaking player fits, a start on a ladder), and it takes it about
-	 * 1500.
+	 * Seed of the roaming picks: it fixes their first draws, not the walk timing
+	 * that decides where the thief stands when it may leave.
+	 */
+	private static final long ROUTE_SEED = 1;
+
+	/**
+	 * Exits of the test map a bot can walk to. Camion needs climbing, Jardin and
+	 * Secretariat parkour, so the thief may try one of them, fail, and cycle.
+	 */
+	private static final Set<String> REACHABLE_EXITS = Set.of("Hangar", "Livraison");
+
+	/**
+	 * Ticks the thief may take to leave through an exit once it may. It leaves
+	 * through a reachable one, usually its first pick: on this host's 1000-TPS
+	 * harness the green runs left through Hangar 206 to 221 ticks after it may. The
+	 * first pick is a distance sort from where the thief stands then, which the
+	 * seed does not fix, so the budget also covers one failed exit walked before
+	 * it. A loaded machine stretches the async search spans, so that headroom is
+	 * measured on this harness, not universal.
 	 */
 	private static final int LEAVE_TIMEOUT_TICKS = 3600;
 
@@ -109,6 +125,9 @@ class Vi6StealIT {
 		var brain = PaperServer.onMain(() -> {
 			assertTrue(artefact.getInsideCaptureZone().contains(steal.thief().player()),
 					"the thief is not in the zone of " + steal.artefact());
+			// Fixes the first draws of the roaming picks, not the walk timing that
+			// decides where the thief stands when it may leave
+			vi6Bots().seedRandom(ROUTE_SEED);
 			var roaming = vi6Bots().roamingBrain();
 			vi6Bots().setBrain(steal.thief(), new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, roaming));
 			return roaming;
@@ -162,6 +181,8 @@ class Vi6StealIT {
 			var extraSteal = new String[1];
 			var stolenAtLeave = new ArrayList<List<String>>();
 			int[] mayNotLeaveTicks = {0};
+			int[] mayLeaveTick = {-1};
+			int[] leftTick = {-1};
 			var leftTooEarly = new String[1];
 			BukkitTask leaveWatcher = PaperServer
 					.onMain(() -> Bukkit.getScheduler().runTaskTimer(JavaPlugin.getPlugin(Vi6Main.class), () -> {
@@ -177,6 +198,7 @@ class Vi6StealIT {
 								});
 						if (inMapWrapper(thief).hasLeft()) {
 							hasLeft[0] = true;
+							leftTick[0] = Bukkit.getCurrentTick();
 							return;
 						}
 						// Stolen, may not leave yet: it roams, with no exit goal
@@ -186,6 +208,8 @@ class Vi6StealIT {
 								leftTooEarly[0] = "walking to an exit at tick " + Bukkit.getCurrentTick()
 										+ " while it may not leave";
 							}
+						} else if (mayLeaveTick[0] < 0) {
+							mayLeaveTick[0] = Bukkit.getCurrentTick();
 						}
 						if (brain.stealing() != null && extraSteal[0] == null) {
 							extraSteal[0] = "stole " + brain.stealing() + " at tick " + Bukkit.getCurrentTick();
@@ -220,12 +244,25 @@ class Vi6StealIT {
 					return null;
 				});
 			}
+			// Logged before the asserts: a failing run must leave a record too
+			var leaveTicks = mayLeaveTick[0] >= 0 && leftTick[0] >= 0
+					? String.valueOf(leftTick[0] - mayLeaveTick[0])
+					: "unknown";
+			JavaPlugin.getPlugin(Vi6Main.class).getLogger().info("steal: artefact " + steal.artefact() + ", left via "
+					+ exitAtLeave[0] + " " + leaveTicks + " ticks after it may, exits tried " + history);
 			assertNull(leftTooEarly[0], "the thief headed out before it could leave");
 			assertTrue(mayNotLeaveTicks[0] > 0, "no tick seen where the thief could not leave yet");
 			assertNull(extraSteal[0], "the thief stole again after its first steal");
 			assertEquals(List.of(List.of(steal.artefact())), stolenAtLeave, "stolen artefacts when it left");
 			assertTrue(sawLeaving[0], "the brain never walked to an exit");
 			assertNotNull(exitAtLeave[0], "the thief did not leave from an exit");
+			// Which exit comes first is a distance sort from where it stood when it may
+			// leave: an unreachable one may, and then the thief cycles through it
+			assertTrue(REACHABLE_EXITS.contains(exitAtLeave[0]),
+					"the thief did not leave through an exit bots can reach: " + exitAtLeave[0] + ", exits tried "
+							+ history);
+			assertTrue(mayLeaveTick[0] >= 0,
+					"no tick was sampled where the thief first may leave: the leave ticks logged above are meaningless");
 			assertCleanLog(capture);
 		}
 	}
