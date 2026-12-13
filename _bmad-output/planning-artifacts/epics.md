@@ -132,8 +132,8 @@ None. There is no UX document, and player-facing bot UX is a non-goal (commands 
 - FR7: Epic 3 - Bots drive one representative tool (Portable Teleporter); per-tool tests later
 - FR8: Epic 1 - AD-4 control surface through real packets
 - FR9: Epic 5 - Bots roam the map autonomously and respect entrance and exit rules; Epic 7 - they reach the exits and get unstuck
-- FR10: Epic 5 - `core` pathfinder port returning `PathResult`; Epic 7 - diagonal and any-angle paths, gap jumps, block shapes, sneak gaps, ladder starts
-- FR11: Epic 5 - `core` walker strategy; Epic 7 - sprint, fastest pace, gap jumps, sneak, diagonal and any-angle paths
+- FR10: Epic 5 - `core` pathfinder port returning `PathResult`; Epic 7 - diagonal and any-angle paths, gap jumps, block shapes, sneak gaps, ladder starts, ladder and vine climbing
+- FR11: Epic 5 - `core` walker strategy; Epic 7 - sprint, fastest pace, gap jumps, sneak, diagonal and any-angle paths, ladder and vine climbing
 - FR12: Epic 6 - `core` melee controller; Vi6 guards chase and cut off retreat, thieves flee
 - FR13: Epic 4 - One command starts an unattended 4-bot or 6-bot run to a win
 - FR14: Epic 4 - Repeatable runs from a clean roster
@@ -184,7 +184,7 @@ In Vi6's one-sided PvP, a guard bot chases a thief, stays as close as possible, 
 **FRs covered:** FR12
 
 ### Epic 7: Bots move like players
-Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and drops, and walk straight lines instead of block-centre zigzags. Chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. Path finding then reads real block shapes, crosses sneak-height gaps and starts from ladders. The epic is mostly NekotineCore `core` work behind the existing pathfinder port and walker; its last story checks the gains in the unattended run and on the dev server.
+Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and drops, and walk straight lines instead of block-centre zigzags. Chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. Path finding then reads real block shapes, crosses sneak-height gaps, starts from ladders and climbs ladders and vines. The epic is mostly NekotineCore `core` work behind the existing pathfinder port and walker; its last story checks the gains in the unattended run and on the dev server.
 **FRs covered:** FR9, FR10, FR11 (amended)
 
 ### Epic 8: Bots are ready for real players and future adopters
@@ -1163,7 +1163,7 @@ So that bot-filled rounds play out Vi6's one-sided PvP.
 
 ## Epic 7: Bots move like players
 
-Bots still only walk, move in 45° zigzags, and find no path through several block shapes players use. This epic makes them move like players: the walker sprints, moves at its fastest pace, jumps gaps and sneaks; A* takes diagonal step-ups and drops, returns any-angle paths, reads real block shapes and starts from ladders. Vi6 chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. Parkour beyond basic gap jumps, ladder climbing and swimming stay out of scope. It runs after Epics 1-6 and before Epic 8.
+Bots still only walk, move in 45° zigzags, and find no path through several block shapes players use. This epic makes them move like players: the walker sprints, moves at its fastest pace, jumps gaps and sneaks; A* takes diagonal step-ups and drops, returns any-angle paths, reads real block shapes, starts from ladders and climbs ladders and vines. Vi6 chasing guards and fleeing thieves move as fast as they can, and stuck bots recover. Parkour beyond basic gap jumps, scaffolding and swimming stay out of scope. It runs after Epics 1-6 and before Epic 8.
 
 ### Story 7.1: The walker can sprint, and a bot keeps sprinting after a hit
 
@@ -1499,6 +1499,38 @@ So that a round with bots ends the way a round with players does.
 
 **Deferred work closed:** the Story 5.6 partial-path entry.
 
+### Story 7.14: Bots climb ladders and vines
+
+**Implements:** FR10, FR11 (amended), FR9, NFR10
+
+As a Vi6 player,
+I want thief bots to climb ladders and vines like players,
+So that exits only a climb reaches, such as Camion, are open to them.
+
+**Acceptance Criteria:**
+
+**Given** a route whose best path goes up or down a ladder or vine column
+**When** A* searches it
+**Then** the path climbs the column: each point on it carries a climb hint, it is costed at climbing speed, the column is entered from a block next to it and left onto a floor at either end, and a column the body cannot get onto (its leaf against the approach) is not used
+
+**Given** a goal inside a ladder or vine cell, such as a ladder at the end of a 1-wide corridor
+**When** A* searches it
+**Then** the goal is reached, closing the Story 7.8 edge-cell goal entry
+
+**Given** a path with climb hints
+**When** the walker follows it
+**Then** it presses into the leaf to climb up, releases its keys to go down, steps off onto the floor at the end of the column, and takes no fall damage, with real inputs only
+
+**Given** test structures in `bots-test-host` with ladder and vine columns climbed up and down
+**When** a bot walks the paths
+**Then** it arrives with no STUCK report and no `PlayerFailMoveEvent` refusal, on 3 consecutive runs (NFR10)
+
+**Given** a thief bot leaving the Vi6 test map
+**When** its exit is Camion, or it starts a search pressed into Camion's vines
+**Then** it climbs the vines and leaves through Camion, and `Vi6StealIT` counts Camion as a reachable exit
+
+**Deferred work closed:** the climbing half of the Story 7.10 climbing and parkour entry (parkour for Jardin and Secretariat stays deferred), the Story 7.8 edge-cell goal entry, and the Story 7.10 entry on no Vi6 test starting a thief mid-vine.
+
 ### Story 7.11: The unattended run shows the movement gains
 
 **Implements:** FR9, FR13, NFR10, NFR11
@@ -1523,7 +1555,7 @@ So that Epic 8's 2v2 with real players starts from bots that sprint, reach the e
 
 ### Non-goals of Epic 7
 
-- Parkour beyond the basic gap jumps of Story 7.4 (diagonal gaps, neo jumps, ladder or head-hitter jumps), ladder climbing and swimming.
+- Parkour beyond the basic gap jumps of Story 7.4 (diagonal gaps, neo jumps, ladder or head-hitter jumps), climbing scaffolding, and swimming. Ladder and vine climbing is Story 7.14.
 - Keeping a bot's velocity across a relative teleport (Story 6.1 entry; low priority, stays deferred).
 - Thief pace and stamina management: when a thief bot spends or saves stamina, and how fast it roams outside a chase.
 - Switching a guard to another thief while it searches (brain logic, not movement; stays deferred).
