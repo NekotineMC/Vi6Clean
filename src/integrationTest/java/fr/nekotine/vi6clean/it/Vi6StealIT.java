@@ -64,10 +64,11 @@ class Vi6StealIT {
 	private static final long ROUTE_SEED = 1;
 
 	/**
-	 * Exits of the test map a bot can walk to. Camion needs climbing, Jardin and
-	 * Secretariat parkour, so the thief may try one of them, fail, and cycle.
+	 * Exits of the test map a bot can walk to since Story 7.14 (Camion needs the
+	 * vine climb). Jardin and Secretariat need parkour, so the thief may try one of
+	 * them, fail, and cycle.
 	 */
-	private static final Set<String> REACHABLE_EXITS = Set.of("Hangar", "Livraison");
+	private static final Set<String> REACHABLE_EXITS = Set.of("Camion", "Hangar", "Livraison");
 
 	/**
 	 * Ticks the thief may take to leave through an exit once it may. It leaves
