@@ -124,24 +124,24 @@ Core under `NekotineCore/core/src/main/java/fr/nekotine/core/navigation/`.
 
 ## Tasks & Acceptance
 
-**Execution.** OpenCode, one session per package, in order. The orchestrator commits between packages.
+**Execution.** OpenCode, one small session per piece, in order. The orchestrator commits after each. (Split 2026-12-15 at the human's request: the whole of Package A was too much for one session.)
 
-*Package A (search):*
-- [ ] `PathMove`, `AStarSearch` -- the four kinds as Code Map, with reach constants from a server reach-measurement IT that A writes first under `bots-test-host` (flat, up, down, under 2.0 and 2.5 ceilings, at `WALK` and `FASTEST`; numbers recorded in Implementation Notes). Javadoc.
-- [ ] `BlockModel` / `SnapshotView` / `AStarSearch` -- an open trapdoor leaf's top edge is a floor a body overlaps: a standable cell, walked along and dropped off. A gap column with liquid below the take-off level has no floor. A landing cell may hold a leaf on an edge the move never crosses. Check the 7.8 `crosses` guard (deferred-work ~187: a momentum climb up a leaf at step 1.1) still holds.
-- [ ] `AStarSearchTest` -- one block per kind: each matrix row with its exact points, moves and costs, plus the 7.4 and 7.15 tests unchanged.
-- [ ] `PathFinderIT` -- one real-block structure per kind, searched at `WALK` and `FASTEST`.
+*Search:*
+- [x] A1 `PathMove`, `AStarSearch`, `BlockModel`, `Cell`, `SnapshotView`, `ParkourReachIT` -- the search model for every kind, the reach measurement, the older tests re-scoped. NekotineCore `1b9918c`.
+- [ ] A2 `AStarSearchTest` -- diagonal gap and head-hitter matrix rows: exact points, moves, costs.
+- [ ] A3 `AStarSearchTest` -- neo, climb jump, leaf edge, gap over water, leaf-holding landing rows.
+- [ ] A4 `PathFinderIT` -- one real-block structure per kind, searched at `WALK` and `FASTEST`.
 
-*Package B (walker):*
-- [ ] `PathWalker` + `PathWalkerTest` -- drive each kind: line-up, take-off edge, air yaw (neo: aim past the edge, then the landing), climb-jump release, head-hitter take-off. STUCK rows.
-- [ ] `PathWalker` -- the leaf edge: a body stands, walks and lands with its box overlapping the leaf (the 7.18 off-centre aim, as for posts).
-- [ ] `PathWalkerIT` -- a walk per kind at `FASTEST`, with phases `WALKING, ARRIVED`, no `PlayerFailMoveEvent`, no damage, and the end block equal to the landing. Plus the STUCK-on-take-off rows.
+*Walker:*
+- [ ] B1 `PathWalker` + `PathWalkerTest` -- leaf edge (stand, walk, land and drop with the box overlapping the leaf, the 7.18 off-centre aim) and the gap over water.
+- [ ] B2 `PathWalker` + `PathWalkerTest` -- diagonal gap and head-hitter: line-up, take-off edge, air yaw, landing.
+- [ ] B3 `PathWalker` + `PathWalkerTest` -- neo: aim past the edge, then at the landing.
+- [ ] B4 `PathWalker` + `PathWalkerTest` -- climb jump release and every STUCK-on-take-off row.
+- [ ] B5 `PathWalkerIT` -- a walk per kind at `FASTEST` (and the leaf edge and water gap at `WALK`): phases `WALKING, ARRIVED`, no `PlayerFailMoveEvent`, no damage, end block = landing; plus the STUCK rows.
 
-*Package C (Vi6):*
-- [ ] `RoamAreas` -- the exit spot is found with the same floor rule as A* (leaf edges included), so the Jardin box's leaf-edge cells count. If none is standable, use a standable cell that shares a face with the box at a box feet level; leaving from it walks on through that face. No other brain change.
-- [ ] `Vi6ParkourIT` (on the `Vi6ClimbIT` template, with `Check`s probing every cell first) -- routes at `WALK` and `FASTEST`: Jardin (bank, gap, ledge, hole, box) and Secretariat (a) and (b) (ladder, slab, head-hitter jump, pane walk, hole, box). Each asserts a `PARKOUR` or `GAP_JUMP` point where the route jumps.
-- [ ] `Vi6StealIT.REACHABLE_EXITS` -- add Jardin and Secretariat; update its Javadoc.
-- [ ] `deferred-work.md` -- close the 7.10 parkour half.
+*Vi6:*
+- [ ] C1 `RoamAreas` -- the exit spot uses A*'s floor rule (leaf edges included); with none standable, a standable cell sharing a face with the box at a box feet level, from which leaving walks on through that face. `Vi6StealIT.REACHABLE_EXITS` + Javadoc: add Jardin and Secretariat.
+- [ ] C2 `Vi6ParkourIT` (on the `Vi6ClimbIT` template, `Check`s probing every cell first) -- Jardin at `WALK` and `FASTEST` (bank, gap, ledge, hole, box); Secretariat (a) and (b) (ladder, slab, head-hitter jump, pane walk, hole, box); a `PARKOUR` or `GAP_JUMP` point where each route jumps. `deferred-work.md` -- close the 7.10 parkour half.
 
 **Acceptance Criteria:**
 - Given the matrix rows, when the unit tests run, then each behaves as stated.
@@ -149,6 +149,8 @@ Core under `NekotineCore/core/src/main/java/fr/nekotine/core/navigation/`.
 - Given NekotineCore `build` and `integrationTest`, and Vi6 `gradlew`, `build` and `cleanIntegrationTest integrationTest`, then all are green.
 
 ## Implementation Notes
+
+**Package A1 (search model), 2026-12-15.** `PathMove.PARKOUR` exists and `AStarSearch` now offers the four kinds, relaxed *after* `gapJumps` and the walks so equal-cost strides keep their old hint: a straight parkour leap over ≤ `MAX_PARKOUR_GAP = 2` columns (also out of a climbable cell — the climb jump — never out of a door leaf or a plate); a diagonal landing 1–3 cells on each axis, never 3 on both, whose swept columns are void, or ground flush with the take-off floor with air over it (the platform beside the line), with at most one full-block wall pillar and only on the take-off's own row or file (the neo) — a leaf, door or post in the sweep always refuses, and a sweep with no void column is no hop; and the head-hitter, a ceiling column capping the arc. The reach model, all from `ParkourReachIT` (kept as written, green; report `bots-test-host/build/it-server/build/reports/parkour-reach.md`): apex 1.25 above the floor (`PARKOUR_APEX`), capped at `ceilingBottom − PARKOUR_BODY (1.8)`; reach `PARKOUR_REACH (3.34)` × √(rise/1.25) at SPRINT/FASTEST and `WALK_PARKOUR_REACH (1.85)` walking — measured 3.34 landed / gap-4 fell flat, 1.85 landed / gap-3-walk fell, a room-2 ceiling apex 0.20 landed 1.06, the Secretariat slab apex 0.70 landed; landings up stay ≤ `MAX_GAP_UP = 2`; a landing's top must sit `PARKOUR_LANDING_MARGIN (0.2)` below the apex, and an up-landing under a ceiling lower than the flight's apex is refused (head stall — `secretariat`'s and `ceil-2-too-high`'s difference); landing needs `offset − 0.5 − PARKOUR_EDGE (= BODY_HALF_WIDTH)` ≤ reach. Water gap columns are a new `Cell.LIQUID` (`BlockModel.Kind`/`Reading` too, WATER only; lava stays BLOCKED, no swimming); measured water gaps landed at both paces. An open trapdoor leaf's **edge is a floor everywhere** (`holds`), per the human ruling — walks, steps, drops and landings stand on it; the 7.8 `crosses` momentum guard stays. Known under-offers vs measurement, deliberately: WALK refuses the (2,2) diagonal (measured landed) and the climb-2 leap (measured 2.11). Tests re-scoped with the user's sanction: `aGapIsNotJumpedOntoALandingHigherThanTheTakeOffFloor` now refuses the *gap jump* and pins the PARKOUR hop; `noGapJumpTakesOffFromAClimbCell` refuses the *gap jump* out of a rung and pins the measured 3-cell climb leap; `anOpenTrapdoorLeafIsAFloorCrossedOnlyAlongItsFreeFaces` (renamed) asserts the leaf top is stood on, dropped onto and walked, faces rule unchanged. Two further 7.4 cost pins were re-tuned, not removed: `thePaceChangesThePathAndTheFastestJumpsRatherThanDetour` tolerates a PARKOUR stride walking (`assertWalkedOrHopped`), and `aGapJumpCostsItsTravelTimeAtThePace` moves its flip costs to 0.15/0.35 and 0.5/0.8 because hop detours are now the cheaper way round. Not done here: the per-kind `AStarSearchTest` blocks, the `PathFinderIT` structures, the whole-repo `build` and the 3-run IT gate (Package A2), everything of Package B (the walker must handle PARKOUR strides: non-axis gaps, diagonal yaw, capped apex behind `canSprint`, STUCK-on-take-off at WALK), and Package C.
 
 ## Spec Change Log
 
