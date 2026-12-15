@@ -1657,6 +1657,34 @@ So that no bot is stuck for good in a pond.
 
 **Deferred work closed:** the Story 7.2 Jardin pond entry, and the Hangar spawn entry (2026-12-13).
 
+### Story 7.19: Bots take deeper drops where fall damage is off
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+As a Vi6 player,
+I want bots to jump down from heights the way players do when falls cost nothing,
+So that a bot does not walk the long way round a drop a player would just take.
+
+**Acceptance Criteria:**
+
+**Given** a world whose `FALL_DAMAGE` game rule is off (Vi6 turns it off in the map phase)
+**When** A* searches a route with a drop deeper than today's `MAX_DROP` (3, the safe-fall height)
+**Then** the path takes the drop when it is faster, up to a bound the search reads from the world when it takes its snapshot; with fall damage on, the limit stays 3
+
+**Given** a path with a deep drop
+**When** the walker follows it
+**Then** it steps off, lands and carries on with no STUCK report and no `PlayerFailMoveEvent` refusal, with real inputs only
+
+**Given** long searches at sprint and fastest pace on Solar Industries
+**When** deeper drops are allowed
+**Then** they stay within `AStarPathFinder.DEFAULT_NODE_BUDGET` (Story 7.13)
+
+**Given** test structures in `bots-test-host` with deep drops, with fall damage on and off
+**When** a bot walks the paths
+**Then** it arrives, on 3 consecutive runs (NFR10)
+
+**Origin:** human decision 2026-12-14, during Story 7.15 (players drop off any block when it is faster; fall damage is off in Vi6).
+
 ### Story 7.11: The unattended run shows the movement gains
 
 **Implements:** FR9, FR13, NFR10, NFR11
