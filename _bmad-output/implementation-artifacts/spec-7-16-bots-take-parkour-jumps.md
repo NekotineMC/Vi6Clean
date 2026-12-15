@@ -131,13 +131,14 @@ Core under `NekotineCore/core/src/main/java/fr/nekotine/core/navigation/`.
 - [x] A2 `AStarSearchTest` -- diagonal gap and head-hitter matrix rows: exact points, moves, costs.
 - [x] A3 `AStarSearchTest` -- neo, climb jump, leaf edge, gap over water, leaf-holding landing rows.
 - [x] A1b `AStarSearch` -- neo pillar of either full-block reading; diagonal corner-cut margin on clear lines only. NekotineCore (A1b commit).
-- [ ] A4 `PathFinderIT` -- one real-block structure per kind, searched at `WALK` and `FASTEST`.
+- [x] A1c `AStarSearch` -- the 7.14 diagonal jump into a column whose foot hangs over a leaf on a shaft (`hangsOverAShaft`). NekotineCore `73401be`.
+- [x] A4 `PathFinderIT` -- one real-block structure per kind, searched at `WALK` and `FASTEST`.
 
 *Walker:*
-- [ ] B1 `PathWalker` + `PathWalkerTest` -- leaf edge (stand, walk, land and drop with the box overlapping the leaf, the 7.18 off-centre aim) and the gap over water.
-- [ ] B2 `PathWalker` + `PathWalkerTest` -- diagonal gap and head-hitter: line-up, take-off edge, air yaw, landing.
-- [ ] B3 `PathWalker` + `PathWalkerTest` -- neo: aim past the edge, then at the landing.
-- [ ] B4 `PathWalker` + `PathWalkerTest` -- climb jump release and every STUCK-on-take-off row.
+- [x] B1 `PathWalker` + `PathWalkerTest` -- leaf edge (stand, walk, land and drop with the box overlapping the leaf, the 7.18 off-centre aim) and the gap over water.
+- [x] B2 `PathWalker` + `PathWalkerTest` -- diagonal gap and head-hitter: line-up, take-off edge, air yaw, landing.
+- [x] B3 `PathWalker` + `PathWalkerTest` -- neo: aim past the edge, then at the landing.
+- [x] B4 `PathWalker` + `PathWalkerTest` -- climb jump release and every STUCK-on-take-off row.
 - [ ] B5 `PathWalkerIT` -- a walk per kind at `FASTEST` (and the leaf edge and water gap at `WALK`): phases `WALKING, ARRIVED`, no `PlayerFailMoveEvent`, no damage, end block = landing; plus the STUCK rows.
 
 *Vi6:*
@@ -184,6 +185,35 @@ Core under `NekotineCore/core/src/main/java/fr/nekotine/core/navigation/`.
 - copying the path reads 6 cells and 3 cells for capped hops, and none for an unhinted path.
 
 `:core:test` green, 321 tests. Not pinned yet: the Secretariat slab rise (take-off at feet +0.5); B5 and C2 walk it on a server.
+
+**A4 (`PathFinderIT`, Story 7.16 on real blocks, Haiku), 2026-12-15.** Test only. Seven `PathFinderIT` tests on real stone structures, each searched with `findAt` at `WALK` and `FASTEST`:
+- a diagonal gap to (2,2): one `PARKOUR` at `FASTEST`, none landing on the corner at `WALK`;
+- a neo over a 2-high stone brick pillar: one `PARKOUR` to (2,1) at `FASTEST`, none at `WALK`;
+- a climb jump off a ladder: 1 column at both paces, 2 columns at `FASTEST` only;
+- a head-hitter under a 2-high ceiling: 1 column at `FASTEST`, refused at `WALK` and for 2 columns;
+- the Secretariat window from a bottom slab: one `PARKOUR` onto the ledge 0.5 higher at `FASTEST`, refused at `WALK`;
+- an open trapdoor leaf top: stood on, walked along, `DROP` off its end;
+- a 1-block gap over water: jumped at `WALK`; a 2-block gap refused.
+
+No disagreement with the matrix. Two earlier `PathFinderIT` tests failed on this branch after A1/A1b:
+- `theFastestPaceJumpsATrenchTheWalkingPaceGoesRound`: a test-side re-scope, since a legal `PARKOUR` hop fails its `assertAdjacent`;
+- `aColumnOverAShaftIsEnteredByADiagonalJump`: a search regression, sent to A1c.
+
+**A1c (search fix, OpenCode), 2026-12-15.** The 7.14 leap into a column's foot read A1's leaf-floor ruling too widely: A1 had widened that guard from `!grid.cell(nx, y - 1, nz).floor()` to `!holds(nx, y - 1, nz)`, so the Hangar's second ladder — foot at `(-1, FEET_Y+4, 1)` over the open spruce trapdoor at `(-1, FEET_Y+3, 1)` — counted as floored, the diagonal was refused, the next branch refuses every other diagonal into a column, and `PathFinderIT.aColumnOverAShaftIsEnteredByADiagonalJump` stopped at its start. Neither reading is right alone: the leaf *is* a floor to the rung (7.16 stands) and gives the body no cell to walk from, since the shaft leaves the leaf's own cell unstandable — the leap is still the only way in. The guard is now `hangsOverAShaft(nx, y - 1, nz)`: no `Cell.floor()` under the foot (SOLID and SCAFFOLD still refuse, so `noDiagonalJumpsIntoAFlooredColumn` and `noDiagonalEntersOrLeavesAColumn` hold), **and** no `standable(nx, y - 1, nz)` (a plate resting on the ground is still a cell to climb from, not a corner to leap). The move itself is untouched — same `CLIMB`, same `DIAGONAL_COST + STEP_UP_COST - WALK_COST`, so no 7.16 reach, cost or pace row moved; the class Javadoc and the branch comment now state the leaf case. Probed in a scratch grid (wall top, rungs over a shaft, an open-trapdoor plate under the foot): the leap failed at every pace before the fix and holds after, and with a block added under the plate the column is climbed from below rather than leapt into; scratch deleted. Gate: `NekotineCore/gradlew.bat spotlessApply`, `:core:test` green (308 tests), `:bots-test-host:integrationTest --tests "*PathFinderIT" --rerun` green on 45 of 46 — `theFastestPaceJumpsATrenchTheWalkingPaceGoesRound` left red as assigned (`assertAdjacent` on the WALK stride `4 200 -1 -> 6 200 0`, plain stone, untouched by this fix). `PathWalkerIT` checked, no new failures: `aHoleBesideTheLineAndAPillarOnItAreWalkedRound` is red with this change reverted too, and `aVanillaZombiePathIsWalked` is a 40-tick `isOnGround` flake that passes alone.
+
+**B3 (walker, OpenCode), 2026-12-15.** Production only, `PathWalker`: the walker flies a neo. `copy()` runs a new `neoHops` pass beside `cappedHops`, on the same `LineBlocks`: a `PARKOUR` hop off both axes on one level whose centre-to-centre line, widened by `BODY_HALF_WIDTH`, crosses exactly one cell in the take-off's own row or file that reads a full cube (`Kind.BLOCKED`, or a `Kind.FLOOR` with `low ≥ FULL_TOP` = 1 − 1e-6), and whose neighbour on the landing's side of that pillar is open (`OPEN`/`LIQUID`) at the body's and the head's level, gets a `Track.neos[i]` — a `Neo` (side column, crossing axis, plane of the pillar's face onto it, sign). A leaf, door, post or half block is no wall, a second crossed candidate (a thicker wall) is no neo, and an unopen side is no neo: those hops are flown plain, as B2 wrote them. In `drive`, the run-up, the seam, the jump tick's landing yaw, the held keys and the refusals are B2's; only in the air does a neo swing: until the body's box has cleared the pillar's plane (`sign*(c − plane) > BODY_HALF_WIDTH`), the heading aims at the side column's centre, and from there back at the landing. No new pace rule (a (2,1) neo stays walkable at `PARKOUR_WALK_REACH`), no tick-time reads, no new hint; a body that cannot make the neo is `STUCK` on the take-off through the existing refusal. Gate: `gradlew.bat spotlessApply` then `:core:compileJava :core:test` green, and the whole `build` (all modules, checks included) green.
+
+**B3 tests (Haiku), 2026-12-15.** `PathWalkerTest` pins the neo walker:
+- `aNeoOnTheTakeOffsRowSwingsPastThePillar` and `aNeoOnTheTakeOffsFileSwingsTheSame`: on the jump tick the body heads for the landing. In the air it swings toward the side column's centre until its box clears the pillar's face, then heads for the landing again. Forward is held and jump released throughout.
+- `aNeoTooFarForWalkingIsStuckOnTheTakeOffAndFliesAtSprint`: STUCK at `WALK`, flown at `SPRINT`.
+- What is not a neo: `twoCrossedPillarsAreNotASwingableNeo`, `anUnopenSideColumnIsNoNeo`, `aLeafDoorPostOrSlabIsNotAPillar`, `aRuleOpenedWallIsNoNeo`, `aStraightOrUnhintedHopIsNeverASwing`.
+- `aHopCostsItsCapReadsAndAnUnhintedPathNone` now expects 9 block reads for the (2,1) hop: 6 cap reads plus 3 neo-scan reads.
+
+`:core:test` green, 329 tests. Scaffolding as a pillar is not pinned: the fake clearance has no scaffold kind.
+
+**B4 (walker, OpenCode), 2026-12-15.** Production only, `PathWalker`: the walker takes a body off the rungs. A `PARKOUR` point two or three cells off a climbable take-off cell — the search's climb jump, offered straight out of a column only (`dropsOnly`) — is a gap whose take-off is the rung itself: `climbTakeOff` (feet in the take-off cell, at its level, off the ground, `Clearance.climbable` on that block) widens the gap branch's `onTakeOff` and skips the `GAP_TAKEOFF` seam and the line-up, because inside a block that clamps horizontal speed there is no ground to stand on and no line to hold; the press of the jump is what leaves the column, aimed at the landing, which for a straight leap off the wall is the heading away from its face. Forward (and sprint, as the pace asks) held, sneak released, the air unchanged, the landing `needsGround`. The take-off refusal gained the same predicate: a body **hanging** in the column with a hop beyond `PARKOUR_WALK_REACH` = 2.65, or capped by a ceiling, at `Pace.WALK` or with `canSprint()` false, is `STUCK` on the column — every parkour kind, diagonal, head-hitter, neo or climb jump, now refuses from the rungs as it did from the ground, released keys leaving the body to slide down the column it came off, never to fall into the gap columns. `copy()` reads nothing new (the `climbable` read is once per tick behind the hint), `climb()` needed no code change — its far-cursor release already let the leap drive itself. Gate: `gradlew.bat spotlessApply` then `:core:compileJava :core:test` — 321 tests, the one failure `aHopCostsItsCapReadsAndAnUnhintedPathNone` (6 vs 9 swept reads) is exactly B3's predicted re-pin, present unchanged at the merge `9c16556` without these edits; no other test moves.
+
+**B4 tests (Haiku), 2026-12-15.** `PathWalkerTest`, a B4 block of 8 tests pins the rung take-off: the leap 2 out at `WALK` and 3 out at the sprint paces (jump pressed at once, forward held, yaw away from the wall's face), the STUCK rows hanging (too far at `WALK`, `canSprint` false, capped), a lower landing with no mid-air re-press, the negatives (unhinted, not climbable, feet below the take-off), and the plain climb unchanged. 166 `PathWalkerTest` tests green.
 
 ## Spec Change Log
 
