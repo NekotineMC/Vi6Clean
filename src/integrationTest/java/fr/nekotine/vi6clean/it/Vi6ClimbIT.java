@@ -44,6 +44,7 @@ import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.Scaffolding;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.event.EventHandler;
@@ -58,11 +59,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * Story 7.14: brain-free bot of {@link Vi6Fights#round(int)} walks the routes
- * the map's ladders and vines open, on the loaded map at {@link Pace#FASTEST}
- * and with the thieves' exit rule
+ * Stories 7.14 and 7.15: brain-free bot of {@link Vi6Fights#round(int)} walks
+ * the routes the map's ladders, vines and scaffolding open, on the loaded map
+ * at {@link Pace#FASTEST} and with the thieves' exit rule
  * ({@link Vi6PathRules#thiefInside(fr.nekotine.vi6clean.map.Vi6Map, boolean)}
- * leaving). Three routes, walked by four cases, all of them on the real blocks:
+ * leaving). Four routes, walked by six cases, all of them on the real blocks:
  * <ul>
  * <li>the Camion's vines, from the ledge's east entry {@code 119 14 142} (as
  * {@link Vi6PostLedgeIT}) or pressed into the vine at {@code 104 15 142}, out
@@ -78,17 +79,29 @@ import org.junit.jupiter.api.Test;
  * block over the floor, up {@code 129 10..13 149} and onto the bottom-slab roof
  * at {@code 129 15 148}, one and a half blocks above the body's own level at
  * the last rung, which no walk and no step up reaches.</li>
+ * <li>Solar Industries' scaffolding column: from {@code 143 9 183}, walked into
+ * the column's foot at {@code 143 9 184} and up the three scaffolds
+ * {@code 143 9..11 184} to the cell stood on over its top at
+ * {@code 143 12 184}, then back down to that floor -- where the search hands
+ * the descent to a drop off the column rather than three sneaks down (Story
+ * 7.15's drop decision): only the ascent is required to climb, and the descent
+ * must show a {@link PathMove#DROP} onto the floor and take no point back
+ * inside the column below its top.</li>
  * </ul>
  * Each asserts the map still holds the route's cells as the story's probe found
  * them ({@link #checkRoute}: the rungs climbable, the take-off, top and goal
- * standable, the trapdoor open, the roof a slab), then walks it and requires
- * {@link WalkStatus#ARRIVED} with no STUCK (the status is terminal, so an
- * arrival proves it never happened), no {@link PlayerFailMoveEvent} and
- * unchanged health, the bot at the goal, and the path logged with its per-point
- * {@link PathMove} hints: at least one CLIMB point, and for the last two the
- * cell of the move that only this story gives -- the column leapt into across
- * the corner, the rung jumped up into and the slab floor climbed onto. The
- * story decided a rise out of a column is a climb and never a walked one.
+ * standable, the trapdoor open, the roof a slab, the scaffolds in place and not
+ * bottom blocks), then walks it and requires {@link WalkStatus#ARRIVED} with no
+ * STUCK (the status is terminal, so an arrival proves it never happened), no
+ * {@link PlayerFailMoveEvent} and unchanged health, the bot at the goal, and
+ * the path logged with its per-point {@link PathMove} hints: at least one CLIMB
+ * point on every route that must climb, and for all but the scaffolding's
+ * descent the cell of the move that only these stories give -- the column leapt
+ * into across the corner, the rung jumped up into, the slab floor climbed onto
+ * and the levels of the scaffold column. The scaffolding's descent shows a DROP
+ * point and none inside the column instead. The stories decided a rise out of a
+ * column is a climb and never a walked one, and that a fall off its top is what
+ * takes the way back down.
  *
  * <p>
  * The bot's wrapper of the map phase is set to {@link InMapState#LEFT} for the
@@ -144,6 +157,15 @@ class Vi6ClimbIT {
 
 	private static final Cell CAMION_ROOF_FLOOR = new Cell(129, 14, 148);
 
+	/** The floor beside the Solar Industries scaffolding column (Story 7.15). */
+	private static final Cell SCAFFOLD_FLOOR = new Cell(143, 9, 183);
+
+	/** The column's foot, the lowest of the scaffolds at {@code 143 9..11 184}. */
+	private static final Cell SCAFFOLD_FOOT = new Cell(143, 9, 184);
+
+	/** The cell stood on over the column's top, whose floor is the top scaffold. */
+	private static final Cell SCAFFOLD_TOP = new Cell(143, 12, 184);
+
 	/** Margin of the searches, and so of the chunks held for them. */
 	private static final int MARGIN = AStarPathFinder.DEFAULT_MARGIN;
 
@@ -179,8 +201,8 @@ class Vi6ClimbIT {
 		checks.add(new Check(VINE_TOP, "the vine column's top", block -> Tag.CLIMBABLE.isTagged(block.getType())));
 		checks.add(new Check(new Cell(104, 15, 143), "the corner vine of the route",
 				block -> Tag.CLIMBABLE.isTagged(block.getType())));
-		return new Route(label, start, fromTheVines, null, List.copyOf(checks), List.of("104 15 143"),
-				new Region(new Cell(100, 13, 141), new Cell(106, 18, 148)));
+		return new Route(label, start, fromTheVines, null, List.copyOf(checks), List.of("104 15 143"), List.of(),
+				List.of(), new Region(new Cell(100, 13, 141), new Cell(106, 18, 148)), true);
 	}
 
 	/**
@@ -203,7 +225,8 @@ class Vi6ClimbIT {
 						block -> block.getBlockData() instanceof TrapDoor leaf && leaf.isOpen()
 								&& !solid(block.getRelative(BlockFace.DOWN))),
 				new Check(HANGAR_ROOF, "the top the second ladder ends at", block -> standable(block))),
-				List.of("129 14 106"), new Region(new Cell(127, 9, 104), new Cell(131, 17, 107)));
+				List.of("129 14 106"), List.of(), List.of(), new Region(new Cell(127, 9, 104), new Cell(131, 17, 107)),
+				true);
 	}
 
 	/**
@@ -225,7 +248,47 @@ class Vi6ClimbIT {
 				new Check(CAMION_ROOF_FLOOR, "the slab floor of the roof",
 						block -> block.getBlockData() instanceof Slab slab && slab.getType() == Slab.Type.BOTTOM),
 				new Check(CAMION_ROOF, "the cell on that roof", block -> standable(block))),
-				List.of("129 10 149", "129 15 148"), new Region(new Cell(128, 8, 146), new Cell(131, 16, 150)));
+				List.of("129 10 149", "129 15 148"), List.of(), List.of(),
+				new Region(new Cell(128, 8, 146), new Cell(131, 16, 150)), true);
+	}
+
+	/**
+	 * The Solar Industries scaffolding column, Story 7.15: three scaffolds at
+	 * {@code 143 9..11 184}, none a bottom block, hung over the concrete under the
+	 * foot and walled in on three sides, with the air column {@code 143 9..13 183}
+	 * beside it. Up, the bot is walked into the foot and climbed, one CLIMB point
+	 * per level, to the cell stood on over the top; down, back to that floor, where
+	 * the search reads the way as a drop off the column -- the walk plus three
+	 * levels of fall cost less than three sneaks down the scaffolds. The descent is
+	 * pinned to that fall: it must show a DROP onto the floor and no point back
+	 * inside the column at {@code 143 9..10 184}, the cells a climbed way down
+	 * would take. The column's walls leave no other route: the foot is only entered
+	 * from that floor.
+	 */
+	private static Route scaffolding(boolean up) {
+		var checks = new ArrayList<Check>();
+		checks.add(new Check(SCAFFOLD_FLOOR, "the floor beside the column", block -> standable(block)));
+		checks.add(new Check(SCAFFOLD_FOOT, "the column's foot over solid ground",
+				block -> scaffold(block) && solid(block.getRelative(BlockFace.DOWN))));
+		checks.add(new Check(new Cell(143, 10, 184), "the column's second level", block -> scaffold(block)));
+		checks.add(new Check(new Cell(143, 11, 184), "the column's top, the goal's floor", block -> scaffold(block)));
+		checks.add(new Check(SCAFFOLD_TOP, "the cell over the column",
+				block -> passable(block) && passable(block.getRelative(BlockFace.UP))));
+		return new Route(up ? "the scaffolding column up" : "the scaffolding column down",
+				up ? SCAFFOLD_FLOOR : SCAFFOLD_TOP, false, up ? SCAFFOLD_TOP : SCAFFOLD_FLOOR, List.copyOf(checks),
+				up ? List.of("143 10 184", "143 11 184", "143 12 184") : List.of(),
+				up ? List.of() : List.of("143 9 183"), up ? List.of() : List.of("143 9 184", "143 10 184"),
+				new Region(new Cell(142, 8, 182), new Cell(144, 14, 185)), up);
+	}
+
+	/**
+	 * @return whether {@code block} is a scaffolding the search reads as a column
+	 *         to hang in: not a bottom block (which is a floor), not waterlogged
+	 *         (which blocks the cell)
+	 */
+	private static boolean scaffold(Block block) {
+		return block.getBlockData() instanceof Scaffolding scaffold && !scaffold.isBottom()
+				&& !scaffold.isWaterlogged();
 	}
 
 	@BeforeEach
@@ -327,11 +390,22 @@ class Vi6ClimbIT {
 	 * @param climbed
 	 *            the cells whose path points must have been hinted CLIMB, besides
 	 *            the case's at-least-one: the moves this story gave the route
+	 * @param dropped
+	 *            the cells whose path points must have been hinted DROP: what the
+	 *            scaffolding descent shows instead of a climb, so that no detour
+	 *            arriving by other moves passes for it
+	 * @param forbidden
+	 *            cells no followed path may hold a point at: the descent lists the
+	 *            column's cells under its top, which only a climbed way back down
+	 *            passes through
 	 * @param region
 	 *            the box to probe when the walk failed
+	 * @param climbs
+	 *            whether the walk must show CLIMB points; a route that does not is
+	 *            held to its DROP points instead
 	 */
 	private record Route(String label, Cell start, boolean hanging, @Nullable Cell goal, List<Check> checks,
-			List<String> climbed, Region region) {
+			List<String> climbed, List<String> dropped, List<String> forbidden, Region region, boolean climbs) {
 	}
 
 	/**
@@ -374,6 +448,20 @@ class Vi6ClimbIT {
 		 */
 		final Set<String> climbed = ConcurrentHashMap.newKeySet();
 
+		/**
+		 * As {@link #climbed}, the cells the search hinted DROP: what a fall's point
+		 * is.
+		 */
+		final Set<String> dropped = ConcurrentHashMap.newKeySet();
+
+		/**
+		 * As {@link #climbed}, every cell that was a point of a followed path, whatever
+		 * its move: what {@link Route#forbidden()} checks against, since a way back
+		 * down a scaffolding column puts one of these inside it and a drop off its top
+		 * does not.
+		 */
+		final Set<String> followedCells = ConcurrentHashMap.newKeySet();
+
 		Walk(Bot bot) {
 			this.bot = bot;
 			this.walker = new PathWalker(bot.body());
@@ -398,11 +486,16 @@ class Vi6ClimbIT {
 			if (followed != null) {
 				path = followed;
 				var hinted = followed instanceof HintedPathResult h ? h : null;
-				var points = followed.getPoints();
-				for (int i = 0; i < points.size(); i++) {
-					if (hinted != null && hinted.getMove(i) == PathMove.CLIMB) {
-						var point = points.get(i);
-						climbed.add(point.getBlockX() + " " + point.getBlockY() + " " + point.getBlockZ());
+				var waypoints = followed.getPoints();
+				for (int i = 0; i < waypoints.size(); i++) {
+					var point = waypoints.get(i);
+					var cell = point.getBlockX() + " " + point.getBlockY() + " " + point.getBlockZ();
+					followedCells.add(cell);
+					var move = hinted == null ? null : hinted.getMove(i);
+					if (move == PathMove.CLIMB) {
+						climbed.add(cell);
+					} else if (move == PathMove.DROP) {
+						dropped.add(cell);
 					}
 				}
 			}
@@ -461,13 +554,27 @@ class Vi6ClimbIT {
 		walksTo(ladder());
 	}
 
+	@Test
+	void aBotClimbsTheScaffoldingColumnToItsTop() throws Exception {
+		walksTo(scaffolding(true));
+	}
+
+	@Test
+	void aBotComesDownTheScaffoldingColumnToTheFloor() throws Exception {
+		walksTo(scaffolding(false));
+	}
+
 	/**
 	 * Walks the bot of a fresh round along {@code route}, at the fastest pace under
-	 * the thieves' exit rule, and asserts the arrival, the clean run and the CLIMB
-	 * points of its path. When the route starts {@link Route#hanging()}, the bot is
-	 * placed inside a column and starts walking as soon as its teleport is acked,
-	 * so the search starts while the body hangs there, off the ground; else it
-	 * settles on the ground first, as {@link Vi6PostLedgeIT}.
+	 * the thieves' exit rule, and asserts the arrival, the clean run and the
+	 * {@link PathMove}s of the followed paths: a route that {@link Route#climbs()}
+	 * must show CLIMB points at {@link Route#climbed()}, one that does not (the
+	 * scaffolding's descent) must show a {@link PathMove#DROP} at
+	 * {@link Route#dropped()} and no point of {@link Route#forbidden()}. When the
+	 * route starts {@link Route#hanging()}, the bot is placed inside a column and
+	 * starts walking as soon as its teleport is acked, so the search starts while
+	 * the body hangs there, off the ground; else it settles on the ground first, as
+	 * {@link Vi6PostLedgeIT}.
 	 */
 	private void walksTo(Route route) throws Exception {
 		try (var capture = new LogCapture()) {
@@ -555,7 +662,8 @@ class Vi6ClimbIT {
 					// Logged before the asserts: a failing run must leave a record too
 					logger.info("climb " + route.label + ": " + running.status + " at " + at.toVector() + " after "
 							+ running.samples.size() + " ticks, statuses " + running.statuses + ", path " + points
-							+ ", climbed " + List.copyOf(running.climbed) + ", in vehicle " + riding[0]);
+							+ ", climbed " + List.copyOf(running.climbed) + ", dropped " + List.copyOf(running.dropped)
+							+ ", in vehicle " + riding[0]);
 					assertNotNull(running.path, "the walker never had a path");
 					assertEquals(WalkStatus.ARRIVED, running.status,
 							"the walk of " + route.label + " ended " + running.statuses + " at " + at.toVector()
@@ -565,15 +673,35 @@ class Vi6ClimbIT {
 					assertFalse(running.statuses.stream().anyMatch(s -> s.endsWith(":STUCK")),
 							"the walk of " + route.label + " reported STUCK: " + running.statuses);
 					assertEquals(List.of(), List.copyOf(running.fails), "PlayerFailMoveEvent fired for the bot");
-					assertFalse(running.climbed.isEmpty(),
-							"no path of the walk of " + route.label + " held a CLIMB point (the rise out of a column"
-									+ " must be a climb, never a walked one): last path " + points + ", statuses "
-									+ running.statuses);
+					if (route.climbs()) {
+						assertFalse(running.climbed.isEmpty(),
+								"no path of the walk of " + route.label
+										+ " held a CLIMB point (the rise out of a column"
+										+ " must be a climb, never a walked one): last path " + points + ", statuses "
+										+ running.statuses);
+					} else {
+						assertFalse(running.dropped.isEmpty(),
+								"no path of the walk of " + route.label
+										+ " held a DROP point (the way down the scaffolding is the fall the drop"
+										+ " decision priced, not some walked detour): last path " + points
+										+ ", statuses " + running.statuses);
+					}
 					var missing = route.climbed.stream().filter(cell -> !running.climbed.contains(cell)).toList();
 					assertEquals(List.of(), missing,
 							"the walk of " + route.label + " never climbed " + missing
 									+ " -- the route's own moves: climbed " + List.copyOf(running.climbed) + ", path "
 									+ points);
+					var missedDrops = route.dropped.stream().filter(cell -> !running.dropped.contains(cell)).toList();
+					assertEquals(List.of(), missedDrops,
+							"the walk of " + route.label + " never dropped off a point at " + missedDrops
+									+ " -- the route's own moves: dropped " + List.copyOf(running.dropped) + ", path "
+									+ points);
+					var inside = route.forbidden.stream().filter(running.followedCells::contains).toList();
+					assertEquals(List.of(), inside,
+							"a path of the walk of " + route.label + " held a point inside the column at " + inside
+									+ ", which only a way back down its scaffolds does: last path " + points
+									+ ", statuses " + running.statuses + ", points "
+									+ List.copyOf(running.followedCells));
 					assertTrue(
 							Math.hypot(at.getX() - goal.getX(), at.getZ() - goal.getZ()) <= PathWalker.ARRIVAL_RADIUS
 									+ 0.1,
