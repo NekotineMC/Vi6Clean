@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 
 import org.bukkit.Location;
@@ -14,6 +15,8 @@ import org.bukkit.block.Block;
 import org.bukkit.util.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
+import fr.nekotine.core.navigation.astar.BlockModel;
+import fr.nekotine.core.navigation.astar.BlockModel.Kind;
 import fr.nekotine.vi6clean.map.RoomCaptor;
 import fr.nekotine.vi6clean.map.Vi6Map;
 import fr.nekotine.vi6clean.map.artefact.Artefact;
@@ -28,34 +31,29 @@ final class RoamAreas {
 	}
 
 	/**
-	 * A standable spot of {@code box}: the first block column, nearest the box
-	 * centre first (then by x, then z), whose centre is in the box, with a feet
-	 * block in the box (lowest first) on a floor whose {@code isSolid()} is true,
-	 * and feet and head blocks passable and not liquid. Main thread only: reads the
-	 * live world, loading chunks.
+	 * A standable spot of {@code box} on the map's floor rule, a floor whose
+	 * {@code isSolid()} is true (exit spots follow A*'s own rule instead, see
+	 * {@link #exitSpots}): the first block column, nearest the box centre first
+	 * (then by x, then z), whose centre is in the box, with a feet block in the box
+	 * (lowest first) on such a floor, and feet and head blocks passable and not
+	 * liquid. Main thread only: reads the live world, loading chunks.
 	 *
 	 * @return the spot's feet location, at its block's horizontal centre, or
 	 *         {@code null} with none
 	 */
 	static @Nullable Location standableSpot(World world, BoundingBox box) {
-		var centre = box.getCenter();
-		var columns = new ArrayList<int[]>();
-		for (int x = (int) Math.floor(box.getMinX()); x < box.getMaxX(); x++) {
-			for (int z = (int) Math.floor(box.getMinZ()); z < box.getMaxZ(); z++) {
-				double cx = x + 0.5;
-				double cz = z + 0.5;
-				if (cx >= box.getMinX() && cx < box.getMaxX() && cz >= box.getMinZ() && cz < box.getMaxZ()) {
-					columns.add(new int[]{x, z});
-				}
-			}
-		}
-		columns.sort(Comparator
-				.comparingDouble((int[] c) -> square(c[0] + 0.5 - centre.getX()) + square(c[1] + 0.5 - centre.getZ()))
-				.thenComparingInt(c -> c[0]).thenComparingInt(c -> c[1]));
-		for (var column : columns) {
+		return standableSpot(world, box, RoamAreas::solidFloor);
+	}
+
+	/**
+	 * {@link #standableSpot(World, BoundingBox)} on {@code floors}, the blocks that
+	 * are a floor under the feet.
+	 */
+	private static @Nullable Location standableSpot(World world, BoundingBox box, Predicate<Block> floors) {
+		for (var column : boxColumns(box)) {
 			for (int y = (int) Math.ceil(box.getMinY()); y < box.getMaxY(); y++) {
 				var feet = world.getBlockAt(column[0], y, column[1]);
-				if (standable(feet)) {
+				if (standable(feet, floors)) {
 					return new Location(world, column[0] + 0.5, y, column[1] + 0.5);
 				}
 			}
@@ -64,17 +62,46 @@ final class RoamAreas {
 	}
 
 	/**
-	 * The standable spots ({@link #standableSpot}) of {@code map}'s exits, exits
-	 * sorted by name; exits with no standable spot are skipped. {@code null}
-	 * collections and entries count as none. Main thread only.
+	 * The columns of {@code box} whose centre is in it, nearest the centre first.
 	 */
-	static List<Location> exitSpots(Vi6Map map, World world) {
-		var spots = new ArrayList<Location>();
+	private static List<int[]> boxColumns(BoundingBox box) {
+		var centre = box.getCenter();
+		var columns = new ArrayList<int[]>();
+		for (int x = (int) Math.floor(box.getMinX()); x < box.getMaxX(); x++) {
+			for (int z = (int) Math.floor(box.getMinZ()); z < box.getMaxZ(); z++) {
+				if (inBoxHorizontally(box, x, z)) {
+					columns.add(new int[]{x, z});
+				}
+			}
+		}
+		columns.sort(Comparator
+				.comparingDouble((int[] c) -> square(c[0] + 0.5 - centre.getX()) + square(c[1] + 0.5 - centre.getZ()))
+				.thenComparingInt(c -> c[0]).thenComparingInt(c -> c[1]));
+		return columns;
+	}
+
+	/**
+	 * @return whether the centre of the block column {@code x}, {@code z} is in
+	 *         {@code box}
+	 */
+	private static boolean inBoxHorizontally(BoundingBox box, int x, int z) {
+		var cx = x + 0.5;
+		var cz = z + 0.5;
+		return cx >= box.getMinX() && cx < box.getMaxX() && cz >= box.getMinZ() && cz < box.getMaxZ();
+	}
+
+	/**
+	 * The exit spots ({@link #exitSpot}) of {@code map}'s exits, exits sorted by
+	 * name; exits with no spot are skipped. {@code null} collections and entries
+	 * count as none. Main thread only.
+	 */
+	static List<ExitSpot> exitSpots(Vi6Map map, World world) {
+		var spots = new ArrayList<ExitSpot>();
 		var exits = map.getExits();
 		if (exits != null) {
 			exits.entrySet().stream().filter(e -> e.getKey() != null && e.getValue() != null)
 					.sorted(Map.Entry.comparingByKey()).forEach(e -> {
-						var spot = standableSpot(world, e.getValue());
+						var spot = exitSpot(world, e.getValue());
 						if (spot != null) {
 							spots.add(spot);
 						}
@@ -82,6 +109,79 @@ final class RoamAreas {
 		}
 		return List.copyOf(spots);
 	}
+
+	/**
+	 * An exit spot: where a bot walks to leave through an exit, and the box cell it
+	 * shares a face with, which walking on from the spot enters, when the spot is
+	 * outside the box (a {@link #exitFallback fallback}), {@code null} when the
+	 * spot is one of the box's own cells.
+	 */
+	record ExitSpot(Location location, @Nullable Location through) {
+	}
+
+	/**
+	 * Where a bot walks to leave through {@code box}. An exit is passed through,
+	 * not stood in (Story 7.16's decision): the thief leaves the moment its
+	 * position enters the box. {@code box}'s {@link #standableSpot standable spot}
+	 * under A*'s own floor rule ({@link #holds}, the top edge of an open trapdoor
+	 * leaf included) comes first; with none in the box, a standable cell sharing a
+	 * face with it at one of the box's feet levels, from which walking on through
+	 * that face enters the box (see {@link #exitFallback}). Main thread only.
+	 *
+	 * @return the spot, or {@code null} with none
+	 */
+	private static @Nullable ExitSpot exitSpot(World world, BoundingBox box) {
+		var spot = standableSpot(world, box, RoamAreas::holds);
+		return spot == null ? exitFallback(world, box) : new ExitSpot(spot, null);
+	}
+
+	/**
+	 * The fallback spot of {@code box}, for a box with no standable spot of its
+	 * own: the standable cell ({@link #holds}'s floor rule) outside the box,
+	 * nearest the box centre (then by x, then y, then z), that shares a face with
+	 * one of its columns at a box feet level and opens into it, feet and head
+	 * passable in the box's own cell: walking on from the cell through that face
+	 * enters the box. Main thread only.
+	 *
+	 * @return the cell's feet location, at its block's horizontal centre, with the
+	 *         box cell the walk-on face opens on, or {@code null} with none
+	 */
+	private static @Nullable ExitSpot exitFallback(World world, BoundingBox box) {
+		var centre = box.getCenter();
+		Location best = null;
+		Location bestInto = null;
+		double bestDistance = Double.POSITIVE_INFINITY;
+		for (var column : boxColumns(box)) {
+			for (int y = (int) Math.ceil(box.getMinY()); y < box.getMaxY(); y++) {
+				for (var side : SIDES) {
+					var x = column[0] + side[0];
+					var z = column[1] + side[1];
+					if (inBoxHorizontally(box, x, z)) {
+						// A column of the box: the standable pass tried it already
+						continue;
+					}
+					if (!standable(world.getBlockAt(x, y, z), RoamAreas::holds)) {
+						continue;
+					}
+					var into = world.getBlockAt(column[0], y, column[1]);
+					if (!passable(into) || !passable(into.getRelative(0, 1, 0))) {
+						continue;
+					}
+					var distance = square(x + 0.5 - centre.getX()) + square(y - centre.getY())
+							+ square(z + 0.5 - centre.getZ());
+					if (distance < bestDistance) {
+						bestDistance = distance;
+						best = new Location(world, x + 0.5, y, z + 0.5);
+						bestInto = new Location(world, column[0] + 0.5, y, column[1] + 0.5);
+					}
+				}
+			}
+		}
+		return best == null ? null : new ExitSpot(best, bestInto);
+	}
+
+	/** The four horizontal neighbour cells, north, east, south, west. */
+	private static final int[][] SIDES = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
 
 	/**
 	 * How many blocks below a point's own block {@link #standableBelow} looks for a
@@ -111,7 +211,7 @@ final class RoamAreas {
 		var cell = standableBelow(point.getX(), point.getY(), point.getZ(), halfWidth, new Cells() {
 			@Override
 			public boolean standable(int x, int y, int z) {
-				return RoamAreas.standable(world.getBlockAt(x, y, z));
+				return RoamAreas.standable(world.getBlockAt(x, y, z), RoamAreas::solidFloor);
 			}
 
 			@Override
@@ -176,8 +276,30 @@ final class RoamAreas {
 		return null;
 	}
 
-	private static boolean standable(Block feet) {
-		return feet.getRelative(0, -1, 0).getType().isSolid() && passable(feet) && passable(feet.getRelative(0, 1, 0));
+	private static boolean standable(Block feet, Predicate<Block> floors) {
+		return floors.test(feet.getRelative(0, -1, 0)) && passable(feet) && passable(feet.getRelative(0, 1, 0));
+	}
+
+	/** The map's floor rule, {@link #standableSpot(World, BoundingBox)}'s. */
+	private static boolean solidFloor(Block floor) {
+		return floor.getType().isSolid();
+	}
+
+	/**
+	 * A*'s floor rule, {@link #exitSpot}'s: whether {@code floor} holds a body up
+	 * the way {@code AStarSearch} stands one there — a {@link BlockModel}
+	 * {@link Kind#FLOOR} or {@link Kind#SCAFFOLD} block, or an {@link Kind#EDGE}
+	 * plate that is not a climbed rung (an open trapdoor leaf, an iron door), whose
+	 * top edge a body stands on (Story 7.16's decision). {@link BlockModel} is the
+	 * model A* reads its grids with, so a live block read here agrees with the
+	 * search's. Main thread only.
+	 */
+	private static boolean holds(Block floor) {
+		var world = floor.getWorld();
+		var data = floor.getBlockData();
+		var kind = BlockModel.read(data, world).kind();
+		return kind == Kind.FLOOR || kind == Kind.SCAFFOLD
+				|| kind == Kind.EDGE && BlockModel.climbFaces(data, world) == 0;
 	}
 
 	private static boolean passable(Block block) {

@@ -47,7 +47,7 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * disengages, searching included, the walker moves at {@link Pace#FASTEST}
  * (sprinting, and sprint-jumping where it pays, while the body can sprint); the
  * controller's and the search's walks use that pace. The retreat point is the
- * {@link RoamAreas#exitSpots standable spot} of the exit nearest the thief by
+ * {@link RoamAreas#exitSpots exit spot} of the exit nearest the thief by
  * straight distance, then by name (exits without one are skipped, as for a
  * fleeing thief), re-picked each tick; the positioning is replaced only when
  * that spot changes. A map with no such spot falls back to
@@ -98,8 +98,8 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * mode, in its world, within {@link #FLEE_RANGE} blocks, not hidden from it and
  * in its line of sight. It halts its roaming brain once (any steal ends) and
  * walks, with the roaming brain's walker, to the {@link RoamAreas#exitSpots
- * standable spots} of the map's exits, ordered by straight distance from it at
- * flee start (then by exit name), under {@link Vi6PathRules#thiefInside
+ * exit spots} of the map's exits, ordered by straight distance from it at flee
+ * start (then by exit name), under {@link Vi6PathRules#thiefInside
  * thiefInside(map, canLeaveMap())}: to the first, then, on
  * {@link WalkStatus#STUCK} or {@link WalkStatus#ARRIVED} while still fleeing,
  * to the next, cycling. When {@link InMapPhasePlayerWrapper#canLeaveMap()}
@@ -201,17 +201,17 @@ public class ChaseBrain implements BotBrain {
 	/** The last tick on which {@link #ignored} is not picked. */
 	private long ignoredUntil;
 
-	/** The map whose standable exit spots are cached, or {@code null}. */
+	/** The map whose exit spots are cached, or {@code null}. */
 	private @Nullable Vi6Map exitsOf;
 
-	/** The standable exit spots of {@link #exitsOf}, by exit name. */
-	private List<Location> exitSpots = List.of();
+	/** The exit spots of {@link #exitsOf}, by exit name. */
+	private List<RoamAreas.ExitSpot> exitSpots = List.of();
 
 	/**
 	 * The exit spots a thief flees to, nearest first, or {@code null} when not
 	 * fleeing.
 	 */
-	private @Nullable List<Location> fleeOrder;
+	private @Nullable List<RoamAreas.ExitSpot> fleeOrder;
 
 	private int fleeIndex;
 
@@ -418,7 +418,7 @@ public class ChaseBrain implements BotBrain {
 		var from = bot.player().getLocation();
 		var order = new ArrayList<>(spots);
 		// Stable sort: equal distances keep the name order
-		order.sort(Comparator.comparingDouble(spot -> spot.distanceSquared(from)));
+		order.sort(Comparator.comparingDouble(spot -> spot.location().distanceSquared(from)));
 		roaming.halt(bot);
 		fleeOrder = List.copyOf(order);
 		fleeIndex = 0;
@@ -430,7 +430,7 @@ public class ChaseBrain implements BotBrain {
 
 	/** Walks to the current flee spot, under {@code canLeave}'s rule. */
 	private void walkFlee(Bot bot, Vi6Map map, boolean canLeave) {
-		var spot = Objects.requireNonNull(fleeOrder).get(fleeIndex);
+		var spot = Objects.requireNonNull(fleeOrder).get(fleeIndex).location();
 		// A fresh walk: walkTo while walking would keep the old rule's search
 		var walker = roaming.walker(bot);
 		walker.stop();
@@ -547,11 +547,11 @@ public class ChaseBrain implements BotBrain {
 	}
 
 	/**
-	 * @return the {@link RoamAreas#exitSpots standable exit spots} of {@code map},
-	 *         by exit name, cached per map: the guard cuts toward the spots a
-	 *         fleeing thief walks to
+	 * @return the {@link RoamAreas#exitSpots exit spots} of {@code map}, by exit
+	 *         name, cached per map: the guard cuts toward the spots a fleeing thief
+	 *         walks to
 	 */
-	private List<Location> exitSpots(Vi6Map map, World world) {
+	private List<RoamAreas.ExitSpot> exitSpots(Vi6Map map, World world) {
 		if (exitsOf != map) {
 			exitSpots = RoamAreas.exitSpots(map, world);
 			exitsOf = map;
@@ -564,10 +564,11 @@ public class ChaseBrain implements BotBrain {
 		double best = Double.POSITIVE_INFINITY;
 		// Strictly closer only: equal distances keep the name order
 		for (var spot : exitSpots(map, world)) {
-			double d = spot.distanceSquared(from);
+			var location = spot.location();
+			double d = location.distanceSquared(from);
 			if (d < best) {
 				best = d;
-				nearest = spot;
+				nearest = location;
 			}
 		}
 		return nearest;
@@ -611,7 +612,7 @@ public class ChaseBrain implements BotBrain {
 	 */
 	public @Nullable Location fleeGoal() {
 		var order = fleeOrder;
-		return order == null ? null : order.get(fleeIndex).clone();
+		return order == null ? null : order.get(fleeIndex).location().clone();
 	}
 
 	/** @return the roaming brain this brain wraps */
