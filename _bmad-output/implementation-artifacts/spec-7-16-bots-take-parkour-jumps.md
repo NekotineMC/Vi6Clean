@@ -224,6 +224,9 @@ No disagreement with the matrix. Two earlier `PathFinderIT` tests failed on this
 
 ## Spec Change Log
 
+- **2026-12-16, C2 findings (human decisions).** (1) The Secretariat (a)/(b) pane walk is impossible as built: Story 7.18 kept glass panes out of the post model, so A* reads the pane strip `199 13..14 145..150` as full blocks. Decision: glass panes, iron bars and end rods become posts, done first as a side job in a separate session on the same NekotineCore branch; 7.16 resumes on top. (2) At `FASTEST` A* lands a diagonal hop from the slab `197 13 150` on the leaf edge of the open trapdoor `198 12 147` (`facing=west`, leaf on its east edge); on the server the bot misses the edge and falls to y 9. The human could not make that jump by hand and judges it possible if the trapdoor faced north (leaf on the edge nearest the take-off). Decision: A* must judge a leaf landing by the trapdoor's orientation (which edge the leaf is on relative to the jump), and the walker must make the leaf landings A* offers. New pieces after the side job: A5 (search: leaf landing by orientation) and B6 (walker: land on the leaf edge).
+
+
 ## Review Triage Log
 
 ## Design Notes
