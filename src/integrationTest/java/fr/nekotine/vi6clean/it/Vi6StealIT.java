@@ -64,11 +64,14 @@ class Vi6StealIT {
 	private static final long ROUTE_SEED = 1;
 
 	/**
-	 * Exits of the test map a bot can walk to since Story 7.14 (Camion needs the
-	 * vine climb). Jardin and Secretariat need parkour, so the thief may try one of
-	 * them, fail, and cycle.
+	 * Exits of the test map a bot can walk out through since Story 7.16 (Camion
+	 * needs the vine climb, Jardin the gap over the pond and the ledge out of the
+	 * trapdoor hole, Secretariat the ladder and the hop onto the window ledge). An
+	 * exit not in it, Couloir, has a fallback spot on the top of the outer wall,
+	 * three blocks above the ground at its foot and no way up: tried, the thief is
+	 * left STUCK at the wall and cycles to the next.
 	 */
-	private static final Set<String> REACHABLE_EXITS = Set.of("Camion", "Hangar", "Livraison");
+	private static final Set<String> REACHABLE_EXITS = Set.of("Camion", "Hangar", "Jardin", "Livraison", "Secretariat");
 
 	/**
 	 * Ticks the thief may take to leave through an exit once it may. It leaves
