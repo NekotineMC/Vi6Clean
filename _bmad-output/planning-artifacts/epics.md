@@ -1685,6 +1685,34 @@ So that a bot does not walk the long way round a drop a player would just take.
 
 **Origin:** human decision 2026-12-14, during Story 7.15 (players drop off any block when it is faster; fall damage is off in Vi6).
 
+### Story 7.20: Bots close a trapdoor to stand on it
+
+**Implements:** FR10, FR11 (amended), FR9, NFR10
+
+As a Vi6 player,
+I want bots to close an open trapdoor and stand on it, the way players do,
+So that a spot reached only by lowering a trapdoor is open to them too.
+
+**Acceptance Criteria:**
+
+**Given** an open trapdoor that, closed, is a floor a body can jump onto (a bottom trapdoor closes to a floor 0.1875 high)
+**When** A* searches a route that needs it
+**Then** the path closes the trapdoor with the body's hands before it stands on it, costed and hinted as its own move, and the search treats the closed trapdoor as the floor it becomes, never a trapdoor it cannot reach to toggle
+
+**Given** a path with a trapdoor to close
+**When** the walker follows it
+**Then** it toggles the trapdoor with a real use-item interaction (Story 1.7), jumps onto it and carries on with no STUCK report and no `PlayerFailMoveEvent` refusal
+
+**Given** a thief bot at the Secretariat of the test map
+**When** it lowers the trapdoor at `198 12 147` and jumps onto it from the desk lamp (`196 11 147`) or from the chair back (the open trapdoor at `198 10 148`)
+**Then** it reaches the wall hole at `199 13 146` and leaves
+
+**Given** test structures in `bots-test-host` with a trapdoor closed and jumped onto
+**When** a bot walks the paths
+**Then** it arrives, on 3 consecutive runs (NFR10)
+
+**Origin:** human decision 2026-12-15, during Story 7.16 (the third Secretariat route closes a trapdoor; toggling the world is its own story). Whether the bot opens the trapdoor again afterwards is decided at the story's start.
+
 ### Story 7.11: The unattended run shows the movement gains
 
 **Implements:** FR9, FR13, NFR10, NFR11
