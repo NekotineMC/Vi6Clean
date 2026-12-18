@@ -137,11 +137,16 @@ final class RoamAreas {
 
 	/**
 	 * The fallback spot of {@code box}, for a box with no standable spot of its
-	 * own: the standable cell ({@link #holds}'s floor rule) outside the box,
-	 * nearest the box centre (then by x, then y, then z), that shares a face with
-	 * one of its columns at a box feet level and opens into it, feet and head
-	 * passable in the box's own cell: walking on from the cell through that face
-	 * enters the box. Main thread only.
+	 * own: the standable cell ({@link #holds}'s floor rule) outside the box that
+	 * shares a face with one of its columns at a box feet level and opens into it,
+	 * feet and head passable in the box's own cell: walking on from the cell
+	 * through that face enters the box. Of these, the cell whose feet location
+	 * stands nearest the box centre wins, the first scanned among equal distances:
+	 * the scan runs over the box's columns in {@link #boxColumns} order (column
+	 * distance to the centre, then x, then z), at each y lowest first, then over
+	 * the four sides in {@link #SIDES} order (north, east, south, west), and a
+	 * candidate only replaces the kept one on a strictly smaller distance. Main
+	 * thread only.
 	 *
 	 * @return the cell's feet location, at its block's horizontal centre, with the
 	 *         box cell the walk-on face opens on, or {@code null} with none

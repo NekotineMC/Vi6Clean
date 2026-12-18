@@ -48,10 +48,11 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * (sprinting, and sprint-jumping where it pays, while the body can sprint); the
  * controller's and the search's walks use that pace. The retreat point is the
  * {@link RoamAreas#exitSpots exit spot} of the exit nearest the thief by
- * straight distance, then by name (exits without one are skipped, as for a
- * fleeing thief), re-picked each tick; the positioning is replaced only when
- * that spot changes. A map with no such spot falls back to
- * {@link MeleePositioning#closeIn() close in}.
+ * straight distance, then by name, among the {@link #inBoxSpots in-box} ones
+ * only: an exit with no in-box spot is skipped, fallback spots included, as for
+ * a fleeing thief (Story 7.16 review T15). It is re-picked each tick; the
+ * positioning is replaced only when that spot changes. A map with no such spot
+ * falls back to {@link MeleePositioning#closeIn() close in}.
  *
  * <p>
  * While the target is out of range or sight, the guard searches: the
@@ -97,23 +98,26 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * leaving}, starts fleeing on a tick where a guard is online, not in spectator
  * mode, in its world, within {@link #FLEE_RANGE} blocks, not hidden from it and
  * in its line of sight. It halts its roaming brain once (any steal ends) and
- * walks, with the roaming brain's walker, to the {@link RoamAreas#exitSpots
- * exit spots} of the map's exits, ordered by straight distance from it at flee
- * start (then by exit name), under {@link Vi6PathRules#thiefInside
- * thiefInside(map, canLeaveMap())}: to the first, then, on
- * {@link WalkStatus#STUCK} or {@link WalkStatus#ARRIVED} while still fleeing,
- * to the next, cycling. When {@link InMapPhasePlayerWrapper#canLeaveMap()}
- * changes, the current spot is walked to again under the new rule: a thief that
- * may leave escapes through that exit. With no exit spot, it keeps roaming. It
- * stops fleeing after {@link #CLEAR_TICKS} ticks in a row with no guard in
- * range and sight, when it is no longer in play, and when the brain is
- * {@link #halt halted}: the walker stops, back at {@link Pace#WALK}, and the
- * roaming brain is halted, so it picks a fresh goal the same tick. While it
- * flees, its walker moves at {@link Pace#FASTEST}, set before the first flee
- * walk; a body that cannot sprint (an asthmatic thief out of food) walks, as
- * the walker falls back. A bot that only roams, leaving thief included, walks.
- * A thief never attacks and never writes hands; an {@link InMapState#ENTERING
- * entering} thief only roams.
+ * walks, with the roaming brain's walker, to the map's {@link #inBoxSpots
+ * in-box exit spots} (an exit with only a fallback spot outside its box is
+ * skipped with the exits that have no spot at all: this brain stops where it
+ * walks, and never walks a fallback on through the box's face the way
+ * {@link RoamingBrain} pushes it, Story 7.16 review T15), ordered by straight
+ * distance from it at flee start (then by exit name), under
+ * {@link Vi6PathRules#thiefInside thiefInside(map, canLeaveMap())}: to the
+ * first, then, on {@link WalkStatus#STUCK} or {@link WalkStatus#ARRIVED} while
+ * still fleeing, to the next, cycling. When
+ * {@link InMapPhasePlayerWrapper#canLeaveMap()} changes, the current spot is
+ * walked to again under the new rule: a thief that may leave escapes through
+ * that exit. With no exit spot, it keeps roaming. It stops fleeing after
+ * {@link #CLEAR_TICKS} ticks in a row with no guard in range and sight, when it
+ * is no longer in play, and when the brain is {@link #halt halted}: the walker
+ * stops, back at {@link Pace#WALK}, and the roaming brain is halted, so it
+ * picks a fresh goal the same tick. While it flees, its walker moves at
+ * {@link Pace#FASTEST}, set before the first flee walk; a body that cannot
+ * sprint (an asthmatic thief out of food) walks, as the walker falls back. A
+ * bot that only roams, leaving thief included, walks. A thief never attacks and
+ * never writes hands; an {@link InMapState#ENTERING entering} thief only roams.
  *
  * <p>
  * State is read only through Vi6's public API; the bot acts only through the
@@ -204,12 +208,14 @@ public class ChaseBrain implements BotBrain {
 	/** The map whose exit spots are cached, or {@code null}. */
 	private @Nullable Vi6Map exitsOf;
 
-	/** The exit spots of {@link #exitsOf}, by exit name. */
+	/**
+	 * The {@link #inBoxSpots in-box} exit spots of {@link #exitsOf}, by exit name.
+	 */
 	private List<RoamAreas.ExitSpot> exitSpots = List.of();
 
 	/**
-	 * The exit spots a thief flees to, nearest first, or {@code null} when not
-	 * fleeing.
+	 * The {@link #inBoxSpots in-box} exit spots a thief flees to, nearest first, or
+	 * {@code null} when not fleeing.
 	 */
 	private @Nullable List<RoamAreas.ExitSpot> fleeOrder;
 
@@ -547,16 +553,33 @@ public class ChaseBrain implements BotBrain {
 	}
 
 	/**
-	 * @return the {@link RoamAreas#exitSpots exit spots} of {@code map}, by exit
-	 *         name, cached per map: the guard cuts toward the spots a fleeing thief
-	 *         walks to
+	 * @return the {@link #inBoxSpots in-box} {@link RoamAreas#exitSpots exit spots}
+	 *         of {@code map}, by exit name, cached per map: the guard cuts toward
+	 *         the spots a fleeing thief walks to
 	 */
 	private List<RoamAreas.ExitSpot> exitSpots(Vi6Map map, World world) {
 		if (exitsOf != map) {
-			exitSpots = RoamAreas.exitSpots(map, world);
+			exitSpots = inBoxSpots(RoamAreas.exitSpots(map, world));
 			exitsOf = map;
 		}
 		return exitSpots;
+	}
+
+	/**
+	 * The {@code spots} a chase bot may walk to and stop on: those in an exit box's
+	 * own cell, with no {@link RoamAreas.ExitSpot#through() walk-on} cell. A
+	 * fallback spot lies outside the box, and this brain only walks to its spots
+	 * and stops: it never holds the forward key through the box's face the way
+	 * {@link RoamingBrain} pushes over one. A fleeing thief would spend a STUCK
+	 * walk against Couloir's wall-top spot, where no path climbs, and a guard would
+	 * cut its retreat toward a spot no fleeing thief walks to; skipping the
+	 * fallbacks restores the pre-C1 behaviour, where Couloir had no spot at all
+	 * (Story 7.16 review T15).
+	 *
+	 * @return {@code spots} without the fallbacks, in their order
+	 */
+	static List<RoamAreas.ExitSpot> inBoxSpots(List<RoamAreas.ExitSpot> spots) {
+		return spots.stream().filter(spot -> spot.through() == null).toList();
 	}
 
 	private @Nullable Location nearestExitSpot(Location from, Vi6Map map, World world) {
