@@ -65,9 +65,10 @@ import org.junit.jupiter.api.Test;
  * <li>{@link #aBotWalksTheJardinAtWalkPace} and
  * {@link #aBotWalksTheJardinAtFastestPace}: from the bank at {@code 190 9 103}
  * over the pond column onto the leaf at {@code 190 9 101} (a PARKOUR hop at
- * walking pace), up onto the ledge, through the hole {@code 189 10 100} and
- * into the Jardin box at its spot {@code 189 10 99}. The search takes this
- * route at both paces.</li>
+ * walking pace, landing at feet {@code 190 10 101}), then into the Jardin box
+ * at its spot {@code 189 10 99}, through the hole {@code 189 10 100} or beside
+ * the iron bars' stub at {@code 190 10 100} (a post since Story 7.16): the walk
+ * asserts the hop and the box, not which of the two cells it passes.</li>
  * <li>{@link #aBotClimbsTheSecretariatLadderAndLeapsIntoTheHall}: from the
  * ladder's foot {@code 197 9 151} up to the bottom slab, then a diagonal
  * PARKOUR leap to the open leaf {@code 198 12 147}, through the wall hole
@@ -111,7 +112,9 @@ class Vi6ParkourIT {
 	/** The leaf's landing over the pond's column, its feet above the open leaf. */
 	private static final Cell JARDIN_LEAF = new Cell(190, 9, 101);
 
-	/** The hole through the Jardin wall, the only way into its box. */
+	/**
+	 * The hole through the Jardin wall, beside the iron bars at {@code 190 10 100}.
+	 */
 	private static final Cell JARDIN_HOLE = new Cell(189, 10, 100);
 
 	/** The Jardin exit spot, inside its box (x 188..191, y 10..12, z 99..100). */
@@ -359,7 +362,7 @@ class Vi6ParkourIT {
 								block -> block.getType() == Material.MYCELIUM),
 						new Check(JARDIN_HOLE, "the hole", Vi6ParkourIT::standable),
 						new Check(JARDIN_SPOT, "the exit spot", Vi6ParkourIT::standable)),
-				List.of(new Cell(190, 10, 101).toString()), List.of(JARDIN_HOLE.toString()), JARDIN, JARDIN_REGION);
+				List.of(new Cell(190, 10, 101).toString()), List.of(), JARDIN, JARDIN_REGION);
 	}
 
 	private static Route secretariat(Pace pace, List<Cell> legs, List<Cell> hops, List<Cell> through) {
