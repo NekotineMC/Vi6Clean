@@ -222,3 +222,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-14-bots-climb-ladders-and-vines.md`
   summary: Climbing coverage gaps: a re-plan while the body is mid-column, waterlogged ladders and vines, and a vine with two press faces.
   evidence: Story 7.14 review pass 1 row 12 (blind, Claude and opencode), low. The walker picks the first press face in N, E, S, W order and the search reads faces from the block data, so neither case is expected to differ, but no test pins them. Settle with `PathWalkerIT` cases: a goal moved while the bot is on the rungs, a waterlogged ladder column, and a corner vine with two faces.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-16-bots-take-parkour-jumps.md`
+  summary: Parkour post-band landings and platform heights are under-offered in a few shapes (post-band axis symmetry, stairs read at their low half).
+  evidence: Story 7.16 search review rows T11 and T12 (Claude and OpenCode), low. An equal diagonal asks only the x-axis band or strip and an unequal one only its dominant axis, so a window rotated 90 degrees from the Secretariat's is under-offered; the walker (B6a) aims at one axis too, so a fix spans both. Landing and platform heights use `low` (Story 7.4's convention), so a stair's high half near the take-off is under-read. Both only refuse moves, never offer unsafe ones. Settle if a map shows a refused human jump.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-16-bots-take-parkour-jumps.md`
+  summary: A diagonal hop charges its whole bounding rectangle, and a ladder rung hung alone at y+2 in a swept column reads as free sky.
+  evidence: Story 7.16 search review rows T23 and T32, low. The rectangle rule (pinned deliberately in A1) refuses some hops whose body never enters the charged cells; the rung case needs a rung over air in the flight, rare, and diagonals never face-check it. Revisit with a map case.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-16-bots-take-parkour-jumps.md`
+  summary: No unit test pins `BlockModel.read()` (WATER to LIQUID, LAVA to BLOCKED, the post tags).
+  evidence: Story 7.16 search review row T25, low. `org.bukkit.Tag` cannot initialise without a server, so `read()` coverage is integration-only (`PathFinderIT`); add a unit seam on the next `BlockModel` change.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-16-bots-take-parkour-jumps.md`
+  summary: Vi6 leave robustness: the push-through loops on a single exit, a leave never re-checks `canLeaveMap()` or bounds its cycles, Bukkit `isPassable` lets hazard cells be exit spots, and exit spots are scanned per brain per round on the main thread.
+  evidence: Story 7.16 search review rows T16, T28, T29 and T30 (Claude edges and OpenCode), low. All but the push-through predate 7.16 and are documented in `RoamingBrain`; `RoamAreas.passable` accepts fire, cobweb and berry bushes where A* reads BLOCKED; the `goalMode != mode` branch stops the walker without `releasePush` (no live path today). Measure a Go tick on the dev server before optimising the scan.
