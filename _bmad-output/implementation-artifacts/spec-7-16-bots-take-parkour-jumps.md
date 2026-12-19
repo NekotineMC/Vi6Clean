@@ -249,6 +249,10 @@ No disagreement with the matrix. Two earlier `PathFinderIT` tests failed on this
 
 **F1 — `Vi6FleeIT.aGuardCatchesAThiefFleeingBehindAWall`.** Not a behaviour regression: the flee goal, 46-point partial path, cost and route are identical to baseline; only the async flee search's wall time grew (1391 expanded / 7.9–11.2 ms → 1477 / 16.8–20.3 ms, and ~79 ticks of standstill after `a110286` made path moves cost measured travel time). At the harness's ~1000 TPS the thief froze while the guard closed the gap for free, so the test decided on search latency, not on the chase: it flipped FAIL×3 / PASS on near-identical trees. Fix (test setup): wake the guard only after the thief's flee path lands — install the thief's brain, `awaitUntil(fleeing && path != null, PATH_TICKS = 200)`, re-place the thief on the path's start spot, then install the guard. Validated: whole flee class green repeatedly on `bac67a6` and on `d7e1215` (3/3 instrumented + 12/12 final, with Chase/Steal green). Production alternative (thief keeps walking during its search) deferred in `deferred-work.md`. Vi6 `Vi6FleeIT` commit on `feat/bots-7-16-parkour`.
 
+**R — reach refit (post-M).** `parkourReaches` now reads the landing's lip, not just the ceiling: the carry is `parkourReach × (√apex + √(apex − shelf)) / (2√1.25)` where `shelf` is how far the low top of the landing column stands over the take-off's floor, clamped to the apex. The flight is the rise to the apex and the fall to the lip, both square-root ticks, so a same-level or lower landing keeps the old √-law exactly (every flat, drop, gap, neo, climb and WALK row is unchanged) and a raised one is shortened to match M's capped rows: at the window's 0.70 apex the carry is 1.92 cells — straight dz2 and the lip-caught (2,1)/(1,2) corners land (`secretariat`, `win-25-2-1/1-2`), the (2,2) corner and a dz3 lip fall short (`win-25-2-2`, `ceil-25-2`), and at 1.20 apex (`win-30`) the corner lands as measured (2.49). A lip above the capped apex is clamped and stays refused by the 0.2 margin, so the refit never offers a hop the body falls short of, and never takes reach off a jump M landed. With it, `diagonalHop` swings only a pillar on the take-off's row (`j == 0`): M's T7 measured the pillar in the run's own file as jumped onto, not swung, so that case no longer makes a neo.
+
+The walker session can mirror the law as one sentence: **a landing `shelf` blocks over the take-off's floor shortens the hop's carry by the factor `(√apex + √(apex − shelf)) / 2√apex_free`, `shelf` clamped to the apex; shelf 0 = the old law.** NekotineCore `feat/bots-7-16-refit`, merged.
+
 ## Spec Change Log
 
 - **2026-12-19, search cost after P2 (human decision).** PF measured P2's search: per-node cost unchanged, but the Euclidean heuristic is loose off-axis (up to x13 expansions on an oblique flat goal at WALK), capped hops (0.647) break admissibility while `relax` never reopens CLOSED nodes, and FASTEST prices every walked block at the chained sprint-jump speed (0.36 b/t) the walker only reaches on straight, flat stretches with headroom, so hole-heavy FASTEST routes turn into long walk detours (x5.6 expansions). Decision: "Chain only where it runs" -- a FASTEST walked block costs chain speed only where the walker would sprint-jump (straight, flat, headroom), sprint speed elsewhere. Also scheduled, without a behaviour decision: PF-1 (octile-shaped consistent heuristic) and PF-4a (`relax` reopens a CLOSED node on a cheaper g). After R.
@@ -308,6 +312,50 @@ Merged; IT result pending the combined run.
 **W4 — landing banding (Package C) — fixed.** `aimPosts` no longer bands a parkour hop landing by folding the strip's next cell and falling back to the posts' far side. A landing is now banded on its take-off's side, judged on the landing alone, exactly as the search's A6 measured it; the next strip point is narrowed onto that band only where the two share a body's width (`POST_SLACK`), and is otherwise left to its own pass. Where the landing's take-off side has no band at all, no aim fits (an aim at the cell centre would stand the body inside the post), so the hop is marked unflyable on the track and the take-off refuses it `STUCK` at every pace instead of flying the body through the pane. Two `PathWalkerTest` cases back it (block beside the next strip cell keeps the band; block the landing's own take-off-side cell refuses STUCK); both fail without the change. `Track`/`copy` gained an `unflyable` bit read by the existing take-off refusal (the one-line `||` at the STUCK guard). `:core:test` green. NekotineCore `feat/bots-7-16-wc`, merged.
 
 **`aHoleBesideTheLineAndAPillarOnItAreWalkedRound` (red since `1b9918c`, A1) — not a bug, test re-pinned.** Bisect (`891b83d` → `d7e1215`) puts the origin at `1b9918c`, which added `diagonalHop`'s flat (2,1) parkour hop; A1c/B3b/A5 reverts stay red. At `WALK` the search flies the lone hole (take-off `c−4,c−1` → landing `c−2,c−0`, hole `c−3,c−1`, a platform riding the line) for `11×TICK = 2.374`, beating the walked L (14.03 vs 14.07). That is the intended result under Story 7.16's P2 rule (every move costs its measured travel time, the faster wins), and the server makes the hop: the trace shows feet staying ≥ 200 over the pit column and landing on the far side — the body only crosses the hole's corner, so the cut margin (`hypot(2,1) − 0.5 − PARKOUR_EDGE = 1.236 ≤ WALK_PARKOUR_REACH 1.85`) is right, not a shortfall. The old test was written for the pre-7.16 "walk round, never enter the hole column" model. Re-pinned as `theBotHopsTheHoleBesideTheLineAndWalksRoundAPillarOnIt`: arrival + `toGoal ≤ 0.5` + no `PlayerFailMoveEvent` (already in `roomWalk`) must hold, no tick may have feet in the hole column below the deck, and hopping across is allowed. No production change; left to session R's measured reach refit if a general rule there re-prices it differently. Ran 3× green. NekotineCore `feat/bots-7-16-wh`, merged.
+
+**W2, W3 - the take-off predicates (Package B) - fixed.** **W3**: `groundedOnTakeOff` is the triage's
+`grounded` test - a hop counts as taken off its take-off only where the feet hold the take-off's level and the
+body's box still overlaps that block on the leap's dominant axis (the axis it changes most, so a (2,1) is
+tested across x and a straight hop along the seam across the other). Both are needed: `PathWalkerTest
+.aBodyGroundedOnItsLandingWalksIntoItsBandAndNeverJumpsAgain` stands the bot on the *landing* - on the ground,
+at the recorded level, the next strip cell behind - and without the overlap the old reading counted that as
+having taken the hop, so the walking refusal dropped the bot into the pane instead of walking it into its band
+(where the harness measures it; `aHungryBodyCarriedOntoALandingItCannotBandWalksIntoItNotStuck` is the same hole
+for a bot with no parkour: a predicate that is just `onGround` sticks it on the landing, one that lets it
+*arrive* lets it walk in). `onTakeOff` = `climbTakeOff` (B4/W12's hang, which needs no overlap: no box overlap
+can be asked of a bot on rungs) `|| groundedOnTakeOff`, and it now guards both W4's unflyable refusal and the
+gap branch, whose climb case was previously only an inline `onGround`. The overlap is deliberately one axis, not
+the box-vs-cell overlap: the sprint step `aBodySetBackIntoTheRunUpCell...` measures at the seam (centre x 0.90,
+box 0.6-1.2) does overlap the take-off's cell, and requiring the whole box inside would deny that hop its press.
+**W2**: `committed` - the swing that may aim a neo at the window it stands in rather than lining up - now reads
+`onGround && level == recorded && blockX == sideX && blockZ == sideZ && swungPast(...)`: the cell the centre is
+in, not the cell the cursor was advanced with, so a step into the pillar's cell is no longer called a committed
+swing (`aBodySetBackIntoTheRunUpCellLinesUpAgainInsteadOfCommitting`: under the old reading the bot, on the face
+with its box still clear of the pillar, was handed the landing's heading and never lined up on the seam).
+`swungPast` asks that the body be half a body (`BODY_HALF_WIDTH`, the width that catches on the post) *past* the
+take-off line on the swing's axis, so a swing is committed only where the swing ends, not the tick the cursor
+moved (`aNeoSwingIsCommittedOnlyWhereTheSwingEnds` fails both without the old committed and without
+`swungPast` alone; `aNeoRunUpAgainstItsPillarJumpsFromTheFaceAndNotFromClearOfIt` pins the triage's other half -
+`committed` stays independent of W3's overlap, since a body against its pillar is committed with its box still
+overlapping the take-off; that row and `aSprintStepPastTheTakeOffsEdgeStillJumpsTheHop` are regression guards -
+green before the change as well). **Also here**: `inAim` now admits a body exactly on a band's edge
+(`BAND_EPSILON`), which the unit case above measures at the pane's near edge (`aBodyOnTheBandsFarEdgeIsInsideIt`
+fails with it 0), and a new `PathWalkerIT.theBotRunsUpTheTakeOffsFileIntoANeoAndSwingsItAtFastestPace` (with
+`runUpNeo`: a one-block lane over the void ending on the take-off, pillar on its row, landing two off) is the
+server's first run-up to a seam at a sprint - leap pressed three ticks in with the tick before it grounded,
+never in the air. It does *not* go red on the old `committed`: the cell test it replaces was already never true
+in a run-up on the live engine, because the tick the track moves the cursor is the tick the heading is handed
+out, so the stride the review named is taken at the face, not past it - the unit rows carry the red proof and
+this row carries the shape. Gates: `:core:test` green, 191 tests (7 new), `spotlessApply`/`spotlessCheck` clean
+for `core` and `bots-test-host`; the new IT row green 3 runs in a row, and the swing, pane-window and diagonal
+parkour ITs re-run green. A full `--tests "*PathWalkerIT"` (70) leaves 4 failures, all of which reproduce with
+this session's three files `git stash`ed: `aHoleBesideTheLineAndAPillarOnItAreWalkedRound` (red since `1b9918c`,
+re-pinned by session WH), `theBotLeavesALadderOrAVineForAJumpAcrossAGapAtFastestPace` (W12's intended-physics
+rows, awaiting W1), `aVanillaZombiePathIsWalked` (the known flake) and `aHungryBotAtTheFastestPaceWalksWithoutJumping`
+- the last is not caused by this session's rows but is Package B's neighbour: the trace shows `sprintForGaps` true
+from the walk's first dispatch, before `PathC` resolves the hungry pace (`canSprintForGaps` reads
+`pacing.sprintForGaps`, default `true` in `PathFinder`'s builder), and at that pace the take-off window is never
+held so no jump is pressed and the bot STUCKs at x 1.66. It needs W1 (gate `gapNeedsSprint` on `hungry`).
 
 ## Design Notes
 
