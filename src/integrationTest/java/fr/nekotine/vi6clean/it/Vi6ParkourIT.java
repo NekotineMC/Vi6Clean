@@ -69,14 +69,14 @@ import org.junit.jupiter.api.Test;
  * at its spot {@code 189 10 99}, through the hole {@code 189 10 100} or beside
  * the iron bars' stub at {@code 190 10 100} (a post since Story 7.16): the walk
  * asserts the hop and the box, not which of the two cells it passes.</li>
- * <li>{@link #aBotClimbsTheSecretariatLadderAndLeapsIntoTheHall}: from the
- * ladder's foot {@code 197 9 151} up to the bottom slab, the straight
+ * <li>{@link #aBotClimbsTheSecretariatLadderAndLeapsIntoTheHall}: one search
+ * from the ladder's foot {@code 197 9 151} up to the bottom slab, the straight
  * head-hitter PARKOUR jump onto the terracotta edge {@code 199 13 150}, then
  * the pane strip walk down past the wall hole {@code 199 13 146} into the
- * Secretariat box at {@code 200 13 147}. The search cuts the corner with a
- * (2,1) diagonal hop onto {@code 199 13 149}, but under the map's 2.5 ceiling
- * the body grazes the sill's face and falls; this walks the route it
- * flies.</li>
+ * Secretariat box at {@code 200 13 147}. The search refuses the (2,1) corner
+ * hop onto {@code 199 13 149} it once cut with: a capped diagonal is judged by
+ * the arc's height at the landing's lip, where the body grazed the sill's face
+ * and fell.</li>
  * <li>{@link #theWindowEdgeOfSecretariatAIsReachedOntoThePaneStrip}: the spec's
  * route (a), the window jump onto the terracotta edge at {@code 199 13 150}
  * beside the panes and the strip walk on.</li>
@@ -133,6 +133,12 @@ class Vi6ParkourIT {
 	 * The window's terracotta edge, route (a)'s landing: its feet cell is the pane.
 	 */
 	private static final Cell WINDOW_A = new Cell(199, 13, 150);
+
+	/**
+	 * The window's corner-cut: the (2,1) hop onto it the C2b body fell from, now
+	 * refused by the search.
+	 */
+	private static final Cell WINDOW_CORNER = new Cell(199, 13, 149);
 
 	/**
 	 * Route (b)'s goal on the pane strip: walked to, the (2,2) hop onto it refused.
@@ -212,13 +218,16 @@ class Vi6ParkourIT {
 	 *            the feet cells walked to in order, each from where the last ended
 	 * @param hops
 	 *            cells whose path points must be hinted {@link PathMove#PARKOUR}
+	 * @param noHops
+	 *            cells whose path points must never be hinted
+	 *            {@link PathMove#PARKOUR}
 	 * @param through
 	 *            cells every followed path of the case must pass
 	 * @param box
 	 *            the exit whose box the walk must end inside, or {@code null}
 	 */
 	private record Route(String label, Cell start, List<Cell> legs, Pace pace, List<Check> checks, List<String> hops,
-			List<String> through, @org.jetbrains.annotations.Nullable String box, Region region) {
+			List<String> noHops, List<String> through, @org.jetbrains.annotations.Nullable String box, Region region) {
 	}
 
 	/** One tick of the walking bot. */
@@ -308,19 +317,19 @@ class Vi6ParkourIT {
 
 	@Test
 	void aBotClimbsTheSecretariatLadderAndLeapsIntoTheHall() throws Exception {
-		// C2b re-scope, per the spec's Change Log: the search cuts the window
-		// corner with a (2,1) diagonal hop onto 199 13 149, but under the map's
-		// 2.5 ceiling the arc comes down against the sill's face 0.03 below its
-		// top and the body slides into the void (the Implementation Notes' C2b
-		// paragraph). The escape walked here is the route the search offers that
-		// the body flies: the straight head-hitter jump onto 199 13 150, then the
-		// pane strip down past the hole into the box.
-		walksTo(secretariat(Pace.FASTEST, List.of(WINDOW_A, SECRET_SPOT), List.of(WINDOW_A), List.of(SECRET_HOLE)));
+		// C2c: the search judges a capped diagonal by the arc's height at the
+		// landing's lip, so the (2,1) corner hop onto 199 13 149 that the C2b body
+		// fell from is refused, and the route is one search again: the straight
+		// head-hitter jump onto 199 13 150, then the pane strip down past the hole
+		// into the box.
+		walksTo(secretariat(Pace.FASTEST, List.of(SECRET_SPOT), List.of(WINDOW_A), List.of(WINDOW_CORNER),
+				List.of(SECRET_HOLE)));
 	}
 
 	@Test
 	void theWindowEdgeOfSecretariatAIsReachedOntoThePaneStrip() throws Exception {
-		walksTo(secretariat(Pace.FASTEST, List.of(WINDOW_A, SECRET_SPOT), List.of(WINDOW_A), List.of(WINDOW_A)));
+		walksTo(secretariat(Pace.FASTEST, List.of(WINDOW_A, SECRET_SPOT), List.of(WINDOW_A), List.of(),
+				List.of(WINDOW_A)));
 	}
 
 	@Test
@@ -329,9 +338,9 @@ class Vi6ParkourIT {
 		// headroom caps the arc at 0.70 and a (2,2) corner hop onto the edge lands
 		// well short (ParkourReachIT's win-25-2-2 fell; the (2,2) only lands from
 		// 3.0), so R's reach law refuses the hop and the route walks the last cell
-		// instead. Which corner-cut the search does offer (the (2,1) onto 149) the
-		// body cannot fly on this reveal either, see the Implementation Notes' C2b
-		// paragraph, so this pins only the refusal and the walked edge.
+		// instead. The (2,1) corner-cut onto 149 is refused by the search too since
+		// C2c, a capped diagonal judged at the landing's lip, so this pins only the
+		// refusal and the walked edge.
 		try (var capture = new LogCapture()) {
 			var round = Vi6Fights.round(1);
 			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
@@ -405,10 +414,11 @@ class Vi6ParkourIT {
 								block -> block.getType() == Material.MYCELIUM),
 						new Check(JARDIN_HOLE, "the hole", Vi6ParkourIT::standable),
 						new Check(JARDIN_SPOT, "the exit spot", Vi6ParkourIT::standable)),
-				List.of(new Cell(190, 10, 101).toString()), List.of(), JARDIN, JARDIN_REGION);
+				List.of(new Cell(190, 10, 101).toString()), List.of(), List.of(), JARDIN, JARDIN_REGION);
 	}
 
-	private static Route secretariat(Pace pace, List<Cell> legs, List<Cell> hops, List<Cell> through) {
+	private static Route secretariat(Pace pace, List<Cell> legs, List<Cell> hops, List<Cell> noHops,
+			List<Cell> through) {
 		var checks = List.of(
 				new Check(LADDER_FOOT, "the ladder's foot, solid under it",
 						block -> Tag.CLIMBABLE.isTagged(block.getType()) && solid(block.getRelative(BlockFace.DOWN))),
@@ -427,14 +437,14 @@ class Vi6ParkourIT {
 						block -> block.getType() == Material.MYCELIUM),
 				new Check(SECRET_SPOT, "the exit spot", Vi6ParkourIT::standable));
 		return new Route("the Secretariat from the ladder's foot at " + pace, LADDER_FOOT, legs, pace, checks,
-				hops.stream().map(Cell::toString).toList(), through.stream().map(Cell::toString).toList(), SECRETARIAT,
-				SECRET_REGION);
+				hops.stream().map(Cell::toString).toList(), noHops.stream().map(Cell::toString).toList(),
+				through.stream().map(Cell::toString).toList(), SECRETARIAT, SECRET_REGION);
 	}
 
 	/**
 	 * Probes the route's cells, then walks each leg with the bot of a fresh round
-	 * at the route's pace, and asserts the arrival, the clean run, the hops and the
-	 * cells every path passes.
+	 * at the route's pace, and asserts the arrival, the clean run, the hops, the
+	 * cells that stayed unhopped and the cells every path passes.
 	 */
 	private void walksTo(Route route) throws Exception {
 		try (var capture = new LogCapture()) {
@@ -532,6 +542,9 @@ class Vi6ParkourIT {
 				var missingHops = route.hops().stream().filter(cell -> !parkour.contains(cell)).toList();
 				assertEquals(List.of(), missingHops, "the walk of " + route.label() + " never leapt (PARKOUR) at "
 						+ missingHops + ": PARKOUR points " + parkour);
+				var refusedHops = route.noHops().stream().filter(parkour::contains).toList();
+				assertEquals(List.of(), refusedHops, "the walk of " + route.label() + " leapt (PARKOUR) onto "
+						+ refusedHops + ": PARKOUR points " + parkour);
 				var missingThrough = route.through().stream().filter(cell -> !followed.contains(cell)).toList();
 				assertEquals(List.of(), missingThrough,
 						"the walk of " + route.label() + " never passed " + missingThrough + ": points " + followed);
