@@ -70,17 +70,20 @@ import org.junit.jupiter.api.Test;
  * the iron bars' stub at {@code 190 10 100} (a post since Story 7.16): the walk
  * asserts the hop and the box, not which of the two cells it passes.</li>
  * <li>{@link #aBotClimbsTheSecretariatLadderAndLeapsIntoTheHall}: from the
- * ladder's foot {@code 197 9 151} up to the bottom slab, then a diagonal
- * PARKOUR leap to the open leaf {@code 198 12 147}, through the wall hole
- * {@code 199 13 146} and into the Secretariat box at {@code 200 13 147}. This
- * is the route the search finds at {@link Pace#FASTEST}; it does not walk the
- * pane strip.</li>
- * <li>{@link #theWindowEdgeOfSecretariatAIsReachedOntoThePaneStrip} and
- * {@link #theWindowEdgeOfSecretariatBIsReachedOntoThePaneStrip}: the spec's
- * routes (a) and (b), the window jump onto the terracotta edge at
- * {@code 199 13 150} or {@code 199 13 148} and the walk along the pane strip.
- * The search reads glass panes as their collision shape (no post), so it cannot
- * stand on either landing: these fail at the search, see the report.</li>
+ * ladder's foot {@code 197 9 151} up to the bottom slab, the straight
+ * head-hitter PARKOUR jump onto the terracotta edge {@code 199 13 150}, then
+ * the pane strip walk down past the wall hole {@code 199 13 146} into the
+ * Secretariat box at {@code 200 13 147}. The search cuts the corner with a
+ * (2,1) diagonal hop onto {@code 199 13 149}, but under the map's 2.5 ceiling
+ * the body grazes the sill's face and falls; this walks the route it
+ * flies.</li>
+ * <li>{@link #theWindowEdgeOfSecretariatAIsReachedOntoThePaneStrip}: the spec's
+ * route (a), the window jump onto the terracotta edge at {@code 199 13 150}
+ * beside the panes and the strip walk on.</li>
+ * <li>{@link #theSearchRefusesTheSecretariatTwoByDiagonalUnderTheLowCeiling}:
+ * the spec's route (b) re-scoped to its search-side rule — the (2,2) corner hop
+ * onto {@code 199 13 148} is refused under the 2.5 ceiling (it needs 3.0), so
+ * the edge is walked to, never hopped onto.</li>
  * <li>{@link #theSearchFindsNoWindowJumpAtWalkPace}: the Secretariat window is
  * refused at {@link Pace#WALK} (the head-hitter's ceiling), so no PARKOUR hop
  * appears in the walking search.</li>
@@ -131,11 +134,10 @@ class Vi6ParkourIT {
 	 */
 	private static final Cell WINDOW_A = new Cell(199, 13, 150);
 
-	/** Route (b)'s landing on the pane strip. */
+	/**
+	 * Route (b)'s goal on the pane strip: walked to, the (2,2) hop onto it refused.
+	 */
 	private static final Cell WINDOW_B = new Cell(199, 13, 148);
-
-	/** The open leaf under the diagonal leap's landing in the hall. */
-	private static final Cell HALL_LANDING = new Cell(198, 13, 147);
 
 	/** The wall hole into the Secretariat box, its mycelium under it. */
 	private static final Cell SECRET_HOLE = new Cell(199, 13, 146);
@@ -306,7 +308,14 @@ class Vi6ParkourIT {
 
 	@Test
 	void aBotClimbsTheSecretariatLadderAndLeapsIntoTheHall() throws Exception {
-		walksTo(secretariat(Pace.FASTEST, List.of(SECRET_SPOT), List.of(HALL_LANDING), List.of(SECRET_HOLE)));
+		// C2b re-scope, per the spec's Change Log: the search cuts the window
+		// corner with a (2,1) diagonal hop onto 199 13 149, but under the map's
+		// 2.5 ceiling the arc comes down against the sill's face 0.03 below its
+		// top and the body slides into the void (the Implementation Notes' C2b
+		// paragraph). The escape walked here is the route the search offers that
+		// the body flies: the straight head-hitter jump onto 199 13 150, then the
+		// pane strip down past the hole into the box.
+		walksTo(secretariat(Pace.FASTEST, List.of(WINDOW_A, SECRET_SPOT), List.of(WINDOW_A), List.of(SECRET_HOLE)));
 	}
 
 	@Test
@@ -315,8 +324,42 @@ class Vi6ParkourIT {
 	}
 
 	@Test
-	void theWindowEdgeOfSecretariatBIsReachedOntoThePaneStrip() throws Exception {
-		walksTo(secretariat(Pace.FASTEST, List.of(WINDOW_B, SECRET_SPOT), List.of(WINDOW_B), List.of(WINDOW_B)));
+	void theSearchRefusesTheSecretariatTwoByDiagonalUnderTheLowCeiling() throws Exception {
+		// C2b re-scope of route (b), per the spec's Change Log: the slab's 2.5 of
+		// headroom caps the arc at 0.70 and a (2,2) corner hop onto the edge lands
+		// well short (ParkourReachIT's win-25-2-2 fell; the (2,2) only lands from
+		// 3.0), so R's reach law refuses the hop and the route walks the last cell
+		// instead. Which corner-cut the search does offer (the (2,1) onto 149) the
+		// body cannot fly on this reveal either, see the Implementation Notes' C2b
+		// paragraph, so this pins only the refusal and the walked edge.
+		try (var capture = new LogCapture()) {
+			var round = Vi6Fights.round(1);
+			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
+			var finder = finder();
+			var held = PaperServer.onMain(() -> hold(SECRET_REGION.from().feet(game().getWorld()),
+					SECRET_REGION.to().feet(game().getWorld()), MARGIN));
+			try {
+				var from = PaperServer.onMain(() -> LADDER_FOOT.feet(game().getWorld()));
+				var goal = PaperServer.onMain(() -> WINDOW_B.feet(game().getWorld()));
+				var path = search(finder, from, goal, Pace.FASTEST);
+				var points = withMoves(path);
+				logger.info("parkour the window's two-by diagonal at FASTEST: reached " + path.canReachFinalPoint()
+						+ ", points " + points);
+				assertTrue(path.canReachFinalPoint(),
+						"the search cannot reach the window's edge B " + WINDOW_B + " at FASTEST: points " + points);
+				assertFalse(points.contains(WINDOW_B + " PARKOUR"), "the search hopped the (2,2) diagonal onto the"
+						+ " window's edge B under its 2.5 ceiling, which the body drops short of: points " + points);
+				assertTrue(points.contains(WINDOW_B + " WALK"),
+						"the search did not walk the last cell onto the" + " window's edge B: points " + points);
+				assertTrue(round != null);
+			} finally {
+				PaperServer.onMain(() -> {
+					release(held);
+					return null;
+				});
+			}
+			assertCleanLog(capture);
+		}
 	}
 
 	@Test
@@ -461,6 +504,7 @@ class Vi6ParkourIT {
 					var path = walk.path == null ? List.<String>of() : withMoves(walk.path);
 					logger.info("parkour " + route.label() + " leg " + i + ": " + walk.status + " at " + at.toVector()
 							+ " after " + walk.samples.size() + " ticks, statuses " + walk.statuses + ", path " + path);
+
 					assertNotNull(walk.path, "the walker never had a path on leg " + i + " of " + route.label());
 					assertEquals(WalkStatus.ARRIVED, walk.status,
 							"leg " + i + " " + route.legs().get(i) + " of " + route.label() + " ended " + walk.statuses
