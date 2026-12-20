@@ -156,8 +156,8 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
 - [x] W0 `PathWalker` + `PathWalkerTest`: while the body's feet or eye block is water (read through `Clearance`, no `Body` change), hold jump along with the move's other keys. Nothing else changes.
 - [x] M1b `SwimReachIT` + `SwimReach`: re-measure rise, float band, bank exits (+1, +1.5, +2), surface speed and breath with W0's held jump, at WALK and FASTEST. Restate the constants and their Javadoc from the new rows.
 
-- [ ] W0b `PathWalker` + `PathWalkerTest`: the dip-and-rise bank exit. When the body is in deep water at a path point whose next point is a bank (a floor higher than the water), with its box against the bank's face and its feet below the probe gate (bank top − 0.6), it releases jump until its feet are low enough to rise into the wall, then holds forward, jump and, when `canSprint()`, sprint. Constants come from `SwimReach`. A body that cannot climb out within a bounded number of tries is STUCK at the wall.
-- [ ] M1c `SwimReachIT` + `SwimReach`: measure W0b. From a surface float at WALK and FASTEST, every bob phase, onto banks at +1.0, +1.5 and +2.0: climbed or not, ticks, minimum air. Pin the exit time and the highest bank as constants.
+- [x] W0b `PathWalker` + `PathWalkerTest`: the dip-and-rise bank exit. When the body is in deep water at a path point whose next point is a bank (a floor higher than the water), with its box against the bank's face and its feet below the probe gate (bank top − 0.6), it releases jump until its feet are low enough to rise into the wall, then holds forward, jump and, when `canSprint()`, sprint. Constants come from `SwimReach`. A body that cannot climb out within a bounded number of tries is STUCK at the wall.
+- [ ] M1c `SwimReachIT` + `SwimReach`: measure W0b. From a surface float at WALK and FASTEST, every bob phase, onto banks at +1.0, +1.5 and +2.0: climbed or not, ticks, minimum air. Pin the exit time and the highest bank as constants. Re-pin `SwimReachIT:330` (a walked rise now stands on +1.0 and +1.5), and measure the provisional `EXIT_DIP`, `EXIT_TRIES`, `EXIT_RISE_STALL` and `EXIT_RISE_GAIN` (W0b review row 6).
 
 *Acceptance (parallel with M1, Vi6 only):*
 - [x] V1 `Vi6SwimIT` (real map, `map()`).
@@ -166,12 +166,9 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
   - Committed red, with its failure recorded.
 
 *Search (sequential):*
-- [ ] S1 `BlockModel`, `Cell`, `SnapshotView` + unit seam. Seagrass and kelp become LIQUID; bubble columns, lava and waterlogged non-floors stay BLOCKED. Adds a `BlockModel.read` unit seam (closes the 7.16 T25 deferred entry).
-- [ ] S2 `AStarSearch` + `AStarSearchTest`:
-  - the surface-swim cell (feet LIQUID, head OPEN), wading, and `SWIM` moves at the measured cost;
-  - entering from a bank (step or drop ≤ `MAX_DROP`) and climbing out within the measured bank rise;
-  - lava and rule rows;
-  - heuristic admissibility.
+- [x] S1 `BlockModel`, `Cell`, `SnapshotView` + unit seam. Seagrass and kelp become LIQUID; bubble columns, lava and waterlogged non-floors stay BLOCKED. Adds a `BlockModel.read` unit seam (closes the 7.16 T25 deferred entry).
+- [ ] S2a `AStarSearch` + `AStarSearchTest` + `PathMove`: the surface cell (feet LIQUID, head OPEN, over water or a floor), straight and diagonal `SWIM` moves on one level at the measured swim and wade costs, in and out at the same level, lava and rule rows, heuristic admissibility. Fixes the S1 review row 9 comment. (Split from S2 on 2026-12-20 so the search can start while M1c measures the exit.)
+- [ ] S2b `AStarSearch` + `AStarSearchTest`: entering from a bank (step down or drop ≤ `MAX_DROP` into water) and climbing out onto a bank up to `BANK_RISE_MAX`, priced with M1c's `EXIT_STAND_TICKS`. Needs M1c.
 - [ ] S3 `AStarSearch` + `AStarSearchTest`: a start below the surface rises to it (the `settle` / `stoodOn` path), and the Start in water row.
 - [ ] S4 `PathFinderIT`: real-block rows for each search row of the matrix; re-scope `crossesGap`.
 
@@ -276,6 +273,8 @@ The review confirmed `BotPlayer` mirrors vanilla's `jump`, `jumpInLiquid`, `trav
 
 ## Spec Change Log
 
+**Batch run after W0, M1b, S1 and W0b (NekotineCore `27ade9c`), 2026-12-20.** NekotineCore `:bots-test-host:integrationTest`: 235 tests, 1 failed, `SwimReachIT` (the M1b pin W0b broke on purpose; M1c re-pins it). Vi6 `integrationTest`: 168 tests, 1 failed, `Vi6SwimIT` (the finish line). It now fails one assertion later (`Vi6SwimIT.java:275`): a path searched from the pond is adopted, but it does not reach its final point.
+
 ## Review Triage Log
 
 **M1 review (OpenCode reviewer, read-only, plus Claude), 2026-12-20.** Every finding goes to M1b, which re-measures in the same two files.
@@ -330,6 +329,35 @@ The review confirmed `BotPlayer` mirrors vanilla's `jump`, `jumpInLiquid`, `trav
 | 6 | OC | Report silent on removed constants | low | Fixed |
 | 7 | OC | Scratch left over; stale report path | low | Fixed |
 | 8 | OC | Is `BotPlayer` water physics vanilla? | false | It is, line by line; a client climbs reliably only by rising from below, hence the dip-and-rise decision |
+
+**S1 review (OpenCode reviewer, read-only, plus Claude), 2026-12-20.** The reviewer compared every branch of the old and new `read`: apart from the four plants, nothing reads differently, and laziness is kept. Every LIQUID reader (`sweptVoid`, `takesOffFrom`, `ceilingRise`, `airOrWater`, `fliesOver`, `capsColumn`, `openCell`) is right for a plant with no collision box.
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | OC | Class Javadoc still files liquids under BLOCKED | medium | Fixed in S1 |
+| 2 | OC+Claude | A test labelled "ladder" uses a door leaf's boxes | medium | Fixed in S1: relabelled |
+| 3 | OC+Claude | The `state()` proxy answers null instead of refusing; full `java.lang.reflect.Proxy` name | low | Fixed in S1: it throws |
+| 4 | OC | `classifyMaterial` returning null and the moss/firefly OPEN branch are unpinned | low | Fixed in S1 |
+| 5 | OC | Four positional booleans at the `classifyTags` call | low | Dropped: inherent to the seam, read-level covered by PathFinderIT |
+| 6 | OC+Claude | `PathWalker` comment says BlockModel reads plants BLOCKED | low | W2 (W0b holds `PathWalker` now) |
+| 7 | OC | The author's report overstates `fliesOver` (only the row under the feet changed) | low | Dropped: scratch report, not committed |
+| 8 | OC | `Reading.LIQUID` constant doc names water only | low | Fixed in S1 |
+| 9 | OC | `AStarSearch` says "the grid has seven cells" (pre-existing) | low | S2 (first package to touch `AStarSearch`) |
+
+**W0b review (OpenCode reviewer, read-only, plus Claude), 2026-12-20.** Outcome before fixes (SwimReachIT, 600-tick stall budget): at WALK the walker stands on +1.0 and +1.5 banks after one dip and rise; +2.0 ends STUCK after 3 tries; FASTEST rows unchanged; lowest air 270 or more. `SwimReachIT:330` (a walked rise never stands) fails as expected; M1c re-pins it.
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | Claude+OC | The walker's stall watchdog (default 40 ticks, 3D distance to the cursor) runs before the exit and ends a walked exit STUCK mid-dip | high | Fixed in W0b: no stall accounting while an exit is armed; fresh budget on hand-back; unit test with the default 40 |
+| 2 | Claude+OC | Breath bound is per phase (worst case 900 ticks), not the whole manoeuvre | medium | Fixed in W0b: one whole-exit counter capped at 150 |
+| 3 | OC | Once armed, the exit never re-checks the body (dry ground, a climb appearing) | medium | Fixed in W0b: disarm on dry ground or a climb |
+| 4 | OC | The "water covers the deck" test never reaches the surface rule | medium | Fixed in W0b |
+| 5 | OC | The dip's onGround stop is untested; the tries test does not pin 3 | low | Fixed in W0b |
+| 6 | OC | `EXIT_RISE_STALL`/`EXIT_RISE_GAIN` rationale is wrong and they are hand-picked | low | Fixed in W0b: reworded, provisional for M1c |
+| 7 | OC | The dip timeout counts a try for a rise that never ran | low | Fixed with 2 |
+| 8 | OC | Arming on a corner contact or an aimed bank point | low | Fixed in W0b |
+
+After the fixes (PathWalkerIT + SwimReachIT once): same outcomes; +1.5 WALK banks stand about 8 ticks sooner without bobbing over the wall top. `:core:test` 462 green after the merge.
 
 ## Verification
 
