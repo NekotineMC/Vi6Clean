@@ -25,6 +25,8 @@ Bots used to only walk, move in 45° block-centre zigzags, and find no path thro
 - Story 7.15: Bots climb scaffolding
 - Story 7.16: Bots take parkour jumps
 - Story 7.17: Bots swim
+- Story 7.21: A roaming thief paces up when walking finds no way
+- Story 7.22: Every Solar Industries thief spawn reaches its entrance
 - Story 7.19: Bots take deeper drops where fall damage is off
 - Story 7.11: The unattended run shows the movement gains
 
@@ -45,11 +47,11 @@ Bots used to only walk, move in 45° block-centre zigzags, and find no path thro
 - **Test placement:** library behaviour is tested in NekotineCore `bots-test-host` structures. Vi6 behaviour (chases, exits such as Camion, Jardin and Secretariat in `Vi6StealIT`, Hangar spawn) is tested in Vi6 integration tests on the Solar Industries map. That map is reached through `map()`, never through the dev-only dimension name `vi6clean:solar_industries`. Checks that need a real client run on the dev server and are summarized in `dev-server-check-7-11.md`.
 - **Human decisions to respect:**
   - Guard bots run at fastest pace when roaming too, not only in chases (7.11).
-  - A roaming thief whose walking search finds no way re-searches at fastest pace for that leg only, and never paces up for a goal no pace reaches (7.17).
+  - A roaming thief whose walking search finds no way re-searches at fastest pace for that leg only, and never paces up for a goal no pace reaches (7.21).
   - Players drop off any block when that is faster, and fall damage is off in Vi6. The drop bound is read from the world's `FALL_DAMAGE` game rule at snapshot time, and stays 3 when fall damage is on (7.19).
 - **Non-goals:**
   - keeping velocity across a relative teleport;
-  - thief pace and stamina management (except the 7.17 pace-up);
+  - thief pace and stamina management (except the 7.21 pace-up);
   - switching a guard to another thief mid-search;
   - `ClientTrackModule` fixes.
 
@@ -78,7 +80,7 @@ Bots used to only walk, move in 45° block-centre zigzags, and find no path thro
   - 7.8 (collision shapes, step height) underpins 7.9 (sneak gaps), 7.10 (ladder starts, exit probe), 7.18 (thin posts), and the climbing stories 7.14 and 7.15.
   - 7.14 closes the 7.8 edge-cell goal entry, and its Camion route depends on 7.18's ledge pass.
   - 7.16 takes over the parkour half of 7.10's exits (Jardin, Secretariat).
-  - 7.17 handles the Jardin pond and the Hangar spawn slab, and may lean on 7.4's gap jumps.
+  - 7.17 handles the Jardin pond (swimming). 7.21 adds the roaming thief's pace-up. 7.22 gets every Solar Industries spawn, the Hangar slab included, to its entrance, and depends on 7.17 and 7.21 (split 2026-12-20).
   - 7.19 must respect 7.13's node budget.
 - **Vi6 work:**
   - 7.6 moves the fight helpers out of `Vi6ChaseIT` into a shared IT support class, keeping one `vi6Bots()` and one round set-up.

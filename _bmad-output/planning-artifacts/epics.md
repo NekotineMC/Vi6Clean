@@ -1643,19 +1643,53 @@ So that no bot is stuck for good in a pond.
 **When** it searches again
 **Then** it swims out and leaves the map
 
+**Split 2026-12-20:** the pace-up rule is Story 7.21; the Hangar spawn and the per-spawn entrance IT are Story 7.22.
+
+**Deferred work closed:** the Story 7.2 Jardin pond entry.
+
+### Story 7.21: A roaming thief paces up when walking finds no way
+
+**Implements:** FR9, FR10, NFR10
+
+As a Vi6 player,
+I want a thief bot that cannot reach its goal at walking pace to try a faster pace,
+So that a gap only a sprint jump clears does not stop it for good.
+
+**Acceptance Criteria:**
+
+**Given** a thief bot roaming at walking pace whose search finds no way to its goal (no path, or a partial one)
+**When** a faster pace would reach it (a gap only a sprint jump clears)
+**Then** it searches again at fastest pace, walks that leg at fastest pace, and goes back to walking pace once there; it does not pace up for a goal no pace reaches, and a thief out of stamina falls back as Story 7.3 requires (human decision 2026-12-13)
+
+**Given** a thief bot roaming at walking pace whose goal is reached at walking pace
+**When** it searches
+**Then** it never paces up, and its pace and stamina use are unchanged
+
+**Split from Story 7.17 (2026-12-20).**
+
+### Story 7.22: Every Solar Industries thief spawn reaches its entrance
+
+**Implements:** FR9, FR10, NFR10
+
+As a Vi6 player,
+I want a thief bot to get into the map whichever entrance it picks,
+So that no thief stays on its spawn for a whole infiltration.
+
+**Acceptance Criteria:**
+
 **Given** a thief bot that picked the Hangar entrance on Solar Industries, whose spawn (107.5 9 96.5) is a lone slab in a pool, 2 water blocks (z 97-98) from the floor at 107 9 99
 **When** infiltration starts
 **Then** it gets off the slab, by swimming or by a sprint gap jump, walks through the Hangar trigger box and is inside (on 2026-12-12 both thief bots stayed on the slab for the whole infiltration, see `deferred-work.md`)
-
-**Given** a thief bot roaming at walking pace whose search finds no way to its goal (no path, or a partial one)
-**When** a faster pace would reach it (a gap only a sprint jump clears, as off the Hangar slab)
-**Then** it searches again at fastest pace, walks that leg at fastest pace, and goes back to walking pace once there; it does not pace up for a goal no pace reaches, and a thief out of stamina falls back as Story 7.3 requires (human decision 2026-12-13)
 
 **Given** every thief spawn of Solar Industries
 **When** a Vi6 IT searches from the spawn to its entrance trigger box, with the entering thief's rule at the pace it would use (walking, then fastest)
 **Then** every entrance is reachable, so a thief bot gets in whichever entrance it picks (today the roaming IT spawns every thief at one entrance, and the others teleport thieves into the trigger box)
 
-**Deferred work closed:** the Story 7.2 Jardin pond entry, and the Hangar spawn entry (2026-12-13).
+**Depends on:** Story 7.17 (swimming) and Story 7.21 (pace-up).
+
+**Deferred work closed:** the Hangar spawn entry (2026-12-13).
+
+**Split from Story 7.17 (2026-12-20).**
 
 ### Story 7.19: Bots take deeper drops where fall damage is off
 
@@ -1742,7 +1776,7 @@ So that Epic 8's 2v2 with real players starts from bots that sprint, reach the e
 ### Non-goals of Epic 7
 
 - Keeping a bot's velocity across a relative teleport (Story 6.1 entry; low priority, stays deferred).
-- Thief pace and stamina management: when a thief bot spends or saves stamina, and how fast it roams outside a chase. Exception (2026-12-13): a roaming thief paces up when walking finds no way (Story 7.17).
+- Thief pace and stamina management: when a thief bot spends or saves stamina, and how fast it roams outside a chase. Exception (2026-12-13): a roaming thief paces up when walking finds no way (Story 7.21).
 - Switching a guard to another thief while it searches (brain logic, not movement; stays deferred).
 - NekotineCore `ClientTrackModule` fixes (parked until the bots work is done).
 
