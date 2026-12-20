@@ -27,6 +27,8 @@ import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.Vi6PathRules;
 import fr.nekotine.vi6clean.constant.InMapState;
+import fr.nekotine.vi6clean.it.Vi6MapSpots.Cell;
+import fr.nekotine.vi6clean.it.Vi6MapSpots.Region;
 import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 import io.papermc.paper.event.player.PlayerFailMoveEvent;
@@ -41,7 +43,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Slab;
@@ -167,47 +168,8 @@ class Vi6ParkourIT {
 		Vi6TestHooks.reset();
 	}
 
-	/**
-	 * A block cell, addressed by its feet coordinates as the search's points are.
-	 */
-	private record Cell(int x, int y, int z) {
-
-		Block block(World world) {
-			return world.getBlockAt(x, y, z);
-		}
-
-		/** @return the feet location at this cell's block centre */
-		Location feet(World world) {
-			return new Location(world, x + 0.5, y, z + 0.5);
-		}
-
-		@Override
-		public String toString() {
-			return x + " " + y + " " + z;
-		}
-	}
-
 	/** One cell and what the map must still say about it. */
 	private record Check(Cell cell, String what, Predicate<Block> holds) {
-	}
-
-	/** A box of cells: probed for the message of a walk that did not arrive. */
-	private record Region(Cell from, Cell to) {
-
-		String describe(World world) {
-			var out = new ArrayList<String>();
-			for (int y = from.y(); y <= to.y(); y++) {
-				for (int z = from.z(); z <= to.z(); z++) {
-					for (int x = from.x(); x <= to.x(); x++) {
-						var block = world.getBlockAt(x, y, z);
-						if (block.getType() != Material.AIR) {
-							out.add(x + " " + y + " " + z + " " + block.getBlockData());
-						}
-					}
-				}
-			}
-			return String.join(", ", out);
-		}
 	}
 
 	/**

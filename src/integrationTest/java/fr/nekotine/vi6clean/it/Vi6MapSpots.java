@@ -13,8 +13,13 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
@@ -25,8 +30,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Spots of the loaded map and moves onto them, shared by the bot ITs: standable
- * spots in a box, a real step into a box, entering the map as a thief, and the
- * thief spawn with a standable entrance and exit of its name.
+ * spots in a box, a real step into a box, entering the map as a thief, the
+ * thief spawn with a standable entrance and exit of its name, and the
+ * {@link Cell} and {@link Region} probes a moved map fails with.
  */
 final class Vi6MapSpots {
 
@@ -189,5 +195,117 @@ final class Vi6MapSpots {
 
 	static InMapPhasePlayerWrapper inMapWrapper(Player player) {
 		return Ioc.resolve(WrappingModule.class).getWrapper(player, InMapPhasePlayerWrapper.class);
+	}
+
+	/**
+	 * @return the name of the first exit whose box (expanded by one) holds
+	 *         {@code at}, or {@code null} with none; main thread only
+	 */
+	static @Nullable String exitContaining(Vector at) {
+		return map().getExits().entrySet().stream()
+				.filter(e -> e.getValue() != null && e.getValue().clone().expand(1).contains(at)).map(Map.Entry::getKey)
+				.findFirst().orElse(null);
+	}
+
+	/**
+	 * Water plants a swimmer floats through (Story 7.17): the ones the pond holds.
+	 */
+	private static final Set<Material> WATER_PLANTS = Set.of(Material.SEAGRASS, Material.TALL_SEAGRASS, Material.KELP,
+			Material.KELP_PLANT);
+
+	/** @return whether {@code block} is one of the {@link #WATER_PLANTS} */
+	static boolean waterPlant(Block block) {
+		return WATER_PLANTS.contains(block.getType());
+	}
+
+	/**
+	 * A block cell, addressed by its feet coordinates as the search's points are.
+	 */
+	record Cell(int x, int y, int z) {
+
+		Block block(World world) {
+			return world.getBlockAt(x, y, z);
+		}
+
+		/** @return the feet location at this cell's block centre */
+		Location feet(World world) {
+			return new Location(world, x + 0.5, y, z + 0.5);
+		}
+
+		@Override
+		public String toString() {
+			return x + " " + y + " " + z;
+		}
+	}
+
+	/**
+	 * A box of cells: {@link Region#describe} for the message of a walk that did
+	 * not arrive, {@link Region#probe} for the full table of a water body.
+	 */
+	record Region(Cell from, Cell to) {
+
+		String describe(World world) {
+			var out = new ArrayList<String>();
+			for (int y = from.y(); y <= to.y(); y++) {
+				for (int z = from.z(); z <= to.z(); z++) {
+					for (int x = from.x(); x <= to.x(); x++) {
+						var block = world.getBlockAt(x, y, z);
+						if (block.getType() != Material.AIR) {
+							out.add(x + " " + y + " " + z + " " + block.getBlockData());
+						}
+					}
+				}
+			}
+			return String.join(", ", out);
+		}
+
+		/** @return whether the block at {@code at} is one of the box's cells */
+		boolean holds(Vector at) {
+			return at.getBlockX() >= from.x() && at.getBlockX() <= to.x() && at.getBlockY() >= from.y()
+					&& at.getBlockY() <= to.y() && at.getBlockZ() >= from.z() && at.getBlockZ() <= to.z();
+		}
+
+		/**
+		 * @return one line per liquid or water-plant cell of the box: "x y z MATERIAL",
+		 *         the pond's water as a failure message reads it; main thread only
+		 */
+		List<String> liquid(World world) {
+			var out = new ArrayList<String>();
+			for (int y = from.y(); y <= to.y(); y++) {
+				for (int z = from.z(); z <= to.z(); z++) {
+					for (int x = from.x(); x <= to.x(); x++) {
+						var block = world.getBlockAt(x, y, z);
+						if (block.isLiquid() || waterPlant(block)) {
+							out.add(x + " " + y + " " + z + " " + block.getType());
+						}
+					}
+				}
+			}
+			return out;
+		}
+
+		/**
+		 * @return one line per non-air cell of the box: "x y z MATERIAL data", the
+		 *         {@code data} reading a trapdoor's open/half/facing and the
+		 *         waterlogged flag, suffixed " water" for a water block and " plant"
+		 *         for a {@link #WATER_PLANTS water plant}; main thread only
+		 */
+		List<String> probe(World world) {
+			var out = new ArrayList<String>();
+			for (int y = from.y(); y <= to.y(); y++) {
+				for (int z = from.z(); z <= to.z(); z++) {
+					for (int x = from.x(); x <= to.x(); x++) {
+						var block = world.getBlockAt(x, y, z);
+						var type = block.getType();
+						if (type == Material.AIR) {
+							continue;
+						}
+						out.add(x + " " + y + " " + z + " " + type + " " + block.getBlockData()
+								+ (type == Material.WATER ? " water" : "") + (waterPlant(block) ? " plant" : ""));
+					}
+				}
+			}
+			return out;
+		}
 	}
 }
