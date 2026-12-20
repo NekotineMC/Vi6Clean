@@ -35,6 +35,16 @@ The finish line is a Vi6 IT, written early while it still fails: a thief dropped
 
   No search or walker code is written before the numbers exist. The measurement uses the real `PathWalker`, never a hand-driven rig.
 - A human decision mid-story that adds scope becomes a new story through correct-course, not a new package.
+- **Measure the held jump first (2026-12-20, after M1).** M1 found three things:
+  - the walker only ever taps jump;
+  - a head-dry float never climbed any bank;
+  - only a body in the swimming pose (head under water) rose and got out.
+
+  Package W0 makes the walker hold jump while its body is in water. M1b then re-measures rise, float and bank exits with it. The search waits for those numbers. The "head above water" rule stands if a held jump gets a body out; if it does not, that goes back to the human.
+- **The Jardin finish line is tightened (2026-12-20, after V1).** The probe showed the pond is 1 block deep: water, seagrass and kelp at y 8 over stone at y 7, bubble columns on soul sand at 186 8 102..103. The test as first written passed today: the thief reported STUCK, then got out by luck. `Vi6SwimIT` now asserts three things from the same drop point:
+  - the thief's first search from the water reaches its goal;
+  - the walker reports no STUCK while the body is in liquid;
+  - the thief leaves through the exit it first heads for.
 
 ## Boundaries & Constraints
 
@@ -127,7 +137,7 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
 **Execution.** Each item below is one OpenCode session (default model) in a fresh worktree. Sessions that touch `AStarSearch.java` or `PathWalker.java` run one at a time. After each package: merge, run `:core:test`, then a short review by Claude plus one OpenCode reviewer, triaged in the log below. After each batch: both full IT suites once, in the background.
 
 *Measure:*
-- [ ] M1 `SwimReach` + `bots-test-host` `SwimReachIT`. The real `PathWalker` follows test-built hinted paths through real water, and every row is traced per tick: position, `isInWater`, remaining air, keys.
+- [x] M1 `SwimReach` + `bots-test-host` `SwimReachIT`. The real `PathWalker` follows test-built hinted paths through real water, and every row is traced per tick: position, `isInWater`, remaining air, keys.
   - Rows:
     - the surface swim speed at WALK and FASTEST (sprint key held: speed, pose);
     - rise per tick with jump held, and sink per tick with it released;
@@ -137,8 +147,11 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
     - breath: air lost per tick submerged and regained per tick in air.
   - The constants are pinned in `SwimReach` and asserted. The report goes to `build/it-server/build/reports/swim-reach.md`.
 
+- [ ] W0 `PathWalker` + `PathWalkerTest`: while the body's feet or eye block is water (read through `Clearance`, no `Body` change), hold jump along with the move's other keys. Nothing else changes.
+- [ ] M1b `SwimReachIT` + `SwimReach`: re-measure rise, float band, bank exits (+1, +1.5, +2), surface speed and breath with W0's held jump, at WALK and FASTEST. Restate the constants and their Javadoc from the new rows.
+
 *Acceptance (parallel with M1, Vi6 only):*
-- [ ] V1 `Vi6SwimIT` (real map, `map()`).
+- [x] V1 `Vi6SwimIT` (real map, `map()`).
   - First it probes and records the pond region (x 185..192, y 5..10, z 99..106: water depth, seagrass, trapdoor states) into Implementation Notes.
   - Then it runs the `Vi6StealIT` steal-and-leave flow, places the leaving thief at 187.5 8 102.5, and asserts that it leaves through a `REACHABLE_EXITS` exit within `LEAVE_TIMEOUT_TICKS`, with health unchanged.
   - Committed red, with its failure recorded.
@@ -159,7 +172,7 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
   - in water, hold jump per the measured float, steer to each point, arrival without ground;
   - the bank-exit jump;
   - a body that cannot climb a bank is STUCK, never drowned.
-- [ ] W3 `PathWalker` + `PathWalkerTest`: a fall into water off the path, followed by a re-search from the water; the breath guard (surface when air runs low).
+- [ ] W3 `PathWalker` + `PathWalkerTest`: a body far off its path (a teleport, or a fall into water) makes the walker search again from where the body is (V1 needs this: its first pond path must come without a STUCK); the breath guard (surface when air runs low).
 - [ ] W4 `PathWalkerIT`: a pool crossed and a body dropped into a pool at WALK and FASTEST. Each row asserts `ARRIVED`, no STUCK, no `PlayerFailMoveEvent`, and health unchanged.
 
 *Close:*
@@ -172,9 +185,86 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
 
 ## Implementation Notes
 
+**M1 (measure, OpenCode), 2026-12-20.** NekotineCore `092c577`. `SwimReachIT` runs 9 rows at WALK and FASTEST, 3 rounds each, all driven by the unchanged real `PathWalker`. Pool: 3 deep (water at 200..202, surface 203.0); levels are measured from 202.0. Green 3 runs in a row. Report: `bots-test-host/build/it-server/build/reports/swim-reach.md`, with a CSV trace.
+
+Findings:
+- The walker only taps jump: WALK rows pressed it every ~11 ticks, FASTEST never.
+- A WALK body in deep water sinks at 0.025 b/t to the floor and then makes no progress (review row 1).
+- FASTEST (sprint key) keeps a body at the surface at 0.184 b/t with its head dry, air 300, and no swimming pose. `BotPlayer` never runs the client's `updateSwimming`, so the pose only appears for bodies that start submerged.
+- A body in the pose rises 0.12 b/t from the floor, kicks +0.300 a tick against a wall face, and stood on the +1.0 bank. No head-dry float climbed any bank (+1, +1.5, +2).
+- Wading 1 deep: 0.100 at WALK, 0.208 at FASTEST.
+- Air: 300 max, −1 a tick under water, +4 a tick in air (one row).
+
+Constants as committed:
+
+| Constant | Value |
+|---|---|
+| `SWIM_SPEED` | 0.18 |
+| `CRAWL_SPEED` | 0.01 |
+| `WADE_SPEED` | 0.10 |
+| `WADE_FAST_SPEED` | 0.21 |
+| `SINK_PER_TICK` | 0.025 |
+| `RISE_PER_TICK` | 0.12 |
+| `JUMP_HOP_IN_WATER` | 0.08 |
+| `STEP_KICK` | 0.3 |
+| `FLOAT_LOW` | 0.0 |
+| `FLOAT_HIGH` | 0.25 |
+| `BANK_RISE` | 1.0 |
+| `AIR_MAX` | 300 |
+| `AIR_LOSS_PER_TICK` | 1 |
+| `AIR_GAIN_PER_TICK` | 4 |
+
+M1b restates them.
+
+**V1 probe (Jardin pond, test map), 2026-12-20.**
+- The pond is **1 deep**: water, seagrass and kelp at y 8 over stone and cobblestone at y 7, across x 186..193, z 101..103.
+- Bubble columns (`drag=false`) stand at 186 8 102..103, on soul sand at y 7.
+- Open and closed spruce trapdoors stand at y 9 along x 185 and 187..190.
+- The grass banks have their feet at y 9: z 104 to the south, and 186..187 101 and 190 101..103.
+- The drop cell 187 8 102 is seagrass on stone.
+- The first version of the test passed:
+  - Run 1 left through Jardin 161 ticks after the drop.
+  - Run 3 reported STUCK about 40 ticks after the drop, on the 8-point path to the Jardin hole that starts at y 9. It then got onto the bank at 187.7 9 104.3 and left through Hangar 1448 ticks after the drop.
+  - Health stayed at 20 and air at 300 throughout.
+
+**V1 (acceptance IT, OpenCode), 2026-12-20.** Vi6 `12fb1dd`. `Vi6SwimIT`:
+- `theJardinPondIsWaterUnderTheTrapdoors` probes 180..199 × 5..12 × 95..114. The pond floor is stone or cobblestone at y 7 over sandstone, and the drop cell is seagrass. It passes.
+- `aThiefDroppedIntoTheJardinPondSwimsOutAndLeaves` failed 3 of 3 runs on assertion 1: no path searched from the pond was adopted. After the teleport, the walker keeps the pre-drop Hangar search (36 points from 129 14 106). It never searches again, and it reports STUCK in the seagrass about 34 ticks after the drop. Air stays at 300 and health at 20.
+- **Consequence for W3:** the first path from the pond must come from a search the walker starts when its body is far off its path (a teleport, or a fall into water), not from the brain's search after a STUCK, because assertion 2 forbids STUCK in liquid.
+- `Cell`/`Region` moved into `Vi6MapSpots`. `Vi6ParkourIT` and `Vi6StealIT` stay green.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+**M1 review (OpenCode reviewer, read-only, plus Claude), 2026-12-20.** Every finding goes to M1b, which re-measures in the same two files.
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | OC | `CRAWL_SPEED` averages the sinking phase in; on the floor the body makes no progress (−0.0006 b/t) | high | M1b: split at the floor touch, pin the floor speed, report the `BotPlayer` gap |
+| 2 | OC | FALL_IN "resurfaced" counts the falling ticks, so WALK never really resurfaces | high | M1b: count only after the lowest point; WALK 0, FASTEST 1 |
+| 3 | OC | The posed `SWIM_SPEED` 0.177 is never computed; its window is hand-picked (posed 0.16–0.17 vs head-dry 0.184) | high | M1b: a posed z-slope metric with a stated window, asserted |
+| 4 | OC | "until it drowns" / "walks to zero" are extrapolated | medium | M1b: Javadoc states only what was measured |
+| 5 | OC | The head-dry float claims are written for every pace but are pace-dependent | medium | M1b |
+| 6 | OC | `FLOAT_LOW` says "one block lower"; it is about a quarter | medium | M1b |
+| 7 | OC | `FLOAT_HIGH`'s quoted round values (0.12/0.24) are not in the trace (0.193/0.243/0.218) | medium | M1b |
+| 8 | OC+Claude | `JUMP_HOP_IN_WATER` describes a "held" jump that was only tapped | medium | M1b: re-measure with W0's held jump |
+| 9 | OC | `BANK_RISE` misdescribes the WALK bank rows (they never reached the wall) | medium | M1b |
+| 10 | OC | Some tolerances are too wide, and some claims are not asserted at all | medium | M1b |
+| 11 | OC | Breath regain rests on one row, measured mid-climb | medium | M1b: a regain row in open air after a dive |
+| 12 | OC+Claude | The held-jump rise is missing | medium | W0 + M1b (human decision) |
+| 13 | OC | The rename from the brief's list and small wording slips are not reported | low | M1b |
+
+**V1 review (OpenCode reviewer, read-only, plus Claude), 2026-12-20.** Every finding is fixed in V1 before commit.
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | OC+Claude | Assertion 1 adopted the pre-drop Hangar search (first point 129 14 106), so it passed without any search from the pond | high | Adopt the first path whose first point is within 2 of the drop cell |
+| 2 | OC | The exit at adoption is read from `brain.goal()`, not from the path | medium | Read it from the path's last point |
+| 3 | OC | `watcherFailed` is never asserted | medium | Assert it |
+| 4 | OC | Assertion 3 couples to the brain's pre-drop exit order, so it can go red with swimming working | medium | Kept (human's ask); trace the goal history; watch for it at C1 |
+| 5 | OC | The class Javadoc describes a failure the runs did not show | low | Corrected |
+| 6 | OC | The probe skips y 5..6 of the spec's box | low | Probe from y 5 |
 
 ## Verification
 
