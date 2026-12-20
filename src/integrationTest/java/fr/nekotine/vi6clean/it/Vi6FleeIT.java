@@ -87,6 +87,9 @@ class Vi6FleeIT {
 	/** Ticks both bots chase in the fight test. */
 	private static final int FIGHT_TICKS = 600;
 
+	/** Ticks the thief of the fight test may take to get its flee path. */
+	private static final int PATH_TICKS = 200;
+
 	/**
 	 * The roaming seed of the fight test: the guard's pick and the thief's areas.
 	 */
@@ -774,13 +777,22 @@ class Vi6FleeIT {
 			var hits = new Hits();
 			var guardPlayer = guard.player();
 			var thiefPlayer = thief.player();
-			var brains = PaperServer.onMain(() -> {
+			var thiefChase = PaperServer.onMain(() -> {
 				Bukkit.getPluginManager().registerEvents(hits, JavaPlugin.getPlugin(Vi6Main.class));
 				vi6Bots().seedRandom(ROUTE_SEED);
-				return new ChaseBrain[]{install(guard), install(thief)};
+				return install(thief);
 			});
-			var guardChase = brains[0];
-			var thiefChase = brains[1];
+			// The flee search is async and the thief stands still until
+			// its path lands: the guard would spend that window closing
+			// the gap, which decides the test on the search's cost
+			// instead of on the chase. Let the search land, put the
+			// thief back on the spot its path starts from, and only
+			// then wake the guard: the race starts with both bots able
+			// to move, however long the search took.
+			PaperServer.awaitUntil(() -> thiefChase.fleeing() && thiefChase.roaming().walker(thief).getPath() != null,
+					PATH_TICKS);
+			Vi6TestHooks.place(thiefPlayer, spot);
+			var guardChase = PaperServer.onMain(() -> install(guard));
 			var fled = new boolean[1];
 			int[] lostTicks = {0};
 			var sprinted = new boolean[1];
