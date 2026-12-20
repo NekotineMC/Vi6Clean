@@ -45,6 +45,12 @@ The finish line is a Vi6 IT, written early while it still fails: a thief dropped
   - the thief's first search from the water reaches its goal;
   - the walker reports no STUCK while the body is in liquid;
   - the thief leaves through the exit it first heads for.
+- **Bank exits use a dip-and-rise manoeuvre (2026-12-20, after M1b).** M1b showed three things:
+  - the bot's water physics match vanilla line by line;
+  - a head-dry float climbs a bank only when its feet ride above the `jumpOutOfFluid` probe gate (bank top − 0.6): WALK floats never do, FASTEST floats only at one bob phase;
+  - a body rising into the wall from below climbs +1.0 and +1.5 every time at FASTEST.
+
+  At the bank wall, W2's walker releases jump to sink, then holds forward and jump (plus sprint when the body can sprint) to rise into the wall, as a player does. The head goes under water briefly. A body that cannot make it is STUCK at the wall. Package M1c measures the manoeuvre at both paces before the search prices bank exits. This relaxes "the head stays above water" for the exit only.
 
 ## Boundaries & Constraints
 
@@ -147,8 +153,11 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
     - breath: air lost per tick submerged and regained per tick in air.
   - The constants are pinned in `SwimReach` and asserted. The report goes to `build/it-server/build/reports/swim-reach.md`.
 
-- [ ] W0 `PathWalker` + `PathWalkerTest`: while the body's feet or eye block is water (read through `Clearance`, no `Body` change), hold jump along with the move's other keys. Nothing else changes.
-- [ ] M1b `SwimReachIT` + `SwimReach`: re-measure rise, float band, bank exits (+1, +1.5, +2), surface speed and breath with W0's held jump, at WALK and FASTEST. Restate the constants and their Javadoc from the new rows.
+- [x] W0 `PathWalker` + `PathWalkerTest`: while the body's feet or eye block is water (read through `Clearance`, no `Body` change), hold jump along with the move's other keys. Nothing else changes.
+- [x] M1b `SwimReachIT` + `SwimReach`: re-measure rise, float band, bank exits (+1, +1.5, +2), surface speed and breath with W0's held jump, at WALK and FASTEST. Restate the constants and their Javadoc from the new rows.
+
+- [ ] W0b `PathWalker` + `PathWalkerTest`: the dip-and-rise bank exit. When the body is in deep water at a path point whose next point is a bank (a floor higher than the water), with its box against the bank's face and its feet below the probe gate (bank top − 0.6), it releases jump until its feet are low enough to rise into the wall, then holds forward, jump and, when `canSprint()`, sprint. Constants come from `SwimReach`. A body that cannot climb out within a bounded number of tries is STUCK at the wall.
+- [ ] M1c `SwimReachIT` + `SwimReach`: measure W0b. From a surface float at WALK and FASTEST, every bob phase, onto banks at +1.0, +1.5 and +2.0: climbed or not, ticks, minimum air. Pin the exit time and the highest bank as constants.
 
 *Acceptance (parallel with M1, Vi6 only):*
 - [x] V1 `Vi6SwimIT` (real map, `map()`).
@@ -168,7 +177,7 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
 
 *Walker (sequential):*
 - [ ] W1 `Body`, `BotControlPort` (+ `BotPlayer` only if M1 showed a gap): in-water and remaining air.
-- [ ] W2 `PathWalker` + `PathWalkerTest`:
+- [ ] W2 `PathWalker` + `PathWalkerTest` (also the W0 review row 2: the `onGround` gates in `midFlight`, `searchIfMoved` and `arrived` for a bobbing body):
   - in water, hold jump per the measured float, steer to each point, arrival without ground;
   - the bank-exit jump;
   - a body that cannot climb a bank is STUCK, never drowned.
@@ -233,6 +242,38 @@ M1b restates them.
 - **Consequence for W3:** the first path from the pond must come from a search the walker starts when its body is far off its path (a teleport, or a fall into water), not from the brain's search after a STUCK, because assertion 2 forbids STUCK in liquid.
 - `Cell`/`Region` moved into `Vi6MapSpots`. `Vi6ParkourIT` and `Vi6StealIT` stay green.
 
+**W0 (walker holds jump in water, OpenCode), 2026-12-20.** NekotineCore `7dbd929`, merged at `c01fbc6`. `swimsUp` holds jump when the fluid depth from the feet to the column top exceeds 0.4 × eye height (`BotPlayer.jump`'s threshold). The fluid top is `(8 − level)/9` for flowing water, 8/9 for sources, plants and waterlogged blocks, and a full block under another wet cell. It holds while driving and while waiting. Climbs, sneak points, climb-cell entries and braking hops keep their keys. `Clearance` gains `water` and `waterLevel`. `:core:test` 445 green; `PathWalkerIT` 73 green.
+
+**M1b (re-measure with the held jump, OpenCode), 2026-12-20.** NekotineCore `8d4dcff`. Every row ran 3 times with byte-identical CSVs. Constants:
+
+| Constant | Value |
+|---|---|
+| `SWIM_SPEED` (FASTEST, either pose) | 0.195 |
+| `SURFACE_SPEED` (WALK) | 0.098 |
+| `WADE_SPEED` | 0.108 |
+| `WADE_FAST_SPEED` | 0.217 |
+| `RISE_PER_TICK` (FASTEST) | 0.134 |
+| `RISE_WALK_SPEED` | 0.131 |
+| `STEP_KICK` | 0.300 |
+| Float band (`FLOAT_LOW` WALK edge to `FLOAT_HIGH` FASTEST edge) | 0.228 to 0.368 |
+| `BANK_RISE_MAX` | 1.5 |
+| `AIR_MAX` / `AIR_LOSS_PER_TICK` / `AIR_GAIN_PER_TICK` | 300 / 1 / 4 |
+
+`SINK_PER_TICK`, `CRAWL_SPEED` and `JUMP_HOP_IN_WATER` are removed.
+
+Bank exits:
+
+| Approach | Pace | +1.0 | +1.5 | +2.0 |
+|---|---|---|---|---|
+| From the floor | WALK | never (peak 0.745) | never | never |
+| From the floor | FASTEST | climbed | climbed | never |
+| From a surface float | WALK | never | never | never |
+| From a surface float | FASTEST | only when riding 0.418 (gate 0.400); not at 0.368 or 0.318 | same | never |
+
+The review confirmed `BotPlayer` mirrors vanilla's `jump`, `jumpInLiquid`, `travelInWater` and `jumpOutOfFluid`; the swimming pose is server-derived.
+
+**Walker gap (for W2):** FALL_IN stalls at the pool edge at both paces. A drop point counts as reached only on landing, and a body holding jump never lands in water.
+
 ## Spec Change Log
 
 ## Review Triage Log
@@ -265,6 +306,30 @@ M1b restates them.
 | 4 | OC | Assertion 3 couples to the brain's pre-drop exit order, so it can go red with swimming working | medium | Kept (human's ask); trace the goal history; watch for it at C1 |
 | 5 | OC | The class Javadoc describes a failure the runs did not show | low | Corrected |
 | 6 | OC | The probe skips y 5..6 of the spec's box | low | Probe from y 5 |
+
+**W0 review (OpenCode reviewer, read-only, plus Claude), 2026-12-20.**
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | OC+Claude | The cell read counts waterlogged floors and thin flowing water, so the bot would ground-jump every 10 ticks where vanilla does not swim (fluid height ≤ 0.4 × eye height) | medium | Fixed in W0: hold only when the fluid depth at the body > 0.4 × eye height |
+| 2 | OC | A bobbing body is never `onGround`, which stalls `midFlight` adoption, `searchIfMoved` and `arrived` | medium | W2 (swim drive); marked at the three gates |
+| 3 | OC | GLIDE ticks of a braking hop take the hold, contrary to the Javadoc | low | Fixed in W0: exclude the whole braking hop |
+| 4 | OC | Sneak points and climb-cell entries hold jump in water | low | Fixed in W0: they keep their own keys |
+| 5 | OC | Tests pinned the waterlogged-slab false positive | low | Fixed with 1 |
+| 6 | OC | The `water` Javadoc overstates the read | low | Fixed with 1 |
+
+**M1b review (OpenCode reviewer, read-only), 2026-12-20.** The reviewer recomputed every constant from the CSV, and all reproduce. All 13 M1 findings are fixed (part 1).
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | OC | The `STEP_KICK` Javadoc threshold contradicts the trace (the real gate is the probe at top − 0.6) | medium | Fixed in M1b |
+| 2 | OC | `FLOAT_HIGH` misquotes the unclimbed rides | medium | Fixed |
+| 3 | OC | `RISE_PER_TICK` claims "no jump press", which its own row refutes | medium | Fixed |
+| 4 | OC | `FLOAT_LOW` cites a 200-tick watch for a 113-tick row | low | Fixed |
+| 5 | OC | De-pose not marked unmeasured; "stood" defined loosely | low | Fixed |
+| 6 | OC | Report silent on removed constants | low | Fixed |
+| 7 | OC | Scratch left over; stale report path | low | Fixed |
+| 8 | OC | Is `BotPlayer` water physics vanilla? | false | It is, line by line; a client climbs reliably only by rising from below, hence the dip-and-rise decision |
 
 ## Verification
 
