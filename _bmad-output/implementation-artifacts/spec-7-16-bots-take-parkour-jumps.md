@@ -2,7 +2,7 @@
 title: 'Story 7.16: Bots take parkour jumps'
 type: 'feature'
 created: '2026-12-15'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '7d7f46e676bc05e64b04d9a7c4c932a562c7daf1'

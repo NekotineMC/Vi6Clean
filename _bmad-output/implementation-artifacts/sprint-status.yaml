@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 15-12-2026 16:12
+last_updated: 20-12-2026 12:39
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -101,7 +101,7 @@ development_status:
   7-18-bots-walk-past-thin-posts-off-the-block-centre: done
   7-14-bots-climb-ladders-and-vines: done
   7-15-bots-climb-scaffolding: done
-  7-16-bots-take-parkour-jumps: review
+  7-16-bots-take-parkour-jumps: done
   7-17-bots-swim: backlog
   7-19-bots-take-deeper-drops-where-fall-damage-is-off: backlog
   7-20-bots-close-a-trapdoor-to-stand-on-it: backlog
