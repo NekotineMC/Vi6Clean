@@ -170,7 +170,7 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
 - [x] S2a `AStarSearch` + `AStarSearchTest` + `PathMove`: the surface cell (feet LIQUID, head OPEN, over water or a floor), straight and diagonal `SWIM` moves on one level at the measured swim and wade costs, in and out at the same level, lava and rule rows, heuristic admissibility. Fixes the S1 review row 9 comment. (Split from S2 on 2026-12-20 so the search can start while M1c measures the exit.)
 - [x] S2b `AStarSearch` + `AStarSearchTest`: entering from a bank (step down or drop ≤ `MAX_DROP` into water) and climbing out onto a bank up to `BANK_RISE_MAX`, priced with M1c's `EXIT_STAND_TICKS`. Needs M1c.
 - [x] S3 `AStarSearch` + `AStarSearchTest`: a start below the surface rises to it (the `settle` / `stoodOn` path), and the Start in water row.
-- [ ] S4 `PathFinderIT`: real-block rows for each search row of the matrix; re-scope `crossesGap`.
+- [x] S4 `PathFinderIT`: real-block rows for each search row of the matrix; re-scope `crossesGap`.
 
 *Walker (sequential):*
 - [x] W1 `Body`, `BotControlPort` (+ `BotPlayer` only if M1 showed a gap): in-water and remaining air.
@@ -179,8 +179,9 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
   - the bank-exit jump;
   - a body that cannot climb a bank is STUCK, never drowned.
 - [x] W3 `PathWalker` + `PathWalkerTest`: a body far off its path (a teleport, or a fall into water) makes the walker search again from where the body is (V1 needs this: its first pond path must come without a STUCK); the breath guard (surface when air runs low).
-- [ ] W3b `PathWalker` + `PathWalkerTest`: a body in water its path did not plan for (neither the cursor point nor the previous one is wet, and no drop into water is planned) searches again from where it is, even within `OFF_PATH_DISTANCE`; a test for a hop that falls short into water.
-- [ ] W4 `PathWalkerIT` + `SwimReachIT` (W2 review row 2: widen the arm reconstruction to the afloat rule, re-pin the moved rows, re-record the report): a pool crossed and a body dropped into a pool at WALK and FASTEST. Each row asserts `ARRIVED`, no STUCK, no `PlayerFailMoveEvent`, and health unchanged.
+- [x] W3b `PathWalker` + `PathWalkerTest`: a body in water its path did not plan for (neither the cursor point nor the previous one is wet, and no drop into water is planned) searches again from where it is, even within `OFF_PATH_DISTANCE`; a test for a hop that falls short into water.
+- [x] W4 `PathWalkerIT` + `SwimReachIT` (W2 review row 2: widen the arm reconstruction to the afloat rule, re-pin the moved rows, re-record the report): a pool crossed and a body dropped into a pool at WALK and FASTEST. Each row asserts `ARRIVED`, no STUCK, no `PlayerFailMoveEvent`, and health unchanged.
+- [x] W4c `SwimReach` + `AStarSearch` + tests: `EXIT_STAND_TICKS` 60 → 64 (the sprinted climb measured 62, plus the 2-tick margin). Remove `SwimReachIT`'s `+2` overload, re-pin the bank-exit costs (`AStarSearchTest`, `PathFinderIT`), and refresh `SwimReach`'s stale Javadoc (W4a review rows 7 and 8).
 
 *Close:*
 - [ ] C1 V1 is green 3 runs in a row. In `deferred-work.md`, close the Story 7.2 Jardin pond entry and the T25 entry. Update the "no swimming" Javadocs. Depends on Story 7.23: `Vi6SwimIT`'s exit assertion passes only once the hedge crossing works.
@@ -474,6 +475,95 @@ Merged at NekotineCore `960ae8f` (`6defc49`); `:core:test` 503 green.
 | 6 | OC | The no-false-trigger rows hand-place bodies rather than use the parkour and hop fixtures | low | Fixed in W3: a driven `Parkour` 2.1 hop landing past the cursor |
 
 Merged at NekotineCore `8c09f21` (`31b562e`); `:core:test` 519 green; `PathWalkerIT` 73 green (author's run).
+
+**S4 review (OpenCode reviewer, read-only), 2026-12-21.** Cleared:
+- every pinned cost, recomputed from the constants;
+- each refusal row's operative gate (the other blockers were named and ruled out);
+- the re-scoped `swimsGap` line;
+- clean-up and hygiene.
+
+The 1-wide lanes are a documented strengthening of "no way round". The pool row's same-level walk-out mirrors the unit fixture, and the STEP_UP onto a bank is asserted by the sunk-pool row.
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | OC | The matrix's +0.5 bank row is missing | medium | Fixed in S4: a bottom-slab bank row at both paces |
+| 2 | OC | A comment calls the wade pace-independent | low | Fixed in S4 |
+| 3 | OC | `aBankHalfABlock…` tests +1.5 (a name copied from the unit row) | low | Fixed in S4: the IT row renamed; the unit row's name is left as it is |
+| 4 | OC | The lake row's FASTEST branch pins no cost | low | Fixed in S4 |
+| 5 | OC | The plant row skips `assertAdjacent` | low | Fixed in S4 |
+
+Merged at NekotineCore `25dbba5` (`24d6f24`). `PathFinderIT`: 64 green, 3 runs (author's). The FASTEST lake crossing chain-jumps its first stride (Story 7.16 PF-2), so its cost is 4.3778. `:core:test` green.
+
+**W3b review (OpenCode reviewer, read-only), 2026-12-21.** The Jardin case fires: it was traced against the code, with the anchor `189,9,103` and cursor `189,10,101` both dry and the kelp feet wet. Also cleared:
+- once per episode (the adopted path's start is wet);
+- line and `lookAhead` cursor jumps;
+- planned drops;
+- bank-exit hand-backs;
+- ladders at the water's edge;
+- the existing water tests.
+
+A failed re-search from a pocket still ends STUCK in liquid; that is W3's mandated reuse.
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | OC | `swimsUp` holds with dry feet under head-level water; the adopted path's dry start re-fires the rule after every adoption: an unbounded search chain | medium | Fixed in W3b: gate on `afloat` or wet feet, plus a head-level-water row |
+| 2 | OC | The `exitBank >= 0` guard is described as live; it is unreachable | low | Fixed in W3b: Javadoc |
+| 3 | OC | A wet point just past the cursor is not in the scan: one spurious search | low | Fixed in W3b: scan to `cursor + 1` |
+| 4 | OC | The five no-false-fire tests pass without W3b (regression pins only) | low | Noted |
+
+Merged at NekotineCore `7fb9194` (`735b8d4`). `:core:test` 526 green. `PathWalkerIT` 73 green (author's run).
+
+**Batch run after S2b, W3, S4 and W3b (2026-12-21).**
+- **NekotineCore at `7fb9194`:** 250 tests, 1 failed. The failure is `SwimReachIT` ("RISE_HALF/WALK round: the body never armed the exit"), its arm reconstruction stale since W2; W4a fixes it.
+- **Vi6 at NekotineCore `8c09f21` (after W3):** 168 tests, 1 failed. The failure is `Vi6SwimIT`: the pond is left, but the run hits the hedge stall (Story 7.23) and the short hop into kelp (W3b, now merged).
+
+**W4 runs on Opus 5.5 subagents (2026-12-21).** The OpenCode LiteLLM endpoint was down, so W4a, W4b and their reviews ran as Claude Opus 5.5 subagents with the same briefs, by the user's decision for this time only.
+
+**W4b review (Opus subagent, read-only), 2026-12-21.**
+- Cleared: rows 2 and 3 prove a search started from the water. `getPath()` returns the adopted source object, so a different object means a newly landed search. Both rows fail without W3 and W3b, and row 3 fires through W3b alone. Clean-up, the sealed basins, tick-only timing and the GAP_JUMP check at the drop are all clear.
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | Opus | The `BREATH_GUARD` air bound cannot fail (it needs 170 ticks under water); `wentUnder` is never asserted | medium | Fixed in W4b: `wentUnder` asserted per row (row 2 true; rows 1 and 3 false, measured); the floor documented |
+| 2 | Opus | Row 1 at FASTEST may plan a 3-gap GAP_JUMP over the 3-long pool | medium | Fixed in W4b: a 4-long pool; the first path is `[START, WALK×6, DROP, SWIM×3, STEP_UP, WALK×4]` at both paces |
+| 3 | Opus | `assertNotNull(drop)` cannot fail; a missed drop fails later with the wrong message | medium | Fixed in W4b: `dropTick` and `teleported`, asserted |
+| 4 | Opus | The teleport assert sits inside an event handler (logged, not failed), and a refusal retries every tick | low | Fixed in W4b |
+| 5 | Opus | The comments say the walls are two high; they are three | low | Fixed in W4b |
+| 6 | Opus | Row 3 is a staged stand-in, not a mid-hop fall | low | Fixed in W4b |
+| 7 | Opus | Samples are taken before the walker's tick, and the settle ticks are not sampled | low | Dropped: matters only for a tighter air bound |
+
+Merged at NekotineCore `948ae4c` (`828fba6`). `PathWalkerIT` 76: the three W4b rows were green in 3 runs, but run 1 failed the Story 7.16 row `theBotLandsADiagonalGapAtFastestPace` (:3246) once, without a kept message. It is being investigated as a possible flake or a 7.17 regression.
+
+**W4a review (Opus subagent, read-only), 2026-12-21.** The widened arm reconstruction (`swimsUp || afloat`) matches `armExit` on every row. Every moved pin is an improvement or a neutral reclassification caused by W2; no row is a regression, and air stays at 293 or more. The determinism loop is intact.
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | Opus | BANK routing on `rises >= 1` lets a walked 0-rise stand skip `assertClimbed` | medium | Fixed in W4a |
+| 2 | Opus | The report text still gives M1c's exit ticks and says the sprint rounds never reach the stand | medium | Fixed in W4a |
+| 3 | Opus | The class Javadoc's walked tick numbers are stale (54–58, slab 12–14, pond 28) | low | Fixed in W4a |
+| 4 | Opus | The stated cause of the 62 ticks is not supported by the trace (the extra ticks come before the dip, after an earlier arm) | low | Fixed in W4a |
+| 5 | Opus | "dipping and rising" is wrong for the FASTEST slab rounds, which have 0 dips | low | Fixed in W4a |
+| 6 | Opus | +2.0 swim-ticks pinned as `<= 8` | low | Fixed in W4a: FASTEST == 8, WALK <= 8 |
+| 7 | Opus | `SwimReach`'s production Javadoc is stale since W2 (the sprinted +2.0 "never arms", FALL_IN "pinned forever", the float "only from the earliest phase") | low | Fixed in W4c |
+| 8 | Opus | The sprinted bank climb takes 62 ticks, over `EXIT_STAND_TICKS` 60, which is defined as the slowest measured climb plus 2 | medium | Fixed in W4c: `EXIT_STAND_TICKS` 64; costs taken from the constant |
+
+W4a merged at NekotineCore `9e47a83` (`bd4726d`). `SwimReachIT` green 3 runs with byte-identical CSVs (author's). The Story 7.16 row `theBotLandsADiagonalGapAtFastestPace` was green 8 runs in a row on its own at `948ae4c`; its one failure came while a second IT server was running. It is watched in the final runs.
+
+**W4c review (Opus subagent, read-only), 2026-12-21.** Cleared:
+- the heuristic never reads the constant, so it stays admissible;
+- every pinned bank route has no dry alternative within the +0.8632 added cost;
+- `climbed()` equals the search's price to the bit;
+- no literal 12.948 is left.
+
+| # | Source | Finding | Verdict | Action |
+|---|---|---|---|---|
+| 1 | Opus | `PathFinderIT:2359` still says "60-tick stand" | medium | Fixed (Claude) |
+| 2 | Opus | A report literal of about 147 columns | low | Fixed (Claude): split |
+| 3 | Opus | `SwimReach` says the later sprinted phases "dip"; the slab has no dip | low | Fixed (Claude): "rise once (after a dip at +1.0)" |
+| 4 | Opus | "The sprinted body uses no manoeuvre" is true only from the pool floor | low | Fixed (Claude): scoped |
+| 5 | Opus | The `climbed()` Javadoc omits the 2-tick margin | low | Fixed (Claude) |
+
+Merged at NekotineCore `c5bde11` (`5739535`). `:core:test` 526 green; `PathFinderIT` 64 and `SwimReachIT` green (author's runs).
 
 ## Verification
 
