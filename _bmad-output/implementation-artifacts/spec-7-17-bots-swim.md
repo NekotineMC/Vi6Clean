@@ -565,6 +565,12 @@ W4a merged at NekotineCore `9e47a83` (`bd4726d`). `SwimReachIT` green 3 runs wit
 
 Merged at NekotineCore `c5bde11` (`5739535`). `:core:test` 526 green; `PathFinderIT` 64 and `SwimReachIT` green (author's runs).
 
+**Batch run at NekotineCore `c5bde11` (all 7.17 packages), 2026-12-21.**
+- **NekotineCore:** `:core:test` 526 green; `bots-test-host` integration 253 green, including `SwimReachIT` and the Story 7.16 diagonal-gap row.
+- **Vi6:** 168 tests, 1 failed, `Vi6SwimIT`.
+  - **What now passes:** the thief swims out of the pond, is never STUCK in liquid, loses no health, and leaves the map through the Jardin exit 196 ticks after the drop.
+  - **The only failed assertion is the same-exit one.** After the hedge stall on the carpet (Story 7.23), the brain re-picked its exit from Hangar to Camion, then to Jardin.
+
 ## Verification
 
 **Commands:**
