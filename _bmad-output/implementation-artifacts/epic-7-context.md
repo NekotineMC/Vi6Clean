@@ -4,7 +4,7 @@
 
 ## Goal
 
-Bots used to only walk, move in 45° block-centre zigzags, and find no path through block shapes players use every day (thin posts, trapdoor and slab floors, sneak-height gaps, ladders), so guards could not catch a sprinting thief and leaving thieves got stuck near exits. This epic makes bots move like players. The walker sprints, moves at its fastest pace (sprint-jumping where that pays), jumps gaps and sneaks. A* takes diagonal step-ups and drops, returns any-angle paths, reads real collision shapes, starts from ladders, squeezes past thin posts, climbs ladders, vines and scaffolding, takes parkour jumps, swims, and takes deeper drops where fall damage is off. Vi6 chasing guards and fleeing thieves move at fastest pace, and stuck bots recover. The work is mostly NekotineCore `core` navigation and combat behind the existing pathfinder port and walker. The last story checks the gains in the unattended run and on the dev server, so that Epic 8's 2v2 with real players starts from capable bots.
+Bots that only walk, zigzag at 45° and miss routes players take are replaced by bots that move like players: the walker sprints, moves at its fastest pace (sprint-jumping where it pays), jumps gaps, sneaks, follows diagonal and any-angle paths, squeezes past thin posts, climbs ladders, vines and scaffolding, takes parkour jumps and swims; A* reads real block shapes and offers those moves. Vi6 chasing guards and fleeing thieves move as fast as they can, stuck bots recover, and thief bots reach every exit and entrance. The work is mostly NekotineCore `core` (pathfinder and walker, behind the existing ports), with Vi6 brain and IT changes; it runs after Epics 1-6 and before Epic 8, whose 2v2 with real players needs bots that move well.
 
 ## Stories
 
@@ -27,63 +27,38 @@ Bots used to only walk, move in 45° block-centre zigzags, and find no path thro
 - Story 7.17: Bots swim
 - Story 7.21: A roaming thief paces up when walking finds no way
 - Story 7.22: Every Solar Industries thief spawn reaches its entrance
+- Story 7.23: Bots cross the Jardin's west hedge over trapdoor leaf tops
 - Story 7.19: Bots take deeper drops where fall damage is off
+- Story 7.20: Bots close a trapdoor to stand on it
 - Story 7.11: The unattended run shows the movement gains
 
 ## Requirements & Constraints
 
-- **The walker (amended):** it follows any `PathResult`, including a vanilla mob's. It can sprint, move at its fastest pace, jump gaps and sneak, and it follows diagonal and any-angle paths. The caller picks a pace: walk, sprint or fastest. At fastest pace, the walker picks the best movement for each stretch inside itself, so a faster movement can be added later without changing callers. When the body cannot sprint (low food, Vi6's asthma), it falls back to the fastest movement it can still do.
-- **Real inputs only:** every movement is a real serverbound packet (sprint, jump, sneak, keys). The walker never sets a velocity or a position, and the server's own physics provide the impulse. After the server clears a bot's sprint, the bot resends START_SPRINTING only while a vanilla client could sprint, so a hungry bot sends no packet flood.
-- **Path safety:**
-  - Every move A* offers must be one a bot can actually take: the body box is clear for feet and head at every level it passes, the caller's rule is asked about every block crossed (passages and forbidden regions included), and no shortcut skips a step, drop, door or sneak point.
-  - A move the body cannot make (a gap that needs sprint while it cannot sprint) gives a STUCK report on take-off, not a fall.
-- **Fastest path, not shortest:** a move costs its travel time at the requested pace. A gap jump costs exactly its time, with no extra charge. Climbing and swimming are costed at their own speeds.
-- **Node budget:** long searches at sprint and fastest pace on Solar Industries stay within `AStarPathFinder.DEFAULT_NODE_BUDGET`, and deeper drops must not break that.
-- **Determinism and verification:**
-  - Each story's tests give the same result on 3 consecutive runs.
-  - The Vi6 soak test (4-bot and 6-bot games to a result, with no exception in the log) stays green.
-  - Typical walker acceptance: the bot arrives with no STUCK report, no `PlayerFailMoveEvent` refusal and no fall.
-  - Measure in ticks, never wall-clock time, and assert no timing.
-- **Test placement:** library behaviour is tested in NekotineCore `bots-test-host` structures. Vi6 behaviour (chases, exits such as Camion, Jardin and Secretariat in `Vi6StealIT`, Hangar spawn) is tested in Vi6 integration tests on the Solar Industries map. That map is reached through `map()`, never through the dev-only dimension name `vi6clean:solar_industries`. Checks that need a real client run on the dev server and are summarized in `dev-server-check-7-11.md`.
-- **Human decisions to respect:**
-  - Guard bots run at fastest pace when roaming too, not only in chases (7.11).
-  - A roaming thief whose walking search finds no way re-searches at fastest pace for that leg only, and never paces up for a goal no pace reaches (7.21).
-  - Players drop off any block when that is faster, and fall damage is off in Vi6. The drop bound is read from the world's `FALL_DAMAGE` game rule at snapshot time, and stays 3 when fall damage is on (7.19).
-- **Non-goals:**
-  - keeping velocity across a relative teleport;
-  - thief pace and stamina management (except the 7.21 pace-up);
-  - switching a guard to another thief mid-search;
-  - `ClientTrackModule` fixes.
+- The walker follows any `PathResult` (a vanilla mob's included), keeps its own progress cursor, and infers step, jump, drop, door, climb, swim and parkour from point geometry and the world; per-point hints from the Nekotine sub-interface may be read but the walker must still work without them.
+- Pace (walk, sprint, fastest) is chosen by the caller; the choice of movement within fastest (sprint-jump, sprint, walk) is made inside the walker so faster moves can be added without changing callers. A body that cannot sprint (food, Vi6 stamina) falls back to the fastest move it can still do, and refuses moves that need sprint with a STUCK report rather than falling.
+- A* costs every move by its travel time at the requested pace, so it returns the fastest path, not the shortest; a move costs what it takes, with no arbitrary extras. Long searches at any pace on Solar Industries must stay within `AStarPathFinder.DEFAULT_NODE_BUDGET`.
+- A* only offers a move the walker can actually take; a move offered must be walked by a real bot on a server, not only proven on a grid.
+- Real inputs only: no velocity set, no teleport, no position calls; every movement is a real packet and server physics give the impulse. Walking tests assert no STUCK report, no `PlayerFailMoveEvent` refusal and no fall.
+- Determinism: every new test (library and Vi6) gives the same result 3 runs in a row; the Vi6 soak test stays green. The integration server runs at 1000 TPS, so measure in ticks and never let a result depend on how long async searches take.
+- Each story closes the deferred-work entries it names; a fix that a tests-only story uncovers becomes a new story the human decides on.
+- Non-goals: keeping velocity across a relative teleport, thief pace/stamina management (except Story 7.21's pace-up), switching a guard's target while searching, `ClientTrackModule` fixes.
 
 ## Technical Decisions
 
-- **Ports stay stable:** pathfinders return Paper's `Pathfinder.PathResult`, and implementations swap behind one port. Callers of the port and of the walker do not change when the algorithm changes, for example when choosing Theta*-style search or line-of-sight smoothing for any-angle paths, a choice recorded in the completion notes.
-- **Hints are optional:** per-point hints (gap jump, sneak, climb, parkour) go through the Nekotine `PathResult` sub-interface. A walker may read them but must still work without them, inferring step, jump, drop and door from geometry and the world.
-- **Points stay block positions:** off-centre offsets (thin posts) and standing heights (slabs) are derived from block shapes where they are needed, and are not stored in the points.
-- **World access:** off-thread search reads only a world snapshot taken on the main thread. Each shape is read once per search from that snapshot, the caller's rule is called only on it, and the result completes on the main thread. Everything else (controls, the tick event, inbound writes) runs on the main thread.
-- **Strategy layering:**
-  - Strategies live in `core` (`fr.nekotine.core.navigation`, `fr.nekotine.core.combat`). They depend only on the Paper API and drive the body only through the control port, never `bots`.
-  - The step height (the `STEP_HEIGHT` attribute, raised to 1.1 by Vi6 in the map phase) is read through the control port, and the search gets it from the walker.
-  - The melee controller passes its caller-set pace and sprint options to the walker it drives.
-- **Tick model:** strategies run only inside the per-bot tick event. Same-tick writes to a control group resolve by fixed priority; for aim, the walker writes first and melee overrides it.
-- **NMS stays in `fr.nekotine.core.bot.internal`:** the sprint resync lives in `bots`. Points cross module boundaries as Bukkit `Location`.
-- **Vi6 brains** read game state only through Vi6's public API and act only through bot controls and commands. No Vi6 game-logic file special-cases bots.
-- **Repository mechanics:**
-  - NekotineCore changes ship with their gitlink commit in the same Vi6 PR, and story PRs target `bot`.
-  - Commits follow Conventional Commits.
-  - The `bots` dev bundle stays matched to Vi6's.
+- Pathfinder is one `core` port returning Paper's `PathResult`; the caller supplies the passability and cost rule per search (Vi6's entrance/exit rules stay in Vi6). Off-thread searches read only a main-thread world snapshot (block shapes read once per search from it) and complete on the main thread.
+- Walkers and melee controllers are strategies driving the control port only; the port exposes location, velocity, on-ground, look and step height, and `bots` maps it 1:1 onto the AD-4 controls. Strategies run only inside the per-bot tick event; same-tick writes resolve by fixed priority (walker aim first, melee overrides).
+- Packages: `fr.nekotine.core.navigation` (pathfinder, walker, control port), `fr.nekotine.core.combat` (melee), `fr.nekotine.vi6clean.bot` (Vi6 brains). Points cross modules as Bukkit `Location`; NMS stays in `bot.internal`.
+- Measured physics values (jump heights, hops, standing heights on slabs/trapdoors) belong in the existing physics classes, not new magic numbers; offsets such as off-centre post passing are derived from the block's collision shape where needed, and path points stay block positions.
+- Step height is read from the body's `STEP_HEIGHT` attribute (Vi6 raises it to 1.1 in the map phase); a rise within it is walked, not jumped. Fall damage is off in Vi6's map phase (basis for Story 7.19's deeper drops).
+- Library tests live in `bots-test-host` (`PathFinderIT`, `PathWalkerIT`) and never depend on Vi6; Vi6 ITs (`Vi6StealIT`, `Vi6SwimIT`, `Vi6ChaseIT`, soak) use bots only as drivers and reach maps through `map()`, never the dev-server dimension name.
+- Commits are Conventional Commits; every NekotineCore change ships with its gitlink bump in the same Vi6Clean PR; bots story PRs target `bot`.
 
 ## Cross-Story Dependencies
 
-- **Movement foundations:** 7.1 (sprint) comes before 7.3 (fastest pace), and 7.3 comes before 7.4 (gap jumps, costed per pace). 7.12 verifies 7.4 on a server; if a lane fails there, it records the failure and stops for a human decision. 7.13 measures node budgets and must finish before 7.6. 7.5 extends 7.3's sprint-jumping to any-angle segments.
-- **Block-shape chain:**
-  - 7.8 (collision shapes, step height) underpins 7.9 (sneak gaps), 7.10 (ladder starts, exit probe), 7.18 (thin posts), and the climbing stories 7.14 and 7.15.
-  - 7.14 closes the 7.8 edge-cell goal entry, and its Camion route depends on 7.18's ledge pass.
-  - 7.16 takes over the parkour half of 7.10's exits (Jardin, Secretariat).
-  - 7.17 handles the Jardin pond (swimming). 7.21 adds the roaming thief's pace-up. 7.22 gets every Solar Industries spawn, the Hangar slab included, to its entrance, and depends on 7.17 and 7.21 (split 2026-12-20).
-  - 7.19 must respect 7.13's node budget.
-- **Vi6 work:**
-  - 7.6 moves the fight helpers out of `Vi6ChaseIT` into a shared IT support class, keeping one `vi6Bots()` and one round set-up.
-  - 7.7 touches the melee controller retry, guard search at a last-seen spot, and forcefield gates (`ForcefieldHandler#placeField`).
-  - 7.11 closes the epic and depends on all the others. It re-runs the Hangar crate (154 9 111) and end-rod (106 10 175) spots, and closes or retargets the Story 6.3 Hangar crate entry.
-- **Other epics:** Epic 7 builds on the Epic 5 pathfinder, walker and control port and on the Epic 6 melee controller and chase brains. Epic 8 runs after it. Each story closes specific `deferred-work.md` entries, as named in its epic section.
+- 7.12 runs after 7.4 and before 7.5; 7.13 must land before 7.6 (fastest-pace chases depend on its node-budget numbers).
+- 7.3's fastest pace extends to any-angle segments once 7.5 ships; 7.4's costs reuse 7.3's paces.
+- The Camion route needs 7.18 (ledge past wall columns) plus 7.14 (vine climb); 7.14 and 7.16 retarget the 7.10 climbing/parkour exits; 7.16's Jardin and Secretariat exits cross open trapdoor leaf tops.
+- 7.22 depends on 7.17 (swimming) and 7.21 (pace-up), both split from 7.17.
+- 7.17's close-out (`Vi6SwimIT` green, including the same-exit assertion) waits on 7.23; 7.23 first reproduces the hedge stall on `bot` without 7.17 to tell a 7.16 gap from a 7.17 regression.
+- 7.19 must keep 7.13's node budget; 7.20 builds on the use-item-on-block control from Epic 1.
+- 7.11 comes last: it checks all movement gains in the soak test and on the dev server, and feeds Epic 8.
