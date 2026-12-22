@@ -1,6 +1,6 @@
 # Sprint Change Proposal: deeper drops (Story 7.19) before Story 7.22 closes (2026-12-22)
 
-- **Status:** draft, waiting for approval. Nothing below is applied yet.
+- **Status:** approved 2026-12-22, applied to `epics.md`, `sprint-status.yaml`, `deferred-work.md`, `epic-7-context.md` and the 7.22 spec.
 - **Trigger:** Story 7.22 (every thief spawn reaches its entrance), the Prototype diagnosis.
 - **Mode:** batch. The direction was given in conversation: "Propose 7.19".
 - **Scope:** minor. Story 7.19 already exists in the backlog; it moves ahead and gains three criteria. Nothing is rolled back and the MVP is unchanged.

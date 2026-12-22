@@ -33,6 +33,11 @@ context:
 - A map edit without the human's agreement.
 - Bot chat about unreachable entrances (8.3); other maps.
 
+**Decisions (human, 2026-12-22):**
+- Prototype is fixed by Story 7.19 (deeper drops), built before this story closes.
+- A thief from the Prototype spawn may get in by the FabLab hatch or its own; from every other spawn, by the entrance of its spawn.
+- Secretariat: the cause is verified before anything is changed.
+
 </frozen-after-approval>
 
 ## Code Map
@@ -51,18 +56,20 @@ context:
 **Backlog hits** (`deferred-work.md` and open `action_items`, for "7.22"): four entries, all tasks; no open `action_items` hit.
 - [ ] Hangar spawn (2026-12-13): prove 7.17 fixed it with the real brain, then close it.
 - [ ] Prototype (162 16 167): diagnose, then fix as the human decides.
-- [ ] Camion spawn to 126 16 105 at `FASTEST`, STUCK at 124 10 106 after a gap jump (maybe-false): walk it with the real walker, then fix or close.
+- [ ] Camion spawn to 126 16 105 at `FASTEST`, STUCK at 124 10 106 after a gap jump (maybe-false): after 7.19, which changes the route, walk it with the real walker, then fix or close.
 - [ ] Entrance box entered in mid-jump loses the jump (maybe-false): check whether any entrance box lies under a jump; if none does, close it.
 
 **Execution:**
-- [ ] `src/integrationTest/java/fr/nekotine/vi6clean/it/Vi6SpawnEntranceIT.java` -- the per-spawn class, before any fix -- only Prototype is expected to fail
-- [ ] Prototype diagnosis -- blocks, player's route, refusing rule, smallest fix; STOP for the human
-- [ ] Fix as decided, then entries 3 and 4
+- [x] `src/integrationTest/java/fr/nekotine/vi6clean/it/Vi6SpawnEntranceIT.java` -- the per-spawn class, before any fix -- only Prototype is expected to fail
+- [x] Prototype diagnosis -- blocks, player's route, refusing rule, smallest fix; STOP for the human
+- [ ] Secretariat: diagnose the missed jump, STOP for the human, then fix
+- [ ] Entry 4
+- [ ] After 7.19: `Vi6SpawnEntranceIT` accepts FabLab from Prototype; entry 3
 
 **Acceptance Criteria:**
 - Given a thief on its Hangar spawn, when infiltration starts, then it swims off the slab, crosses the Hangar box and is inside.
 - Given every thief spawn, when a search runs at `WALK` then `FASTEST` under `thiefOutside`, then one of them crosses the trigger box of its entrance.
-- Given every thief spawn, when a real roaming thief starts there, then it is inside, having crossed its own box.
+- Given every thief spawn, when a real roaming thief starts there, then it is inside, having crossed its own box (or FabLab's, from Prototype).
 - Given both full integration suites, when they run 3 times in a row, then every run is green.
 
 ## Implementation Notes

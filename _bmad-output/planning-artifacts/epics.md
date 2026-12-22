@@ -1699,6 +1699,48 @@ So that a gap only a sprint jump clears does not stop it for good.
 
 **Split from Story 7.17 (2026-12-20).**
 
+### Story 7.19: Bots take deeper drops where fall damage is off
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+As a Vi6 player,
+I want bots to jump down from heights the way players do when falls cost nothing,
+So that a bot does not walk the long way round a drop a player would just take.
+
+**Acceptance Criteria:**
+
+**Given** a world whose `FALL_DAMAGE` game rule is off (Vi6 turns it off in the map phase)
+**When** A* searches a route with a drop deeper than today's `MAX_DROP` (3, the safe-fall height)
+**Then** the path takes the drop when it is faster, up to a bound the search reads from the world when it takes its snapshot; with fall damage on, the limit stays 3
+
+**Given** a path with a deep drop
+**When** the walker follows it
+**Then** it steps off, lands and carries on with no STUCK report and no `PlayerFailMoveEvent` refusal, with real inputs only
+
+**Given** long searches at sprint and fastest pace on Solar Industries
+**When** deeper drops are allowed
+**Then** they stay within `AStarPathFinder.DEFAULT_NODE_BUDGET` (Story 7.13)
+
+**Given** test structures in `bots-test-host` with deep drops, with fall damage on and off
+**When** a bot walks the paths
+**Then** it arrives, on 3 consecutive runs (NFR10)
+
+**Given** a thief bot on the Prototype spawn of Solar Industries (162.5 16 167.5), whose only ways in are roof hatches with a fall of 5 to 6 blocks
+**When** infiltration starts
+**Then** it drops through a hatch, is inside, lands unhurt and walks on to its goal with no STUCK report and no `PlayerFailMoveEvent` refusal, on 3 consecutive runs (NFR10)
+
+**Given** a fall of 4 blocks or more
+**When** the search prices it
+**Then** its ticks are measured on a server, as the drops of 1 to 3 are
+
+**Given** a jump over a gap
+**When** its landing is lower than its take-off
+**Then** it still lands at most 3 lower: only walked drops get deeper in this story
+
+**Needed by:** Story 7.22 (the Prototype spawn), see `sprint-change-proposal-2026-12-22-deeper-drops.md`.
+
+**Origin:** human decision 2026-12-14, during Story 7.15 (players drop off any block when it is faster; fall damage is off in Vi6).
+
 ### Story 7.22: Every Solar Industries thief spawn reaches its entrance
 
 **Implements:** FR9, FR10, NFR10
@@ -1717,7 +1759,11 @@ So that no thief stays on its spawn for a whole infiltration.
 **When** a Vi6 IT searches from the spawn to its entrance trigger box, with the entering thief's rule at the pace it would use (walking, then fastest)
 **Then** every entrance is reachable, so a thief bot gets in whichever entrance it picks (today the roaming IT spawns every thief at one entrance, and the others teleport thieves into the trigger box)
 
-**Depends on:** Story 7.17 (swimming) and Story 7.21 (pace-up).
+**Given** a thief on the Prototype spawn, for which the FabLab hatch is nearer than its own
+**When** it gets in by either hatch
+**Then** it counts as in; from every other spawn, the thief gets in by the entrance of its spawn
+
+**Depends on:** Story 7.17 (swimming), Story 7.21 (pace-up) and Story 7.19 (deeper drops, for the Prototype spawn).
 
 **Deferred work closed:** the Hangar spawn entry (2026-12-13).
 
@@ -1748,34 +1794,6 @@ So that a thief in the Jardin reaches any exit, not just the one past the pond.
 **First task:** reproduce the stall on NekotineCore `bot` without Story 7.17, to record whether it is a Story 7.16 gap or a Story 7.17 regression.
 
 **Origin:** human decision 2026-12-21, during Story 7.17 (the Vi6SwimIT probe at NekotineCore 8c09f21; see `sprint-change-proposal-2026-12-21.md`).
-
-### Story 7.19: Bots take deeper drops where fall damage is off
-
-**Implements:** FR10, FR11 (amended), NFR10
-
-As a Vi6 player,
-I want bots to jump down from heights the way players do when falls cost nothing,
-So that a bot does not walk the long way round a drop a player would just take.
-
-**Acceptance Criteria:**
-
-**Given** a world whose `FALL_DAMAGE` game rule is off (Vi6 turns it off in the map phase)
-**When** A* searches a route with a drop deeper than today's `MAX_DROP` (3, the safe-fall height)
-**Then** the path takes the drop when it is faster, up to a bound the search reads from the world when it takes its snapshot; with fall damage on, the limit stays 3
-
-**Given** a path with a deep drop
-**When** the walker follows it
-**Then** it steps off, lands and carries on with no STUCK report and no `PlayerFailMoveEvent` refusal, with real inputs only
-
-**Given** long searches at sprint and fastest pace on Solar Industries
-**When** deeper drops are allowed
-**Then** they stay within `AStarPathFinder.DEFAULT_NODE_BUDGET` (Story 7.13)
-
-**Given** test structures in `bots-test-host` with deep drops, with fall damage on and off
-**When** a bot walks the paths
-**Then** it arrives, on 3 consecutive runs (NFR10)
-
-**Origin:** human decision 2026-12-14, during Story 7.15 (players drop off any block when it is faster; fall damage is off in Vi6).
 
 ### Story 7.20: Bots close a trapdoor to stand on it
 
