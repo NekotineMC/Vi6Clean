@@ -234,6 +234,19 @@ public final class Vi6TestHooks {
 		});
 	}
 
+	/**
+	 * Keeps the thieves' food from coming back, walking or idle, until
+	 * {@link #reset()}: only sprinting changes it.
+	 */
+	public static void noFoodRegeneration() throws Exception {
+		PaperServer.onMain(() -> {
+			var asthma = Ioc.resolve(ConfigManager.class).getConfig().game().mechanics().asthma();
+			asthma.walkRegenerationDelay(Duration.ofHours(1));
+			asthma.idleRegenerationDelay(Duration.ofHours(1));
+			return null;
+		});
+	}
+
 	/** Resets the game with {@link Vi6GameReset#reset()}, then lets it settle. */
 	public static void reset() throws Exception {
 		PaperServer.onMain(() -> {
