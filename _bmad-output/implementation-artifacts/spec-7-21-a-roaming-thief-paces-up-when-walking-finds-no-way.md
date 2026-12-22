@@ -2,7 +2,7 @@
 title: 'Story 7.21: A roaming thief paces up when walking finds no way'
 type: 'feature'
 created: '2026-12-22'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '27e099b2fa9caabb0c4945ada996492b0d36d015'
