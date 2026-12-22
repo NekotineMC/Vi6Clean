@@ -104,6 +104,35 @@ context:
 
 ## Review Triage Log
 
+Each package was read by the main session and one Opus reviewer.
+
+**Code (`PaceUp`, `RoamingBrain`)**
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| A tired thief asks as soon as its food comes back, mid-walk | medium | patch: settled on the first partial path; unit row |
+| Food gone before the answer still paces up | low | patch: that answer counts as no way; unit row |
+| `reset()` could keep the answer with every test green | low | patch: unit row where the next walk asks for nothing |
+| Stale docs: `ChaseBrain` Javadoc, `README.md` | low | patch: text only, no `ChaseBrain` code change |
+| A stray's `WALK` search lands partial between the pace-up and the walker's `FASTEST` search, and ends first | low | rejected: a few ticks' window, ends as today with a new goal; a looser test would restart after a partial `FASTEST` path |
+| The restart may replace a walker search in flight | low | accepted: one more search, at most once per walk |
+| An entrance box entered in mid-jump: the fresh walk releases the keys | low, suspected | deferred to 7.22, which walks every spawn's entrance |
+
+**Integration tests (`Vi6PaceUpIT`)**
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| Nothing shows a guard never paces up | medium | patch |
+| The unreachable goal passes with no `FASTEST` search made | medium | patch |
+| No interruption while the brain's search is pending; no steal | medium | patch: real answers, delivered late |
+| "Partial path ends first" has no IT | medium | patch: same finder |
+| Out of stamina: where it stops is not asserted | low | patch |
+| Leaving: the paced-up leg may not be the one that left | low | patch |
+| Lists read while the main thread adds to them | low | patch |
+| `gaveUpWalking` says more than it checks; `noRegeneration` duplicated | low | patch |
+| `WALK` searches not counted on the walkable goal | low | rejected: a stray may search again; no `FASTEST` search is what matters |
+| Entrance set-up repeats `Vi6Fights.round` | low | rejected: one use |
+
 ## Verification
 
 **Commands:**
