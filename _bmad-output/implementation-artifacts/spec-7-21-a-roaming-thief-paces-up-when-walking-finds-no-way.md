@@ -73,9 +73,9 @@ context:
 - Three "sprint-paces" entries (paperweight lock, FAWE join race, FAWE workaround): non-goals, matched by spec name only. No open `action_items` hit.
 
 **Execution:**
-- [ ] `src/integrationTest/java/fr/nekotine/vi6clean/it/Vi6PaceUpIT.java` -- write the matrix ITs with the real brain, walker and map; the sprint-only one must fail first -- both sides of the rule
-- [ ] `src/main/java/fr/nekotine/vi6clean/bot/PaceUp.java`, `src/test/java/fr/nekotine/vi6clean/bot/PaceUpTest.java` -- the decision, free of `Ioc`, with unit tests over the matrix -- testable without a server
-- [ ] `src/main/java/fr/nekotine/vi6clean/bot/RoamingBrain.java` -- apply it to thief walks and reset the pace on every way out; update the Javadoc
+- [x] `src/integrationTest/java/fr/nekotine/vi6clean/it/Vi6PaceUpIT.java` -- write the matrix ITs with the real brain, walker and map; the sprint-only one must fail first -- both sides of the rule
+- [x] `src/main/java/fr/nekotine/vi6clean/bot/PaceUp.java`, `src/test/java/fr/nekotine/vi6clean/bot/PaceUpTest.java` -- the decision, free of `Ioc`, with unit tests over the matrix -- testable without a server
+- [x] `src/main/java/fr/nekotine/vi6clean/bot/RoamingBrain.java` -- apply it to thief walks and reset the pace on every way out; update the Javadoc
 
 **Acceptance Criteria:**
 - Given a thief leaving from 130 15 151, when it may leave, then it paces up and leaves the map.
@@ -99,6 +99,11 @@ context:
 - If 7.24 makes the search refuse that hop, 130 15 151 becomes a goal no pace reaches: the sprint-only row then uses 154 10 130, where the jump works, and the ITs starting from or aimed at 130 15 151 need another goal.
 - Entering is tested from Jardin, not Camion: a Camion thief's partial walking path already crosses the entrance box.
 - The old partial path can end STUCK before the walker's own `FASTEST` search lands: the brain must call `walkTo` on the same goal again.
+
+**Resumed 2026-12-22, once 7.24 was merged.** The hop to 130 15 151 is reached, so no goal was changed.
+- `Vi6PaceUpIT` has 15 tests. Out of stamina, the thief stops on the take-off slab, 129 14 148 at y 14.5.
+- Breaking the rule on purpose fails the matching tests: guards pacing up, answers kept after an interruption, no restart, no wait at the partial path's end, pace not set back.
+- `stopWalk`'s own `reset` is a second safety: every new walk resets too, so removing it alone fails nothing.
 
 ## Spec Change Log
 

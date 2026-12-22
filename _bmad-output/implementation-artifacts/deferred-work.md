@@ -264,3 +264,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-21-a-roaming-thief-paces-up-when-walking-finds-no-way.md`
   summary: A thief that enters an entrance's trigger box in the middle of a sprint jump may lose the jump: the role change stops its walker, which releases the keys, and starts a fresh walk in the air.
   evidence: Story 7.21 code review, 2026-12-22, by reading `RoamingBrain.tick` and `PathWalker`; not seen. Whether an entrance box of Solar Industries lies under a jump was not checked. Low, maybe-false. Scheduled 2026-12-22 in Story 7.22, whose IT walks a thief from every spawn through its entrance.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-21-a-roaming-thief-paces-up-when-walking-finds-no-way.md`
+  summary: Walking from the artefact area of Solar Industries at 126 16 105 down to 130 9 159, on a path that reaches it, the walker drops about 4 blocks into a corner and stops STUCK near 124.17 13 104.49. It may lose several goals in a row there.
+  evidence: Story 7.21, 2026-12-22, seen in every run read of `Vi6PaceUpIT.aThiefThatStealsIgnoresTheAnswerItWaitedFor`, at WALK with no pace-up on that leg, so not caused by the story. A thief stands there after stealing that artefact. The cause, search or walker, is not known. No test asserts it. Not scheduled yet.
