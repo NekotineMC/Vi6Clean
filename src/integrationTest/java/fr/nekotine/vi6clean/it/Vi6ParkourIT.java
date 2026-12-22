@@ -289,6 +289,18 @@ class Vi6ParkourIT {
 	}
 
 	@Test
+	void aBotLeapsOffTheSlabItClimbedToFromTheLandingsSide() throws Exception {
+		// Story 7.24: up the ladder at 129 10..13 149 the body enters the slab at
+		// 129 15 148 from the south, past the seam of the hop back south to the slab
+		// at 130 15 151, which it pressed moving north and fell short of.
+		// A sprint carries on over the slab after the arrival, and the body rests on
+		// it with its centre past the edge: the second leg leaves from there.
+		walksTo(new Route("the hop past the ladder top of 129 149", new Cell(130, 9, 159),
+				List.of(new Cell(130, 15, 151), new Cell(126, 15, 146)), Pace.FASTEST, List.of(), List.of("130 15 151"),
+				List.of(), List.of(), null, new Region(new Cell(126, 8, 146), new Cell(133, 17, 153))), true);
+	}
+
+	@Test
 	void theWindowEdgeOfSecretariatAIsReachedOntoThePaneStrip() throws Exception {
 		walksTo(secretariat(Pace.FASTEST, List.of(WINDOW_A, SECRET_SPOT), List.of(WINDOW_A), List.of(),
 				List.of(WINDOW_A)));
@@ -409,6 +421,15 @@ class Vi6ParkourIT {
 	 * cells that stayed unhopped and the cells every path passes.
 	 */
 	private void walksTo(Route route) throws Exception {
+		walksTo(route, false);
+	}
+
+	/**
+	 * @param coasts
+	 *            whether the body may rest with its centre past the edge of the
+	 *            block it arrived on, its box still standing on it
+	 */
+	private void walksTo(Route route, boolean coasts) throws Exception {
 		try (var capture = new LogCapture()) {
 			var round = Vi6Fights.round(1);
 			var bot = round.guard();
@@ -489,15 +510,26 @@ class Vi6ParkourIT {
 					assertTrue(walk.samples.stream().noneMatch(Sample::liquid),
 							"the bot stood in water on leg " + i + " of " + route.label() + ": "
 									+ walk.samples.stream().filter(Sample::liquid).limit(5).toList());
-					assertTrue(
-							Math.hypot(at.getX() - goal.getX(), at.getZ() - goal.getZ()) <= PathWalker.ARRIVAL_RADIUS
-									+ 0.1,
-							"the bot did not reach " + route.legs().get(i) + " of " + route.label() + ": "
-									+ at.toVector());
-					assertEquals(goal.getBlockX(), at.getBlockX(),
-							"the bot did not stand in leg " + i + "'s column: " + at);
-					assertEquals(goal.getBlockZ(), at.getBlockZ(),
-							"the bot did not stand in leg " + i + "'s column: " + at);
+					if (coasts) {
+						PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
+						var rest = PaperServer.onMain(() -> bot.player().getLocation());
+						// Half a block under the cell on a bottom slab.
+						assertTrue(goal.getY() - rest.getY() <= 0.5 + 1e-3,
+								"the bot slid off leg " + i + "'s block: " + rest.toVector());
+						assertTrue(
+								Math.abs(rest.getX() - goal.getX()) < 0.8 && Math.abs(rest.getZ() - goal.getZ()) < 0.8,
+								"the bot does not stand on leg " + i + "'s block: " + rest.toVector());
+					} else {
+						assertTrue(
+								Math.hypot(at.getX() - goal.getX(),
+										at.getZ() - goal.getZ()) <= PathWalker.ARRIVAL_RADIUS + 0.1,
+								"the bot did not reach " + route.legs().get(i) + " of " + route.label() + ": "
+										+ at.toVector());
+						assertEquals(goal.getBlockX(), at.getBlockX(),
+								"the bot did not stand in leg " + i + "'s column: " + at);
+						assertEquals(goal.getBlockZ(), at.getBlockZ(),
+								"the bot did not stand in leg " + i + "'s column: " + at);
+					}
 					followed.addAll(walk.followed);
 					parkour.addAll(walk.parkour);
 				}

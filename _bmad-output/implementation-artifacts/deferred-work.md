@@ -159,7 +159,7 @@
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-12-gap-jumps-hold-up-on-a-server.md`
   summary: A bot that stands already past `GAP_TAKEOFF` on a take-off (after a halt or a new search next to the edge) jumps a wide gap from zero speed; untested.
-  evidence: Story 7.12 review (blind), maybe-false, medium if true. The standing-start ITs spawn at the take-off centre, 0.2 block before the jump point. Settle with a `PathWalkerIT` start at take-off + 0.35 for the 3-block flat gap.
+  evidence: Story 7.12 review (blind), maybe-false, medium if true. The standing-start ITs spawn at the take-off centre, 0.2 block before the jump point. Settle with a `PathWalkerIT` start at take-off + 0.35 for the 3-block flat gap. Closed 2026-12-22 by Story 7.24: `PathWalkerIT.theBotLeapsFromAStandingStartPastTheSeam` lands the 1- to 3-block flat gaps from there.
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-13-node-budget-at-sprint-paces.md`
   summary: A Vi6 `gradlew integrationTest` run sometimes fails before any test at `:paperweightUserdevSetup` with `FileAlreadyExistsException` on an `applyDevBundlePatches_...\lock` file, or "Lock file ... is currently held by this process".
   evidence: Seen 3 times while verifying Story 7.13; an immediate rerun passes. Vi6's and `NekotineCore:bots`' paperweight userdev setups appear to race for the same dev-bundle lock in one build; pre-existing, not investigated. Human decision 2026-12-08: ignored for now; tackle it only if it becomes frequent (rerun the task when it hits and count it as a failed run, not a green one).
@@ -255,3 +255,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-21-a-roaming-thief-paces-up-when-walking-finds-no-way.md`
   summary: On the way from the Camion spawn to the area at 126 16 105 at fastest pace, the walker overshoots a gap jump near the goal and stops STUCK at 124 10 106.
   evidence: Story 7.21, seen in 2 runs with a throwaway pace-up on 2026-12-22, not reproduced since; maybe-false, medium if true. Settle by walking that route with the real walker. Scheduled 2026-12-22 in Story 7.22.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-24-bots-are-only-offered-jumps-they-can-make-and-stop-repeating-one-they-miss.md`
+  summary: The search offers a climb exit from a ladder's top onto a floor on the ladder's open side, 2 cells from its wall, that the walker cannot take.
+  evidence: Story 7.24 measurement, 2026-12-22, on the `PathWalkerIT` ladder ledge course with the landing at (0, 2). The walk ends STUCK on the ladder; it does not loop. No map case is known.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-24-bots-are-only-offered-jumps-they-can-make-and-stop-repeating-one-they-miss.md`
+  summary: A bot that sprint-jumps onto a single block coasts on after `ARRIVED`, and can slide off it.
+  evidence: Story 7.24 probe, 2026-12-22, `PathWalkerIT` ladder ledge course at FASTEST, landing half a block up and 3 out. An ordinary straight run-up from two blocks behind the take-off arrived 0.35 past the landing's centre and had fallen off it 10 ticks later; the other run-ups tried rested on it, up to about 0.7 past the centre. The walker only releases its keys on arrival. On Solar Industries the bot rests at 130.73 15 152.18 after the hop to 130 15 151, still on the slab, and a search from there finds its way on. Not caused by Story 7.24: these run-ups press as before. A bot that touches a landing and slides off on every try is also not counted as missing the leap, so it would still retry for ever; not seen.
