@@ -154,6 +154,25 @@ class PaceUpTest {
 	}
 
 	@Test
+	void staminaBackLaterInTheWalkAsksForNothing() {
+		canSprint = false;
+		assertEquals(Step.FOLLOW, walking(partial));
+		canSprint = true;
+		assertEquals(Step.FOLLOW, walking(partial));
+		assertEquals(Step.END, stuck(partial));
+		assertSearches(0);
+	}
+
+	@Test
+	void staminaGoneBeforeTheAnswerDoesNotPaceUp() {
+		assertEquals(Step.FOLLOW, walking(partial));
+		canSprint = false;
+		searches.getFirst().complete(reaching);
+		assertEquals(Step.FOLLOW, walking(partial));
+		assertEquals(Step.END, stuck(partial));
+	}
+
+	@Test
 	void stuckWithNoPathAtAllEndsTheLeg() {
 		assertEquals(Step.END, stuck(null));
 		assertSearches(0);
@@ -225,7 +244,19 @@ class PaceUpTest {
 		assertEquals(Step.FOLLOW, walking(partial));
 		searches.getFirst().complete(reaching);
 		assertEquals(Step.FOLLOW, walking(reaching));
-		assertEquals(Step.END, tick(WalkStatus.ARRIVED, reaching, Pace.WALK));
+		assertEquals(Step.FOLLOW, walking(partial));
+		assertEquals(Step.END, stuck(partial));
+	}
+
+	@Test
+	void aLateAnswerDoesNotRestartAWalkThatAsksForNothing() {
+		assertEquals(Step.FOLLOW, walking(partial));
+		paceUp.reset();
+		searches.getFirst().complete(reaching);
+		// Entered at FASTEST: nothing of its own to ask, and nothing left over
+		assertEquals(Step.FOLLOW, tick(WalkStatus.WALKING, partial, Pace.FASTEST));
+		assertEquals(Step.END, tick(WalkStatus.STUCK, partial, Pace.FASTEST));
+		assertSearches(1);
 	}
 
 	@Test

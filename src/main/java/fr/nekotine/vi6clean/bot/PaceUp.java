@@ -14,7 +14,8 @@ import fr.nekotine.core.navigation.WalkStatus;
 /**
  * Decides when a roaming thief paces up (Story 7.21): when the path its walker
  * found at {@link Pace#WALK} does not reach the goal, it asks once per walk for
- * a search at {@link Pace#FASTEST}, and paces up only if that one does.
+ * a search at {@link Pace#FASTEST}, and paces up only if that one does. A body
+ * that cannot sprint when that path is found asks for none during that walk.
  *
  * <p>
  * It only decides: the brain calls {@link #next} right after each tick of its
@@ -42,7 +43,7 @@ final class PaceUp {
 		END
 	}
 
-	/** Whether this walk has asked for its search. */
+	/** Whether this walk has asked for its search, or could not. */
 	private boolean asked;
 
 	/** The search asked for and not answered yet, or {@code null}. */
@@ -81,15 +82,20 @@ final class PaceUp {
 			answer = null;
 			return stuck || status == WalkStatus.ARRIVED ? Step.END : Step.FOLLOW;
 		}
-		if (!asked && pace == Pace.WALK && canSprint) {
+		if (!asked && pace == Pace.WALK) {
+			// Settled once: a body whose stamina comes back later in the walk does not
+			// ask then
 			asked = true;
-			answer = fastestSearch.get();
+			if (canSprint) {
+				answer = fastestSearch.get();
+			}
 		}
 		if (answer != null) {
 			if (!answer.isDone()) {
 				return Step.FOLLOW;
 			}
-			boolean reaches = reaches(answer);
+			// Out of stamina since: the walker would search at WALK again
+			boolean reaches = canSprint && reaches(answer);
 			answer = null;
 			if (reaches && stuck) {
 				return Step.RESTART;
