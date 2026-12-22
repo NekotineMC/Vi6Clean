@@ -301,6 +301,35 @@ class Vi6ParkourIT {
 	}
 
 	@Test
+	void aBotDropsOffTheSlabOntoTheLeavesBelowItAtWalkPace() throws Exception {
+		walksTo(slabOverLeaves(Pace.WALK));
+	}
+
+	@Test
+	void aBotDropsOffTheSlabOntoTheLeavesBelowItAtFastestPace() throws Exception {
+		walksTo(slabOverLeaves(Pace.FASTEST));
+	}
+
+	/**
+	 * From the artefact at 126 16 105 over the shaft onto the slab under 123 13
+	 * 104, then back down the shaft onto the leaf at 124 9 104, whose plate hangs
+	 * against the slab's side: the body used to stop on the slab's edge, over the
+	 * plate's middle, and never fell.
+	 */
+	private static Route slabOverLeaves(Pace pace) {
+		var start = new Cell(126, 16, 105);
+		var goal = new Cell(124, 9, 112);
+		return new Route("the slab over the leaves of 124 104 at " + pace, start, List.of(goal), pace,
+				List.of(new Check(new Cell(123, 12, 104), "the slab the shaft is left from",
+						block -> block.getBlockData() instanceof Slab slab && slab.getType() == Slab.Type.TOP),
+						new Check(new Cell(124, 9, 104), "the open leaf below its edge",
+								block -> block.getBlockData() instanceof TrapDoor leaf && leaf.isOpen()
+										&& leaf.getFacing() == BlockFace.EAST)),
+				List.of(), List.of(), List.of("123 13 104", "124 10 104"), null,
+				new Region(new Cell(122, 8, 103), new Cell(127, 17, 113)));
+	}
+
+	@Test
 	void theWindowEdgeOfSecretariatAIsReachedOntoThePaneStrip() throws Exception {
 		walksTo(secretariat(Pace.FASTEST, List.of(WINDOW_A, SECRET_SPOT), List.of(WINDOW_A), List.of(),
 				List.of(WINDOW_A)));

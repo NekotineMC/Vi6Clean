@@ -1163,17 +1163,15 @@ class Vi6PaceUpIT {
 	/**
 	 * Checks that a thief interrupted at {@code cutAt}, its answer released since,
 	 * goes for {@code walkGoal}, on a path that reaches it, at a walk to the end of
-	 * the leg, then may ask again for {@link #SPRINT_GOAL}. The walker may stop
-	 * STUCK on the way: from the artefact of the steal test it drops into a corner.
-	 * Whether it gets to {@code walkGoal} is not the point here.
+	 * the leg, arrives, then may ask again for {@link #SPRINT_GOAL}.
 	 */
 	private static void assertUnspoiled(Walk walk, int cutAt, Cell walkGoal) throws Exception {
 		Predicate<Seen> walked = seen -> seen.to(walkGoal).stream()
-				.anyMatch(l -> l.from > cutAt && l.reaching && seen.after(l) != null);
+				.anyMatch(l -> l.from > cutAt && l.status == WalkStatus.ARRIVED && seen.after(l) != null);
 		Predicate<Seen> asksAgain = seen -> seen.to(SPRINT_GOAL).stream()
 				.anyMatch(l -> l.from > cutAt && seen.brainsDuring(l) > 0);
 		var seen = walk.await(walked.and(asksAgain), WALK_TIMEOUT_TICKS);
-		assertTrue(walked.test(seen), () -> "the thief did not go for " + walkGoal + " once interrupted: " + seen);
+		assertTrue(walked.test(seen), () -> "the thief did not reach " + walkGoal + " once interrupted: " + seen);
 		var since = seen.to(walkGoal).stream().filter(l -> l.from > cutAt && l.reaching).toList();
 		assertNeverPacedUp(seen, since);
 		for (var leg : since) {
