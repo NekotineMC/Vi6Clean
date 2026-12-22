@@ -93,6 +93,13 @@ context:
 
 **Decisions:** while the second search runs, the thief keeps following the partial path, as today, rather than standing still.
 
+**Paused 2026-12-22, waits for Story 7.24** (`sprint-change-proposal-2026-12-22.md`, human decision).
+- The ITs are written on the local branch `feat/bots-7-21-it` (commit 2218bbe, `Vi6PaceUpIT`): 3 pass and 8 fail before the brain change. They are not reviewed yet.
+- With a throwaway pace-up, all pass but the arrival at 130 15 151: the walker misses the last hop (129 15 148, standing at y 14.5) by 0.06 block, falls to y 9, searches again and never reports STUCK.
+- If 7.24 makes the search refuse that hop, 130 15 151 becomes a goal no pace reaches: the sprint-only row then uses 154 10 130, where the jump works, and the ITs starting from or aimed at 130 15 151 need another goal.
+- Entering is tested from Jardin, not Camion: a Camion thief's partial walking path already crosses the entrance box.
+- The old partial path can end STUCK before the walker's own `FASTEST` search lands: the brain must call `walkTo` on the same goal again.
+
 ## Spec Change Log
 
 ## Review Triage Log

@@ -249,3 +249,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-23-bots-cross-the-jardins-west-hedge-over-trapdoor-leaf-tops.md`
   summary: Unequal diagonal hops, (1,2) and (1,3), onto a near leaf plate from a run-up that crosses the plate are untested.
   evidence: Story 7.23 W2 review, low. The rule that holds such a press steers the body back at its seam, which also sheds speed along the long axis, so the next press may come too slow for the longer gap. Before the rule the same run-up probably overshot the plate. No map case is known. Settle with a `PathWalkerIT` course: a step west onto the take-off, then a (1,2) hop onto a near plate at FASTEST.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-21-a-roaming-thief-paces-up-when-walking-finds-no-way.md`
+  summary: No roam area is reached from the Prototype thief spawn of Solar Industries (162 16 167), at walking or fastest pace, so a thief that picks it never gets in.
+  evidence: Story 7.21 probe on the IT map, 2026-12-22: searches from the spawn to all 103 areas under the entering thief's rule are partial at both paces; those looked at end at 148 15 154, 154 15 154 or 148 15 167. The cause is not known. Scheduled 2026-12-22 in Story 7.22, whose per-spawn criterion cannot pass until it is explained.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-21-a-roaming-thief-paces-up-when-walking-finds-no-way.md`
+  summary: On the way from the Camion spawn to the area at 126 16 105 at fastest pace, the walker overshoots a gap jump near the goal and stops STUCK at 124 10 106.
+  evidence: Story 7.21, seen in 2 runs with a throwaway pace-up on 2026-12-22, not reproduced since; maybe-false, medium if true. Settle by walking that route with the real walker. Scheduled 2026-12-22 in Story 7.22.
