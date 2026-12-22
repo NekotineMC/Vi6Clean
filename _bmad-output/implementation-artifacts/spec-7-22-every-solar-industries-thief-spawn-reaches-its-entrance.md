@@ -68,11 +68,30 @@ context:
 ## Implementation Notes
 
 - The search test aims at a standable cell in the box or, for a hatch, on the floor below it, and asks that the path cross the box.
+- Package 1 (025a95e), 3 runs, same result: Hangar, Couloir and Livraison get in at `WALK`, Camion and Jardin at `FASTEST`. Two fail: Prototype (search and walk), and Secretariat (walk only), which was not expected.
+- Secretariat: the hop 202 12 146 to 200 13 146, onto the top edge of an open trapdoor, is offered at `WALK`; the body leaves the ground at x 202.03, comes down 0.2 short, falls to y 11, climbs back and repeats (88 legs).
+- Entry 4: Camion's box lies under a jump; the thief turns inside in the air. Whether the jump is lost is still to be checked.
 - Spec written from the human's brief of 2026-12-22, which settled its scope; not held for a separate approval.
 
 ## Spec Change Log
 
 ## Review Triage Log
+
+Each package is read by the main session and one Opus reviewer that did not write it.
+
+**Package 1, `Vi6SpawnEntranceIT` (025a95e).** Both reds, Prototype and Secretariat, confirmed as real failures of the bot.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| Green says nothing of how many tries a thief needed | medium | patch: at most 2 legs that had a path; every green run entered on its first |
+| The aim keeps the first two areas that work, hiding the rest | medium | patch: the two nearest areas must both be reached by the spawn's entrance |
+| The starting state and place are not checked | medium | patch: `ENTERING`, on the config's spawn point |
+| `target()` mixes the finder's floor rule with Bukkit's passability | low | patch: a carpeted box would be a false red |
+| Held chunks follow the box's centre, not its corners | low | patch |
+| A spawn with no entrance fails the whole class | low | patch: checked per spawn |
+| Any damage before the entrance fails | low | patch: teleports only; damage is reported |
+| `crossed()` reads block heights, not the body's, over slabs | low | patch: Javadoc only; no spawn is affected and the walk covers it |
+| Camion may cross its box on the partial `WALK` path, so its walk does not prove the pace-up | low | rejected: the search row and `Vi6PaceUpIT` cover it |
 
 ## Verification
 
