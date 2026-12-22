@@ -2,6 +2,7 @@ package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.enterMap;
+import static fr.nekotine.vi6clean.it.Vi6MapSpots.exitContaining;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.stepInto;
@@ -50,7 +51,7 @@ class Vi6StealIT {
 	private static final int SHORT_DELAY_TICKS = 20;
 
 	/** Delay before escaping, long enough to watch the thief roam meanwhile. */
-	private static final Duration ESCAPE_DELAY = Duration.ofSeconds(3);
+	static final Duration ESCAPE_DELAY = Duration.ofSeconds(3);
 
 	/** Ticks a lone thief takes to capture an artefact. */
 	private static final int CAPTURE_TICKS = 200;
@@ -71,7 +72,7 @@ class Vi6StealIT {
 	 * three blocks above the ground at its foot and no way up: tried, the thief is
 	 * left STUCK at the wall and cycles to the next.
 	 */
-	private static final Set<String> REACHABLE_EXITS = Set.of("Camion", "Hangar", "Jardin", "Livraison", "Secretariat");
+	static final Set<String> REACHABLE_EXITS = Set.of("Camion", "Hangar", "Jardin", "Livraison", "Secretariat");
 
 	/**
 	 * Ticks the thief may take to leave through an exit once it may. It leaves
@@ -82,7 +83,7 @@ class Vi6StealIT {
 	 * it. A loaded machine stretches the async search spans, so that headroom is
 	 * measured on this harness, not universal.
 	 */
-	private static final int LEAVE_TIMEOUT_TICKS = 3600;
+	static final int LEAVE_TIMEOUT_TICKS = 3600;
 
 	/** Ticks the thief may take to leave the zone once a guard is in it. */
 	private static final int GIVE_UP_TICKS = 60;
@@ -97,10 +98,10 @@ class Vi6StealIT {
 	}
 
 	/** A guard and a thief in infiltration, the thief inside and able to steal. */
-	private record Steal(Bot guard, Bot thief, String artefact) {
+	record Steal(Bot guard, Bot thief, String artefact) {
 	}
 
-	private static Steal steal(Duration escapeDelay) throws Exception {
+	static Steal steal(Duration escapeDelay) throws Exception {
 		var round = Vi6Fights.round(1, config -> {
 			config.delayBetweenCapture(SHORT_DELAY);
 			config.delayBeforeEscape(escapeDelay);
@@ -124,7 +125,7 @@ class Vi6StealIT {
 	 * Steps the thief into the artefact's box, then gives it a roaming brain, and
 	 * waits until it steals.
 	 */
-	private static RoamingBrain stealWith(Steal steal, Artefact artefact) throws Exception {
+	static RoamingBrain stealWith(Steal steal, Artefact artefact) throws Exception {
 		stepInto(steal.thief(), artefact.getBoundingBox(), artefact.getBlockPosition());
 		var brain = PaperServer.onMain(() -> {
 			assertTrue(artefact.getInsideCaptureZone().contains(steal.thief().player()),
@@ -230,9 +231,7 @@ class Vi6StealIT {
 						}
 						// Where it stands before the move that leaves
 						var at = thief.getLocation().toVector();
-						exitAtLeave[0] = map().getExits().entrySet().stream()
-								.filter(e -> e.getValue().clone().expand(1).contains(at)).map(Map.Entry::getKey)
-								.findFirst().orElse(null);
+						exitAtLeave[0] = exitContaining(at);
 					}, 0, 1));
 			try {
 				PaperServer.awaitUntil(() -> hasLeft[0], LEAVE_TIMEOUT_TICKS);

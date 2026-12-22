@@ -1691,6 +1691,32 @@ So that no thief stays on its spawn for a whole infiltration.
 
 **Split from Story 7.17 (2026-12-20).**
 
+### Story 7.23: Bots cross the Jardin's west hedge over trapdoor leaf tops
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+As a Vi6 player,
+I want a thief bot leaving the Jardin westward to cross the hedge the way a player does,
+So that a thief in the Jardin reaches any exit, not just the one past the pond.
+
+**Acceptance Criteria:**
+
+**Given** a thief bot on the Jardin's west side (from 187 9 104, after climbing out of the pond) whose path crosses the hedge over the open trapdoor leaf tops (187,10,103 → 186,11,103 on the moss carpet → 185,11,102 on the top of the open trapdoor at 185 10 102 → 184,9,102)
+**When** the walker follows it at walking and at fastest pace
+**Then** it steps or hops from the carpet onto the leaf top and down to 184 9 102 with no STUCK report and no `PlayerFailMoveEvent` refusal, or the search no longer offers a crossing the walker cannot take
+
+**Given** the same course built in `bots-test-host` (carpet on leaves, an open trapdoor leaf top a block lower and offset, a drop beyond)
+**When** a bot walks it
+**Then** it arrives on 3 consecutive runs (NFR10)
+
+**Given** `Vi6SwimIT` (Story 7.17's finish line)
+**When** it runs after this story
+**Then** the thief that climbed out of the pond leaves through the exit of its first path
+
+**First task:** reproduce the stall on NekotineCore `bot` without Story 7.17, to record whether it is a Story 7.16 gap or a Story 7.17 regression.
+
+**Origin:** human decision 2026-12-21, during Story 7.17 (the Vi6SwimIT probe at NekotineCore 8c09f21; see `sprint-change-proposal-2026-12-21.md`).
+
 ### Story 7.19: Bots take deeper drops where fall damage is off
 
 **Implements:** FR10, FR11 (amended), NFR10
