@@ -70,6 +70,7 @@ context:
 - The search test aims at a standable cell in the box or, for a hatch, on the floor below it, and asks that the path cross the box.
 - Package 1 (025a95e), 3 runs, same result: Hangar, Couloir and Livraison get in at `WALK`, Camion and Jardin at `FASTEST`. Two fail: Prototype (search and walk), and Secretariat (walk only), which was not expected.
 - Secretariat: the hop 202 12 146 to 200 13 146, onto the top edge of an open trapdoor, is offered at `WALK`; the body leaves the ground at x 202.03, comes down 0.2 short, falls to y 11, climbs back and repeats (88 legs).
+- Prototype, measured 2026-12-22: from the rim at y 15 the hatch falls 6 blocks (5 onto a trapdoor edge, 5.94 onto carpet); `AStarSearch.MAX_DROP` (3) is the only rule that refuses it, and no way off the roof has drops of 3 or less. A body driven by keys falls in, is inside at y 14.92 and lands unhurt (11 of 12; the other was flush with a glass corner). With the cap at 6 the search reaches 91 areas at `WALK`, 94 at `FASTEST`, and the real thief got in; 76 of those 91 paths enter by the nearer FabLab hatch, not Prototype. Fixing it is Story 7.19.
 - Entry 4: Camion's box lies under a jump; the thief turns inside in the air. Whether the jump is lost is still to be checked.
 - Spec written from the human's brief of 2026-12-22, which settled its scope; not held for a separate approval.
 
