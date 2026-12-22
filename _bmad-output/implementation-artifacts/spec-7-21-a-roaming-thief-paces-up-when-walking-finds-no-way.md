@@ -73,9 +73,9 @@ context:
 - Three "sprint-paces" entries (paperweight lock, FAWE join race, FAWE workaround): non-goals, matched by spec name only. No open `action_items` hit.
 
 **Execution:**
-- [ ] `src/integrationTest/java/fr/nekotine/vi6clean/it/Vi6PaceUpIT.java` -- write the matrix ITs with the real brain, walker and map; the sprint-only one must fail first -- both sides of the rule
-- [ ] `src/main/java/fr/nekotine/vi6clean/bot/PaceUp.java`, `src/test/java/fr/nekotine/vi6clean/bot/PaceUpTest.java` -- the decision, free of `Ioc`, with unit tests over the matrix -- testable without a server
-- [ ] `src/main/java/fr/nekotine/vi6clean/bot/RoamingBrain.java` -- apply it to thief walks and reset the pace on every way out; update the Javadoc
+- [x] `src/integrationTest/java/fr/nekotine/vi6clean/it/Vi6PaceUpIT.java` -- write the matrix ITs with the real brain, walker and map; the sprint-only one must fail first -- both sides of the rule
+- [x] `src/main/java/fr/nekotine/vi6clean/bot/PaceUp.java`, `src/test/java/fr/nekotine/vi6clean/bot/PaceUpTest.java` -- the decision, free of `Ioc`, with unit tests over the matrix -- testable without a server
+- [x] `src/main/java/fr/nekotine/vi6clean/bot/RoamingBrain.java` -- apply it to thief walks and reset the pace on every way out; update the Javadoc
 
 **Acceptance Criteria:**
 - Given a thief leaving from 130 15 151, when it may leave, then it paces up and leaves the map.
@@ -100,9 +100,43 @@ context:
 - Entering is tested from Jardin, not Camion: a Camion thief's partial walking path already crosses the entrance box.
 - The old partial path can end STUCK before the walker's own `FASTEST` search lands: the brain must call `walkTo` on the same goal again.
 
+**Resumed 2026-12-22, once 7.24 was merged.** The hop to 130 15 151 is reached, so no goal was changed.
+- `Vi6PaceUpIT` has 16 tests. Out of stamina, the thief stops on the take-off slab, 129 14 148 at y 14.5.
+- Breaking the rule on purpose fails the matching tests: guards pacing up, answers kept after an interruption, no restart, no wait at the partial path's end, pace not set back.
+- `stopWalk`'s own `reset` is a second safety: every new walk resets too, so removing it alone fails nothing.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Each package was read by the main session and one Opus reviewer.
+
+**Code (`PaceUp`, `RoamingBrain`)**
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| A tired thief asks as soon as its food comes back, mid-walk | medium | patch: settled on the first partial path; unit row |
+| Food gone before the answer still paces up | low | patch: that answer counts as no way; unit row |
+| `reset()` could keep the answer with every test green | low | patch: unit row where the next walk asks for nothing |
+| Stale docs: `ChaseBrain` Javadoc, `README.md` | low | patch: text only, no `ChaseBrain` code change |
+| A stray's `WALK` search lands partial between the pace-up and the walker's `FASTEST` search, and ends first | low | rejected: a few ticks' window, ends as today with a new goal; a looser test would restart after a partial `FASTEST` path |
+| The restart may replace a walker search in flight | low | accepted: one more search, at most once per walk |
+| An entrance box entered in mid-jump: the fresh walk releases the keys | low, suspected | deferred to 7.22, which walks every spawn's entrance |
+
+**Integration tests (`Vi6PaceUpIT`)**
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| Nothing shows a guard never paces up | medium | patch |
+| The unreachable goal passes with no `FASTEST` search made | medium | patch |
+| No interruption while the brain's search is pending; no steal | medium | patch: real answers, delivered late |
+| "Partial path ends first" has no IT | medium | patch: same finder |
+| Out of stamina: where it stops is not asserted | low | patch |
+| Leaving: the paced-up leg may not be the one that left | low | patch |
+| Lists read while the main thread adds to them | low | patch |
+| `gaveUpWalking` says more than it checks; `noRegeneration` duplicated | low | patch |
+| `WALK` searches not counted on the walkable goal | low | rejected: a stray may search again; no `FASTEST` search is what matters |
+| Entrance set-up repeats `Vi6Fights.round` | low | rejected: one use |
 
 ## Verification
 

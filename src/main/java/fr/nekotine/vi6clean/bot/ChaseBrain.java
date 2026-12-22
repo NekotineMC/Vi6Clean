@@ -116,8 +116,10 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * picks a fresh goal the same tick. While it flees, its walker moves at
  * {@link Pace#FASTEST}, set before the first flee walk; a body that cannot
  * sprint (an asthmatic thief out of food) walks, as the walker falls back. A
- * bot that only roams, leaving thief included, walks. A thief never attacks and
- * never writes hands; an {@link InMapState#ENTERING entering} thief only roams.
+ * bot that only roams, leaving thief included, walks, unless a thief's goal is
+ * reached only at {@link Pace#FASTEST} ({@link RoamingBrain}). A thief never
+ * attacks and never writes hands; an {@link InMapState#ENTERING entering} thief
+ * only roams.
  *
  * <p>
  * State is read only through Vi6's public API; the bot acts only through the

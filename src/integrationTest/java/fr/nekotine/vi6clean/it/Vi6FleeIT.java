@@ -49,7 +49,6 @@ import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
-import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.configuration.InfiltrationPhaseConfig;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
@@ -695,11 +694,9 @@ class Vi6FleeIT {
 					true, List.of());
 			var thiefPlayer = thief.player();
 			var guardPlayer = round.guard().player();
+			Vi6TestHooks.noFoodRegeneration();
 			var chase = PaperServer.onMain(() -> {
-				// As asthma leaves a thief after a long sprint; no regeneration meanwhile
-				var asthma = Ioc.resolve(ConfigManager.class).getConfig().game().mechanics().asthma();
-				asthma.walkRegenerationDelay(Duration.ofHours(1));
-				asthma.idleRegenerationDelay(Duration.ofHours(1));
+				// As asthma leaves a thief after a long sprint
 				thiefPlayer.setFoodLevel(TIRED_FOOD);
 				assertEquals(TIRED_FOOD, thiefPlayer.getFoodLevel(), "food level");
 				return install(thief);
