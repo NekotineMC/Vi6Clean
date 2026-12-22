@@ -70,6 +70,15 @@ final class Vi6Fights {
 	 * an entrance and an exit, waiting {@link Vi6MapSpots#SETTLE_TICKS} ticks.
 	 */
 	static Round round(int thieves, Consumer<InfiltrationPhaseConfig> configure) throws Exception {
+		return round(thieves, null, configure);
+	}
+
+	/**
+	 * As {@link #round(int, Consumer)}, the thieves entering at the thief spawn
+	 * {@code spawn}, or at one with an entrance and an exit for {@code null}.
+	 */
+	static Round round(int thieves, @Nullable String spawn, Consumer<InfiltrationPhaseConfig> configure)
+			throws Exception {
 		var bots = Vi6TestHooks.spawnBots(1 + thieves);
 		var guard = bots.getFirst();
 		var thiefBots = bots.subList(1, bots.size());
@@ -82,10 +91,10 @@ final class Vi6Fights {
 			configure.accept(config);
 			return null;
 		});
-		var spawn = PaperServer.onMain(Vi6MapSpots::spawnWithEntranceAndExit);
-		Vi6TestHooks.goToInfiltration(spawn);
+		var at = spawn != null ? spawn : PaperServer.onMain(Vi6MapSpots::spawnWithEntranceAndExit);
+		Vi6TestHooks.goToInfiltration(at);
 		PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
-		return new Round(guard, List.copyOf(thiefBots), spawn);
+		return new Round(guard, List.copyOf(thiefBots), at);
 	}
 
 	/**
