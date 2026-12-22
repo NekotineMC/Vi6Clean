@@ -52,14 +52,11 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * the exit that path led to with the health it had when placed.
  *
  * <p>
- * Bots cannot swim yet: A* reads water and its plants as walls, so a search
- * settled in the pond has no route out, and {@link PathWalker} does not
- * re-search on a teleport: the drop is not synchronised with the brain's
- * in-flight search, so the walker keeps following paths searched where the body
- * stood before it. Today, then, no path starting at the pond is ever adopted;
- * should one be, the walker is left STUCK with the body in the liquid. This
- * suite is committed red on purpose: that failure is the target of the story's
- * search and walker packages, and its passing is their finish line.
+ * The drop is not synchronised with the brain's in-flight search, so the walker
+ * may first hold a path searched where the body stood before it: it searches
+ * again from the water its path did not plan for, A* swims the pond's surface
+ * and climbs out onto its bank, and the way on to the exit crosses the Jardin's
+ * west hedge over its trapdoor tops (Story 7.23).
  *
  * <p>
  * {@link #theJardinPondIsWaterUnderTheTrapdoors} probes the pond's cells on the

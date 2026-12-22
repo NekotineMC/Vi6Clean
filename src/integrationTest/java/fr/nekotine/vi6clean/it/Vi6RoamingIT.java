@@ -50,8 +50,12 @@ class Vi6RoamingIT {
 	/** How long a thief may stand stealing: a capture, with room. */
 	private static final int MAX_STEALING_TICKS = 300;
 
-	/** The lost timer and the end spectator time, with room for map loads. */
-	private static final int ROUND_TIMEOUT_TICKS = 7200;
+	/**
+	 * The longest round: every steal restarts the lost timer (4800 ticks) and each
+	 * of the two thieves steals once, so three timers and the end spectator time
+	 * (100), with room for map loads.
+	 */
+	private static final int ROUND_TIMEOUT_TICKS = 3 * 4800 + 100 + 500;
 
 	@BeforeEach
 	@AfterEach
