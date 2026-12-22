@@ -353,7 +353,7 @@ class Vi6ParkourIT {
 			try {
 				var from = PaperServer.onMain(() -> LADDER_FOOT.feet(game().getWorld()));
 				var goal = PaperServer.onMain(() -> WINDOW_B.feet(game().getWorld()));
-				var path = search(finder, from, goal, Pace.FASTEST);
+				var path = search(finder, round.guard(), from, goal, Pace.FASTEST);
 				var points = withMoves(path);
 				logger.info("parkour the window's two-by diagonal at FASTEST: reached " + path.canReachFinalPoint()
 						+ ", points " + points);
@@ -385,7 +385,7 @@ class Vi6ParkourIT {
 			try {
 				var from = PaperServer.onMain(() -> LADDER_FOOT.feet(game().getWorld()));
 				var goal = PaperServer.onMain(() -> SECRET_SPOT.feet(game().getWorld()));
-				var path = search(finder, from, goal, Pace.WALK);
+				var path = search(finder, round.guard(), from, goal, Pace.WALK);
 				var points = withMoves(path);
 				logger.info("parkour walk-pace search to the Secretariat spot: reached " + path.canReachFinalPoint()
 						+ ", points " + points);
@@ -488,7 +488,7 @@ class Vi6ParkourIT {
 				for (int i = 0; i < legGoals.size(); i++) {
 					var goal = legGoals.get(i);
 					var from = PaperServer.onMain(() -> bot.player().getLocation());
-					var search = search(finder, from, goal, route.pace());
+					var search = search(finder, bot, from, goal, route.pace());
 					assertTrue(search.canReachFinalPoint(),
 							"the search cannot reach " + route.legs().get(i) + " at " + route.pace() + " from "
 									+ from.toVector() + " in " + route.label() + ": points " + withMoves(search)
@@ -611,11 +611,16 @@ class Vi6ParkourIT {
 				AStarPathFinder.DEFAULT_NODE_BUDGET));
 	}
 
-	/** One search at {@code pace} under the thieves' exit rule, its chunks held. */
-	private static PathResult search(PathFinder finder, Location from, Location to, Pace pace) throws Exception {
+	/**
+	 * One search at {@code pace} and {@code bot}'s step height under the thieves'
+	 * exit rule, its chunks held.
+	 */
+	private static PathResult search(PathFinder finder, Bot bot, Location from, Location to, Pace pace)
+			throws Exception {
 		var held = PaperServer.onMain(() -> hold(from, to, MARGIN));
 		try {
-			return PaperServer.onMain(() -> finder.find(from, to, leaving(), pace)).get(20, TimeUnit.SECONDS);
+			return PaperServer.onMain(() -> finder.find(from, to, leaving(), pace, bot.body().getStepHeight())).get(20,
+					TimeUnit.SECONDS);
 		} finally {
 			PaperServer.onMain(() -> {
 				release(held);
