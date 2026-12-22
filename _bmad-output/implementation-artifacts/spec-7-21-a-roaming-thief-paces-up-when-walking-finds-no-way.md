@@ -101,7 +101,7 @@ context:
 - The old partial path can end STUCK before the walker's own `FASTEST` search lands: the brain must call `walkTo` on the same goal again.
 
 **Resumed 2026-12-22, once 7.24 was merged.** The hop to 130 15 151 is reached, so no goal was changed.
-- `Vi6PaceUpIT` has 15 tests. Out of stamina, the thief stops on the take-off slab, 129 14 148 at y 14.5.
+- `Vi6PaceUpIT` has 16 tests. Out of stamina, the thief stops on the take-off slab, 129 14 148 at y 14.5.
 - Breaking the rule on purpose fails the matching tests: guards pacing up, answers kept after an interruption, no restart, no wait at the partial path's end, pace not set back.
 - `stopWalk`'s own `reset` is a second safety: every new walk resets too, so removing it alone fails nothing.
 
