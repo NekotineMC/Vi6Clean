@@ -1647,6 +1647,36 @@ So that no bot is stuck for good in a pond.
 
 **Deferred work closed:** the Story 7.2 Jardin pond entry.
 
+### Story 7.24: Bots are only offered jumps they can make, and stop repeating one they miss
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+As a Vi6 player,
+I want a bot that cannot make a jump to go another way or give up,
+So that it does not fall and climb back for the rest of the round.
+
+**Acceptance Criteria:**
+
+**Given** a bot at 130 9 159 on Solar Industries and the goal 130 15 151, whose path at fastest pace ends with a hop from 129 15 148, where the body stands at y 14.5 past a ladder top
+**When** it walks there at fastest pace
+**Then** it lands the hop and arrives, or the search no longer offers that hop
+
+**Given** the same course built in `bots-test-host` (a ladder, a take-off half a block below the landing with no run-up, a hop 3 blocks long and 1 aside)
+**When** a bot walks it
+**Then** it arrives, or the search offers no such hop, on 3 consecutive runs (NFR10)
+
+**Given** a walk to a goal whose body misses the same move and searches again from below
+**When** it has missed that move 3 times
+**Then** the walker reports STUCK, so its caller picks another goal; a stray caused by a push, a teleport or a single miss is still answered by a new search (Story 7.17)
+
+**Given** the hops and climb exits of Stories 7.4, 7.14, 7.16 and 7.23
+**When** their tests run
+**Then** they stay green
+
+**First task:** measure the hop, to record whether the search misjudges its rise, its run-up or its take-off after a climb.
+
+**Origin:** human decision 2026-12-22, during Story 7.21 (see `sprint-change-proposal-2026-12-22.md`).
+
 ### Story 7.21: A roaming thief paces up when walking finds no way
 
 **Implements:** FR9, FR10, NFR10
@@ -1664,6 +1694,8 @@ So that a gap only a sprint jump clears does not stop it for good.
 **Given** a thief bot roaming at walking pace whose goal is reached at walking pace
 **When** it searches
 **Then** it never paces up, and its pace and stamina use are unchanged
+
+**Depends on:** Story 7.24 (no endless retry of a jump the walker cannot make).
 
 **Split from Story 7.17 (2026-12-20).**
 

@@ -25,6 +25,7 @@ Bots that only walk, zigzag at 45° and miss routes players take are replaced by
 - Story 7.15: Bots climb scaffolding
 - Story 7.16: Bots take parkour jumps
 - Story 7.17: Bots swim
+- Story 7.24: Bots are only offered jumps they can make, and stop repeating one they miss
 - Story 7.21: A roaming thief paces up when walking finds no way
 - Story 7.22: Every Solar Industries thief spawn reaches its entrance
 - Story 7.23: Bots cross the Jardin's west hedge over trapdoor leaf tops
@@ -58,6 +59,7 @@ Bots that only walk, zigzag at 45° and miss routes players take are replaced by
 - 7.12 runs after 7.4 and before 7.5; 7.13 must land before 7.6 (fastest-pace chases depend on its node-budget numbers).
 - 7.3's fastest pace extends to any-angle segments once 7.5 ships; 7.4's costs reuse 7.3's paces.
 - The Camion route needs 7.18 (ledge past wall columns) plus 7.14 (vine climb); 7.14 and 7.16 retarget the 7.10 climbing/parkour exits; 7.16's Jardin and Secretariat exits cross open trapdoor leaf tops.
+- 7.21 depends on 7.24: at `FASTEST` a thief meets a hop the walker misses and retries forever (2026-12-22).
 - 7.22 depends on 7.17 (swimming) and 7.21 (pace-up), both split from 7.17.
 - 7.17's close-out (`Vi6SwimIT` green, including the same-exit assertion) waits on 7.23; 7.23 first reproduces the hedge stall on `bot` without 7.17 to tell a 7.16 gap from a 7.17 regression.
 - 7.19 must keep 7.13's node budget; 7.20 builds on the use-item-on-block control from Epic 1.
