@@ -2,7 +2,7 @@
 title: 'Story 7.17: Bots swim'
 type: 'feature'
 created: '2026-12-20'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '75f2afb1205dc6e79def7424db504bf842c23b6d'
@@ -184,7 +184,7 @@ The core sources are under `NekotineCore/core/src/main/java/fr/nekotine/core/nav
 - [x] W4c `SwimReach` + `AStarSearch` + tests: `EXIT_STAND_TICKS` 60 → 64 (the sprinted climb measured 62, plus the 2-tick margin). Remove `SwimReachIT`'s `+2` overload, re-pin the bank-exit costs (`AStarSearchTest`, `PathFinderIT`), and refresh `SwimReach`'s stale Javadoc (W4a review rows 7 and 8).
 
 *Close:*
-- [ ] C1 V1 is green 3 runs in a row. In `deferred-work.md`, close the Story 7.2 Jardin pond entry and the T25 entry. Update the "no swimming" Javadocs. Depends on Story 7.23: `Vi6SwimIT`'s exit assertion passes only once the hedge crossing works.
+- [x] C1 (done 2026-12-22 on top of Story 7.23; runs in its spec's Implementation Notes) V1 is green 3 runs in a row. In `deferred-work.md`, close the Story 7.2 Jardin pond entry and the T25 entry. Update the "no swimming" Javadocs. Depends on Story 7.23: `Vi6SwimIT`'s exit assertion passes only once the hedge crossing works.
 
 **Acceptance Criteria:**
 - Given the matrix rows, when the unit tests and `PathFinderIT` / `PathWalkerIT` run, then each row behaves as stated.
