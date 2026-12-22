@@ -2,7 +2,6 @@ package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
-import static fr.nekotine.vi6clean.it.Vi6MapSpots.passable;
 import static fr.nekotine.vi6clean.it.Vi6PaceUpIT.areas;
 import static fr.nekotine.vi6clean.it.Vi6PaceUpIT.cell;
 import static fr.nekotine.vi6clean.it.Vi6PaceUpIT.holding;
@@ -25,7 +24,6 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import org.bukkit.Bukkit;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -58,7 +56,6 @@ import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.Vi6PathRules;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.it.Vi6MapSpots.Cell;
-import fr.nekotine.vi6clean.it.Vi6PaceUpIT.Leg;
 import fr.nekotine.vi6clean.it.Vi6PaceUpIT.Walk;
 import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
@@ -79,8 +76,18 @@ class Vi6SpawnEntranceIT {
 	/** Between two samples of a path, in blocks: every box is a block or more. */
 	private static final double SAMPLE = 1 / 16.0;
 
-	/** Lines of a trail, or of a list of path ends, in a message. */
+	/** Points of a path, or blocks of a trail, in a message. */
 	private static final int SHOWN = 12;
+
+	/** How far from its spawn point a thief may stand, in blocks. */
+	private static final double ON_SPAWN = 0.5;
+
+	/**
+	 * The legs with a path a thief may take to get in: more means its way in does
+	 * not work reliably. A leg with no path does not count: the walker gives up
+	 * after 40 ticks with no answer, which at 1000 TPS only measures search time.
+	 */
+	private static final int MAX_TRIES = 2;
 
 	@BeforeEach
 	@AfterEach
@@ -92,12 +99,8 @@ class Vi6SpawnEntranceIT {
 	static Stream<String> spawns() throws Exception {
 		return PaperServer.onMain(() -> {
 			assertEquals("SolarIndustries", game().getMapName(), "not on the default map");
-			var map = Vi6TestHooks.currentMap();
-			var spawns = map.getThiefSpawns().keySet().stream().sorted().toList();
+			var spawns = Vi6TestHooks.currentMap().getThiefSpawns().keySet().stream().sorted().toList();
 			assertFalse(spawns.isEmpty(), "the map has no thief spawn");
-			for (var spawn : spawns) {
-				assertNotNull(map.getEntrances().get(spawn), "no entrance named after the thief spawn " + spawn);
-			}
 			return spawns;
 		}).stream();
 	}
@@ -118,6 +121,7 @@ class Vi6SpawnEntranceIT {
 			map().getEntrances().forEach((name, entrance) -> all.put(name, entrance.getEntranceTriggerBox().clone()));
 			return all;
 		});
+		assertNotNull(boxes.get(spawn), () -> "no entrance named after the thief spawn " + spawn + ": " + boxes);
 		return new Stage(thief, spawn, boxes);
 	}
 
@@ -132,7 +136,9 @@ class Vi6SpawnEntranceIT {
 	/**
 	 * @return the entrances {@code path} goes through, in order: a body follows it
 	 *         at the height of the higher of two points, straight up over the first
-	 *         or straight down over the second, so a fall counts
+	 *         or straight down over the second, so a fall counts. Points are block
+	 *         heights: over a slab the body is lower, and a jump's arc is not
+	 *         modelled; the walk test covers it
 	 */
 	private static Set<String> crossed(PathResult path, Map<String, BoundingBox> boxes) {
 		var crossed = new LinkedHashSet<String>();
@@ -174,10 +180,6 @@ class Vi6SpawnEntranceIT {
 			return reaches && !crossed.isEmpty() && crossed.iterator().next().equals(entrance);
 		}
 
-		double endsFrom(BoundingBox box) {
-			return new Vector(end().x() + 0.5, end().y(), end().z() + 0.5).distance(box.getCenter());
-		}
-
 		@Override
 		public String toString() {
 			return pace + " to " + to + (reaches ? ": reached" : ": stops at " + end()) + ", through entrances "
@@ -185,61 +187,89 @@ class Vi6SpawnEntranceIT {
 		}
 	}
 
-	private static Found look(Stage stage, Location from, Cell to, Pace pace) throws Exception {
+	/**
+	 * Searches as the brain does, at a walk, then paced up if walking finds no way.
+	 *
+	 * @return the searches made: the last one is the way the brain takes
+	 */
+	private static List<Found> searches(Stage stage, Location from, Cell to) throws Exception {
 		var world = PaperServer.onMain(() -> game().getWorld());
-		var path = search(stage.thief(), from, to.feet(world), () -> Vi6PathRules.thiefOutside(map()), pace);
-		return new Found(to, pace, path.canReachFinalPoint(), path.getPoints().stream().map(Vi6PaceUpIT::cell).toList(),
-				crossed(path, stage.boxes()));
+		var made = new ArrayList<Found>();
+		for (var pace : List.of(Pace.WALK, Pace.FASTEST)) {
+			var path = search(stage.thief(), from, to.feet(world), () -> Vi6PathRules.thiefOutside(map()), pace);
+			var found = new Found(to, pace, path.canReachFinalPoint(),
+					path.getPoints().stream().map(Vi6PaceUpIT::cell).toList(), crossed(path, stage.boxes()));
+			made.add(found);
+			if (found.reaches()) {
+				break;
+			}
+		}
+		return made;
 	}
 
 	/**
 	 * @return where a search through {@code box} goes: a cell in it the finder
 	 *         stands a body in, the top edge of an open trapdoor included, else (a
-	 *         hatch, or a drop) the first floor below it, nearest its centre; main
+	 *         hatch, or a drop) the first one below it, nearest its centre; main
 	 *         thread only
 	 */
 	private static Cell target(BoundingBox box) {
 		var world = game().getWorld();
+		int bottom = (int) Math.ceil(box.getMinY());
 		var columns = new ArrayList<Vector>();
 		for (double x = box.getMinX() + 0.5; x < box.getMaxX(); x++) {
 			for (double z = box.getMinZ() + 0.5; z < box.getMaxZ(); z++) {
-				columns.add(new Vector(x, box.getMinY(), z));
+				columns.add(new Vector(x, bottom, z));
 			}
 		}
-		var centre = box.getCenter().setY(box.getMinY());
+		var centre = box.getCenter().setY(bottom);
 		columns.sort(Comparator.comparingDouble((Vector c) -> c.distanceSquared(centre))
 				.thenComparingDouble(Vector::getX).thenComparingDouble(Vector::getZ));
 		for (var column : columns) {
-			for (int y = (int) Math.ceil(box.getMinY()); y < box.getMaxY(); y++) {
+			for (int y = bottom; y < box.getMaxY(); y++) {
 				var feet = world.getBlockAt(column.getBlockX(), y, column.getBlockZ());
-				if (holds(feet.getRelative(BlockFace.DOWN)) && passable(feet)
-						&& passable(feet.getRelative(BlockFace.UP))) {
+				if (standable(feet)) {
 					return cell(feet.getLocation());
 				}
 			}
 		}
 		for (var column : columns) {
-			var hit = world.rayTraceBlocks(column.toLocation(world), new Vector(0, -1, 0),
-					box.getMinY() - world.getMinHeight(), FluidCollisionMode.NEVER, true);
-			if (hit == null || hit.getHitBlockFace() != BlockFace.UP) {
-				continue;
-			}
-			// A path's point over a slab is the block above it
-			var feet = world.getBlockAt(column.getBlockX(), (int) Math.ceil(hit.getHitPosition().getY()),
-					column.getBlockZ());
-			if (passable(feet) && passable(feet.getRelative(BlockFace.UP))) {
-				return cell(feet.getLocation());
+			var feet = world.getBlockAt(column.getBlockX(), bottom - 1, column.getBlockZ());
+			while (feet.getY() > world.getMinHeight() && passable(feet)) {
+				if (standable(feet)) {
+					return cell(feet.getLocation());
+				}
+				feet = feet.getRelative(BlockFace.DOWN);
 			}
 		}
 		throw new IllegalStateException("no floor in or below " + box);
 	}
 
+	/** Whether the finder stands a body with its feet in {@code feet}. */
+	private static boolean standable(Block feet) {
+		return holds(feet.getRelative(BlockFace.DOWN)) && passable(feet) && passable(feet.getRelative(BlockFace.UP));
+	}
+
 	/** The finder's floor rule, as {@code RoamAreas.holds} reads it. */
 	private static boolean holds(Block floor) {
-		var data = floor.getBlockData();
-		var kind = BlockModel.read(data, floor.getWorld()).kind();
+		var kind = kind(floor);
 		return kind == Kind.FLOOR || kind == Kind.SCAFFOLD
-				|| kind == Kind.EDGE && BlockModel.climbFaces(data, floor.getWorld()) == 0;
+				|| kind == Kind.EDGE && BlockModel.climbFaces(floor.getBlockData(), floor.getWorld()) == 0;
+	}
+
+	/** Whether the finder lets a body's feet or head in: a carpet does. */
+	private static boolean passable(Block block) {
+		var kind = kind(block);
+		return kind == Kind.OPEN || kind == Kind.DOOR || kind == Kind.EDGE || kind == Kind.SCAFFOLD;
+	}
+
+	private static Kind kind(Block block) {
+		return BlockModel.read(block.getBlockData(), block.getWorld()).kind();
+	}
+
+	/** @return the thief spawn's point on the map; main thread only */
+	private static Location spawnPoint(String spawn) {
+		return Vi6TestHooks.thiefSpawn(spawn).getSpawnPoint().clone().toLocation(game().getWorld());
 	}
 
 	private static void log(String line) {
@@ -251,87 +281,28 @@ class Vi6SpawnEntranceIT {
 	void aSearchFromTheSpawnGetsInByItsEntrance(String spawn) throws Exception {
 		try (var capture = new LogCapture()) {
 			var stage = stage(spawn);
-			var from = PaperServer
-					.onMain(() -> Vi6TestHooks.thiefSpawn(spawn).getSpawnPoint().clone().toLocation(game().getWorld()));
-			var centre = stage.box().getCenter();
-			holding(List.of(cell(from), new Cell(centre.getBlockX(), centre.getBlockY(), centre.getBlockZ())), () -> {
+			var from = PaperServer.onMain(() -> spawnPoint(spawn));
+			var world = from.getWorld();
+			var low = cell(stage.box().getMin().toLocation(world));
+			var high = cell(stage.box().getMax().toLocation(world));
+			holding(List.of(cell(from), low, high), () -> {
 				var target = PaperServer.onMain(() -> target(stage.box()));
-				var tried = new ArrayList<Found>();
-				for (var pace : List.of(Pace.WALK, Pace.FASTEST)) {
-					var found = look(stage, from, target, pace);
-					tried.add(found);
-					if (found.entersBy(spawn)) {
-						log(spawn + " search from " + from.toVector() + " gets in at " + found);
-						return;
-					}
-				}
-				throw new AssertionError("no path from the thief spawn " + spawn + ", " + from.toVector()
-						+ ", gets in by its entrance " + stage.box() + ": " + tried);
+				var searches = searches(stage, from, target);
+				assertTrue(searches.getLast().entersBy(spawn), () -> "no path from the thief spawn " + spawn + ", "
+						+ from.toVector() + ", gets in by its entrance " + stage.box() + ": " + searches);
+				log(spawn + " search from " + from.toVector() + " gets in at " + searches.getLast());
 			});
 			assertCleanLog(capture);
 		}
 	}
 
-	/**
-	 * The areas a thief is sent to.
-	 *
-	 * @param want
-	 *            the area it walks to
-	 * @param other
-	 *            the one it walks to between two tries of {@code want}
-	 * @param why
-	 *            what the searches say of them, for messages
-	 */
-	private record Aims(Cell want, Cell other, String why) {
-	}
-
-	/**
-	 * Picks the two areas nearest {@code from} that the brain's search (at a walk,
-	 * else paced up) reaches by the spawn's own entrance: production draws any
-	 * area, and the way to one may lead through another entrance. With none, or
-	 * one, the areas nearest the entrance stand in, for the thief to walk anyway.
-	 */
-	private static Aims aims(Stage stage, Location from, List<Cell> areas) throws Exception {
-		var box = stage.box();
-		var centre = box.getCenter();
-		var through = new ArrayList<Found>();
-		var partial = new ArrayList<Found>();
-		var elsewhere = new ArrayList<String>();
-		for (var area : byDistance(areas, from.toVector())) {
-			var found = look(stage, from, area, Pace.WALK);
-			if (!found.reaches()) {
-				partial.add(found);
-				found = look(stage, from, area, Pace.FASTEST);
-			}
-			if (found.entersBy(stage.spawn())) {
-				through.add(found);
-				if (through.size() == 2) {
-					break;
-				}
-			} else if (found.reaches()) {
-				elsewhere.add(found.pace() + " to " + area + " through " + found.crossed());
-			} else {
-				partial.add(found);
-			}
-		}
-		var picked = new ArrayList<>(through.stream().map(Found::to).toList());
-		byDistance(areas, centre).stream().filter(a -> !picked.contains(a)).limit(2 - picked.size())
-				.forEach(picked::add);
-		var ends = partial.stream().sorted(Comparator.comparingDouble(f -> f.endsFrom(box)))
-				.map(f -> f.pace() + " " + f.end()).distinct().limit(SHOWN).toList();
-		var why = (through.isEmpty()
-				? "none of the " + areas.size() + " areas is reached through it, so the thief is sent to the nearest"
-				: "reached through it: " + through) + "; reached otherwise: " + elsewhere
-				+ "; the other searches end at, nearest the entrance first: " + ends;
-		return new Aims(picked.get(0), picked.get(1), why);
-	}
-
-	private static List<Cell> byDistance(List<Cell> cells, Vector from) {
-		return cells.stream()
+	/** @return the two areas nearest {@code from}, nearest first */
+	private static List<Cell> nearestAreas(List<Cell> areas, Vector from) {
+		return areas.stream()
 				.sorted(Comparator
 						.comparingDouble((Cell c) -> new Vector(c.x() + 0.5, c.y(), c.z() + 0.5).distanceSquared(from))
 						.thenComparing(Cell::toString))
-				.toList();
+				.limit(2).toList();
 	}
 
 	/**
@@ -358,8 +329,11 @@ class Vi6SpawnEntranceIT {
 
 		private boolean gone;
 
-		/** The damage and teleports of the thief before it was inside. */
-		private final List<String> mishaps = new ArrayList<>();
+		/** The damage the thief took before it was inside. */
+		private final List<String> damage = new ArrayList<>();
+
+		/** The teleports of the thief before it was inside. */
+		private final List<String> teleports = new ArrayList<>();
 
 		/** The last blocks its feet were in. */
 		private final ArrayDeque<Cell> trail = new ArrayDeque<>();
@@ -413,28 +387,21 @@ class Vi6SpawnEntranceIT {
 		@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 		public void onDamage(EntityDamageEvent event) {
 			if (event.getEntity().equals(player) && move == null) {
-				mishaps.add(event.getCause() + " damage " + event.getFinalDamage() + " at "
-						+ player.getLocation().toVector());
+				damage.add(event.getCause() + " " + event.getFinalDamage() + " at " + player.getLocation().toVector());
 			}
 		}
 
 		@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 		public void onTeleport(PlayerTeleportEvent event) {
 			if (event.getPlayer().equals(player) && move == null) {
-				mishaps.add(event.getCause() + " teleport to " + event.getTo().toVector());
+				teleports.add(event.getCause() + " to " + event.getTo().toVector());
 			}
 		}
 	}
 
-	/** @return the first legs of a walk, and its last ones, for messages */
-	private static String legs(List<Leg> legs) {
-		int n = legs.size();
-		return n + " legs, first " + legs.subList(0, Math.min(2, n)) + ", last "
-				+ legs.subList(Math.max(Math.min(2, n), n - 2), n);
-	}
-
 	/** What an {@link Entering} saw, copied for the test thread. */
-	private record Entry(@Nullable String move, @Nullable String by, List<String> mishaps, List<Cell> trail) {
+	private record Entry(@Nullable String move, @Nullable String by, List<String> damage, List<String> teleports,
+			List<Cell> trail) {
 	}
 
 	@ParameterizedTest
@@ -449,29 +416,51 @@ class Vi6SpawnEntranceIT {
 			held.add(cell(from));
 			var entering = new Entering(thief.player(), stage.boxes());
 			holding(held, () -> {
-				var aims = aims(stage, from, areas);
-				log(spawn + " thief sent to " + aims.want() + ": " + aims.why());
+				// Production draws any area. Both the thief may be sent to are ones the
+				// brain's own search gets to by this entrance
+				var goals = nearestAreas(areas, from.toVector());
+				var searches = new ArrayList<Found>();
+				boolean reached = true;
+				for (var goal : goals) {
+					var made = searches(stage, from, goal);
+					searches.addAll(made);
+					reached &= made.getLast().entersBy(spawn);
+				}
+				assertTrue(reached, () -> "the areas nearest the thief spawn " + spawn + ", " + goals
+						+ ", are not both reached by its entrance " + stage.box() + ": " + searches);
 				PaperServer.onMain(() -> {
+					var at = thief.player().getLocation();
+					var point = spawnPoint(spawn);
+					assertEquals(InMapState.ENTERING, entering.state(), "the state of the thief before it sets off");
+					assertTrue(Math.hypot(at.getX() - point.getX(), at.getZ() - point.getZ()) <= ON_SPAWN,
+							() -> "the thief stands at " + at.toVector() + ", not on its spawn " + point.toVector());
 					Bukkit.getPluginManager().registerEvents(entering, JavaPlugin.getPlugin(Vi6Main.class));
 					return null;
 				});
 				try {
-					roam(thief, aims.want(), aims.other(), entering::sample, walk -> {
+					roam(thief, goals.get(0), goals.get(1), entering::sample, walk -> {
+						// It logs every leg: the messages only give the last one
 						var seen = walk.await(_ -> entering.over(), Vi6PaceUpIT.WALK_TIMEOUT_TICKS);
 						var entry = PaperServer.onMain(() -> new Entry(entering.move, entering.by,
-								List.copyOf(entering.mishaps), List.copyOf(entering.trail)));
-						var story = "sent to " + aims.want() + ", else " + aims.other() + "; last blocks "
-								+ entry.trail() + "; " + legs(seen.legs()) + "; searches from " + from.toVector() + ": "
-								+ aims.why();
+								List.copyOf(entering.damage), List.copyOf(entering.teleports),
+								List.copyOf(entering.trail)));
+						var legs = seen.legs();
+						long tries = legs.stream().filter(l -> l.reaching || l.partialEnd != null).count();
+						var story = "last blocks " + entry.trail() + ", damage " + entry.damage() + ", " + legs.size()
+								+ " legs, " + tries + " with a path, last " + (legs.isEmpty() ? null : legs.getLast())
+								+ "; searches from " + from.toVector() + ": " + searches;
 						assertNotNull(entry.move(), () -> "the thief from " + spawn + " never got inside, its entrance "
 								+ stage.box() + ": " + story);
-						log(spawn + " thief inside by " + entry.by() + " on the move " + entry.move());
+						log(spawn + " thief inside by " + entry.by() + " on the move " + entry.move() + ", " + tries
+								+ " tries, damage " + entry.damage());
 						assertEquals(spawn, entry.by(),
 								() -> "the thief from " + spawn
 										+ " got inside, but not by its own entrance, on the move " + entry.move() + ": "
 										+ story);
-						assertTrue(entry.mishaps().isEmpty(), () -> "the thief from " + spawn
-								+ " did not just walk in: " + entry.mishaps() + ": " + story);
+						assertEquals(List.of(), entry.teleports(),
+								() -> "the thief from " + spawn + " did not just walk in: " + story);
+						assertTrue(tries <= MAX_TRIES,
+								() -> "the thief from " + spawn + " took " + tries + " tries to get in: " + story);
 					});
 				} finally {
 					PaperServer.onMain(() -> {
