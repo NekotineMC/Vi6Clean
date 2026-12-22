@@ -107,6 +107,29 @@ Each package is read by the main session and one Opus reviewer that did not writ
 | `crossed()` reads block heights, not the body's, over slabs | low | patch: Javadoc only; no spawn is affected and the walk covers it |
 | Camion may cross its box on the partial `WALK` path, so its walk does not prove the pace-up | low | rejected: the search row and `Vi6PaceUpIT` cover it |
 
+**Package 2, `ParkourReachIT.measureFarPlateLandings` (NekotineCore 163bfe2).** Numbers recomputed from the raw hops by the reviewer; sound.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| The rule must reach `gapJumps` too, which asks no reach | high | done in package 3 |
+| (3,2) passes the 0.5 charge by 0.034, never flown | medium | patch: flown |
+| The step-floor exemption is unflown where it decides at a sprint | medium | patch: two rows |
+| A near panel one up at a sprint falls in 3 of 8 phases | medium | walker fault, older: traced, then deferred |
+| Side panels on diagonals, equal diagonals with the floor on the other axis: unflown | low | patch: rows |
+| The report tests 0.8125, not the 0.5 rule; only one row is asserted; needless rows | low | patch |
+
+**Package 3, the search rule (NekotineCore 3930be0).** With it Secretariat gets in on its first try.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| Leaps off a ladder onto a far panel stay undercharged: their reach has no slack | medium | patch: the whole 0.8125, lower landings included |
+| A diagonal line that rubs an obstacle loses the extra | low | patch |
+| Two unit grids do not match the map; `FAR_LAND`'s Javadoc | low | patch |
+| A near-panel take-off is counted in `gapJumps`: untested | low | kept, unit rows |
+| `Vi6ParkourIT` searches at step 0.6, the bot at 1.1 | low | patch in Vi6 |
+| A walked diagonal onto a far panel over a gap asks no landing rule | medium | older: deferred with the trace |
+| A body that can no longer sprint still takes a raised hop searched at a sprint | low | older: deferred |
+
 ## Verification
 
 **Commands:**
