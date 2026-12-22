@@ -63,8 +63,8 @@ context:
 - [x] `src/integrationTest/java/fr/nekotine/vi6clean/it/Vi6SpawnEntranceIT.java` -- the per-spawn class, before any fix -- only Prototype is expected to fail
 - [x] Prototype diagnosis -- blocks, player's route, refusing rule, smallest fix; STOP for the human
 - [ ] Secretariat: diagnose the missed jump, STOP for the human, then fix
-- [ ] Entry 4
-- [ ] After 7.19: `Vi6SpawnEntranceIT` accepts FabLab from Prototype; entry 3
+- [x] Entry 4, measured
+- [ ] After 7.19: `Vi6SpawnEntranceIT` accepts FabLab from Prototype; entry 3; entry 4's fix (the walk goes on under the new rule until its path lands, and `stall` starts anew on a first path)
 
 **Acceptance Criteria:**
 - Given a thief on its Hangar spawn, when infiltration starts, then it swims off the slab, crosses the Hangar box and is inside.
@@ -81,6 +81,10 @@ context:
 - Entry 4: Camion's box lies under a jump; the thief turns inside in the air. Whether the jump is lost is still to be checked.
 - Secretariat, measured 2026-12-22 (never worked, back to 7.17): the search offers the one-block-up hop at `WALK` without charging the way to the plate, on the far side of the landing block (`gapJumps`; `parkourLanding` offers it again). At `WALK` it lands only when pressed below x 201.79; the walker presses near 202.03. Sprinting lands from every press tried. The three-miss rule never counts past one: the walk ends STUCK in the pit and the next one starts anew.
 - The human's observation, checked: the bot does climb back to 202 12 146 and presses 9 % slower (backing up to x 202.6 only), but the first try at full speed misses too, and so do full-speed presses at the same place. The early press is the cause; the short run-up adds about 0.03 of the 0.25 block missing.
+- Secretariat and Story 7.16's leaf rule (found by the human, 2026-12-22): `leafLanding` (package A5) accepts a plate on the far side when `caught` finds a floor beyond it. That covers a body that flies too far, not one that falls short, and no caller charges the way to the plate, as `bandOffset` (A6) does beside posts. The Jardin hop onto 190 9 101 falls short too, onto grass one step below, and steps up; under 200 12 146 there is a 2-block pit.
+- Entry 4, measured 2026-12-22: true. The role change releases the keys (2 ticks at 20 TPS, 4 to 22 at 1000). Only Camion's and Jardin's boxes lie at a jump. Camion's jump in flight lands with up to 10 ticks without keys and falls short from 11; from the ledge at z 146 it is never pressed at 20 TPS. The stairs at y 11 catch the thief, which walks on. One of 15 rounds at 1000 TPS ended STUCK: the new path landed in mid-fall. A first path that lands on the 40th tick of waiting is adopted and reported STUCK at once: `stall` is not reset.
+- Entry 4 matters more after 7.19: a thief from Prototype changes role in mid-fall through the hatch.
+- Entry 3 reproduces: all 13 walks that reached it ended STUCK at 124 10 106, with and without the brain. The hop to 123 15 105 overshoots to x 124.36 and falls to y 10.
 - Spec written from the human's brief of 2026-12-22, which settled its scope; not held for a separate approval.
 
 ## Spec Change Log
