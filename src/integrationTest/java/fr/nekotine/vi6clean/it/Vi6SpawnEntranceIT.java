@@ -441,9 +441,9 @@ class Vi6SpawnEntranceIT {
 					roam(thief, goals.get(0), goals.get(1), entering::sample, walk -> {
 						// It logs every leg: the messages only give the last one
 						var seen = walk.await(_ -> entering.over(), Vi6PaceUpIT.WALK_TIMEOUT_TICKS);
-						var entry = PaperServer.onMain(() -> new Entry(entering.move, entering.by,
-								List.copyOf(entering.damage), List.copyOf(entering.teleports),
-								List.copyOf(entering.trail)));
+						var entry = PaperServer
+								.onMain(() -> new Entry(entering.move, entering.by, List.copyOf(entering.damage),
+										List.copyOf(entering.teleports), List.copyOf(entering.trail)));
 						var legs = seen.legs();
 						long tries = legs.stream().filter(l -> l.reaching || l.partialEnd != null).count();
 						var story = "last blocks " + entry.trail() + ", damage " + entry.damage() + ", " + legs.size()
