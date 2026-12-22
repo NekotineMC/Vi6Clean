@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
+import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathRule;
 import fr.nekotine.core.navigation.PathWalker;
@@ -74,6 +75,17 @@ import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
  * are two or more. With no area, the bot idles.
  *
  * <p>
+ * Every walk starts at {@link Pace#WALK}. When a thief's path, going in,
+ * roaming or leaving, does not reach its goal and its body can sprint, the
+ * brain searches the same goal once more, at {@link Pace#FASTEST}
+ * ({@link PaceUp}). The thief follows its partial path meanwhile, and waits at
+ * its end for the answer. If that search reaches the goal, the thief goes there
+ * at {@link Pace#FASTEST}, also past the entrance it gets in by, and is back at
+ * {@link Pace#WALK} when that walk ends, whatever ends it. Otherwise it picks a
+ * new goal (or the next exit) at the end of its partial path. A guard never
+ * paces up here.
+ *
+ * <p>
  * Areas and exit spots are computed once per round, a round being one
  * {@link InMapPhasePlayerWrapper} instance of the bot. A bot in spectator mode,
  * or that has left the map, stops its walker and idles; so does a bot with no
@@ -110,6 +122,15 @@ public class RoamingBrain implements BotBrain {
 
 	private @Nullable Mode goalMode;
 
+	/** The rule of the current walk, or of the last one. */
+	private @Nullable PathRule walkRule;
+
+	private final PaceUp paceUp = new PaceUp();
+
+	/**
+	 * How the current walk goes, {@link WalkStatus#WALKING} also while a thief
+	 * stands at the end of a partial path, waiting for a faster one.
+	 */
 	private @Nullable WalkStatus status;
 
 	private int goalsPicked;
@@ -201,12 +222,14 @@ public class RoamingBrain implements BotBrain {
 		if (goalMode != null && mode != goalMode) {
 			// A new role: a fresh search under its own rule. A thief that just got
 			// inside keeps walking to the area it was entering for.
-			walker.stop();
 			status = null;
 			if (goal != null && goalMode == Mode.ENTERING && mode == Mode.INSIDE) {
+				// The same leg: a thief that paced up to get in keeps its pace
+				walker.stop();
 				goalMode = mode;
-				walker.walkTo(goal, finder, rule(mode, map));
+				walkTo(walker, goal, rule(mode, map));
 			} else {
+				stopWalk(walker);
 				goal = null;
 			}
 		}
@@ -222,9 +245,53 @@ public class RoamingBrain implements BotBrain {
 			goal = next;
 			goalMode = mode;
 			goalsPicked++;
-			walker.walkTo(next, finder, rule(mode, map));
+			walkTo(walker, next, rule(mode, map));
 		}
-		status = walker.tick();
+		status = mode == Mode.GUARD ? walker.tick() : tickThief(bot, walker);
+	}
+
+	/** Starts a walk, at the walker's pace. */
+	private void walkTo(PathWalker walker, Location to, PathRule rule) {
+		paceUp.reset();
+		walkRule = rule;
+		walker.walkTo(to, finder, rule);
+	}
+
+	/** Stops the walker, back at {@link Pace#WALK}. */
+	private void stopWalk(PathWalker walker) {
+		paceUp.reset();
+		// Stopped first: a pace changed while walking to a goal starts a search
+		walker.stop();
+		walker.setPace(Pace.WALK);
+	}
+
+	/**
+	 * Ticks a thief's walker, pacing it up when only that reaches the goal.
+	 *
+	 * @return how the walk goes, see {@link #status}
+	 */
+	private WalkStatus tickThief(Bot bot, PathWalker walker) {
+		var body = bot.body();
+		var ticked = walker.tick();
+		var step = paceUp.next(ticked, walker.getPath(), walker.getPace(), body.canSprint(),
+				() -> finder.find(body.getLocation(), Objects.requireNonNull(goal).clone(),
+						Objects.requireNonNull(walkRule), Pace.FASTEST, body.getStepHeight()));
+		switch (step) {
+			case FOLLOW -> {
+				// The walker, or the wait for the answer, goes on
+			}
+			case PACE_UP -> walker.setPace(Pace.FASTEST);
+			case RESTART -> {
+				walker.setPace(Pace.FASTEST);
+				walker.walkTo(Objects.requireNonNull(goal), finder, Objects.requireNonNull(walkRule));
+			}
+			case END -> {
+				// The walker has stopped: this starts no search
+				walker.setPace(Pace.WALK);
+				return ticked;
+			}
+		}
+		return WalkStatus.WALKING;
 	}
 
 	/**
@@ -250,7 +317,7 @@ public class RoamingBrain implements BotBrain {
 				if (status == WalkStatus.ARRIVED && spot.through() != null) {
 					// A fallback spot outside the box: walk on through the face it
 					// shares with the box, real keys only (Story 7.16 C1)
-					walker.stop();
+					stopWalk(walker);
 					bot.setHeading(headingTo(spot.location(), spot.through()));
 					bot.setForward(true);
 					pushTicks = PUSH_THROUGH_TICKS;
@@ -260,7 +327,7 @@ public class RoamingBrain implements BotBrain {
 				// Arrived and still inside: that spot does not leave, try the next
 				nextExit(walker, map);
 			}
-			status = walker.tick();
+			status = tickThief(bot, walker);
 			return true;
 		}
 		skipped.removeIf(a -> !a.getInsideCaptureZone().contains(player));
@@ -282,7 +349,7 @@ public class RoamingBrain implements BotBrain {
 				.getWrapperOptional(player, InfiltrationPhasePlayerWrapper.class).orElse(null);
 		if (infiltration != null && !infiltration.getStolenArtefacts().isEmpty()) {
 			if (wrapper.canLeaveMap() && startLeaving(walker, player, map, world)) {
-				status = walker.tick();
+				status = tickThief(bot, walker);
 				return true;
 			}
 			return false;
@@ -291,7 +358,7 @@ public class RoamingBrain implements BotBrain {
 			var artefact = stealable(player, map, game);
 			if (artefact != null) {
 				stealing = artefact;
-				walker.stop();
+				stopWalk(walker);
 				status = null;
 				return true;
 			}
@@ -352,12 +419,12 @@ public class RoamingBrain implements BotBrain {
 	private void walkToExit(PathWalker walker, Vi6Map map) {
 		var spot = Objects.requireNonNull(leaveOrder).get(exitIndex).location();
 		// A fresh walk: walkTo while walking would keep the roaming rule's search
-		walker.stop();
+		stopWalk(walker);
 		goal = spot;
 		goalMode = Mode.INSIDE;
 		goalsPicked++;
 		status = null;
-		walker.walkTo(spot, finder, Vi6PathRules.thiefInside(map, true));
+		walkTo(walker, spot, Vi6PathRules.thiefInside(map, true));
 	}
 
 	/** Cycles to the next exit spot and starts walking to it. */
@@ -399,15 +466,15 @@ public class RoamingBrain implements BotBrain {
 	}
 
 	/**
-	 * Stops the walker (neutral movement once if it was walking), any walk-on, the
-	 * goal, any steal and any walk out.
+	 * Stops the walker (neutral movement once if it was walking), back at
+	 * {@link Pace#WALK}, any walk-on, the goal, any steal and any walk out.
 	 */
 	private void idle(Bot bot) {
 		if (pushTicks > 0) {
 			releasePush(bot);
 		}
 		if (walker != null) {
-			walker.stop();
+			stopWalk(walker);
 		}
 		goal = null;
 		goalMode = null;
