@@ -1769,6 +1769,40 @@ So that no thief stays on its spawn for a whole infiltration.
 
 **Split from Story 7.17 (2026-12-20).**
 
+### Story 7.26: Every route on Solar Industries is tried before the epic closes
+
+**Implements:** FR9, FR10, NFR10, NFR11
+
+As the operator,
+I want every route bots can pick on the map tried at once,
+So that the remaining failures are known together, not found one by one in other stories.
+
+**Acceptance Criteria:**
+
+**Given** the roam areas, exits and thief spawns read from the loaded map, never a hard-coded list
+**When** the sweep searches every pair a brain can ask for (area to area, area to exit, spawn to area), under that brain's path rule and at `WALK` and `FASTEST`
+**Then** a report lists each pair not reached, and every distinct special move the found paths use (gap, parkour, drop, climb, swim, sneak, post): its kind, take-off, landing and pace
+
+**Given** that list of moves
+**When** a bot with the real walker walks a set of found routes that covers each move at least once
+**Then** the report gives, per move, arrived, STUCK, refused move or fall, with the route and position, and names any move left unwalked
+
+**Given** the dev server with the current jar
+**When** a 4-bot and a 6-bot unattended run are played, and the Hangar crate (154 9 111) and end rod (106 10 175) spots are checked
+**Then** what the bots did, and where any got stuck, is summarized in `dev-server-check-7-26.md`
+
+**Given** both reports
+**When** they are complete
+**Then** failures are grouped by cause and the human triages them once: fixed with Story 7.25, fixed in at most one more story, or deferred in `deferred-work.md`; the triage also says whether the Secretariat exit needs a trapdoor closed (the former Story 7.20)
+
+**Given** the sweep stays in the integration suite
+**When** it runs
+**Then** it fails on a failure that is not in its list of known ones, and on a known one that now passes, with the same result 3 runs in a row (NFR10); if it makes the suite much longer, the full sweep runs on request and a fixed sample stays in the suite
+
+**Non-goals:** fixing what it finds; other maps.
+
+**Origin:** human decision 2026-12-23 (see `sprint-change-proposal-2026-12-23.md`).
+
 ### Story 7.25: Bots land sprint jumps on one-block landings
 
 **Implements:** FR10, FR11 (amended), NFR10
@@ -1795,9 +1829,39 @@ So that a chased or chasing bot does not slide off it and get stuck below.
 **When** the brake is decided
 **Then** each is kept, or changed with its reason recorded
 
+**Depends on:** Story 7.26, whose triage may add failures with the same cause.
+
 **First task:** measure one-block landings of straight and diagonal hops at each pace, from a flat run-up and from a step down onto the take-off (where the press may come a tick later since Story 7.22), before choosing between a brake in the air, a search that refuses the hop, or both. A throwaway brake, the one plates have, made the Camion walk arrive 16 times of 16.
 
 **Origin:** human decision 2026-12-23, during Story 7.22 (the Camion overshoot, confirmed by measurement).
+
+### Story 7.27: The walker reads from top to bottom
+
+**Implements:** FR11 (no behaviour change)
+
+As a maintainer,
+I want to follow each of the walker's moves in one place,
+So that a fix to one move does not need the whole class in mind.
+
+**Acceptance Criteria:**
+
+**Given** `PathWalker` and the code style in `AGENTS.md`
+**When** it is reorganised
+**Then** `tick` chooses the move, each kind of move is one method that reads top to bottom, single-use helpers that don't meet the style rule are inlined, and comments that repeat the code are gone; measured values and the reasons behind surprising choices keep theirs
+
+**Given** the unit and integration suites
+**When** they run after the change
+**Then** they are green 3 runs in a row with no expectation changed (NFR10)
+
+**Given** the routes Story 7.26 walks
+**When** they are walked before and after the change
+**Then** the bot's keys and positions are the same tick for tick from the moment each path is adopted, or each difference is explained
+
+**Non-goals:** any fix or new move; new classes or interfaces for the moves; `AStarSearch`.
+
+**Runs after** Story 7.25 and any fix story from 7.26, so that no fix is written against moving code.
+
+**Origin:** human decision 2026-12-23 (see `sprint-change-proposal-2026-12-23.md`).
 
 ### Story 7.23: Bots cross the Jardin's west hedge over trapdoor leaf tops
 
@@ -1825,34 +1889,6 @@ So that a thief in the Jardin reaches any exit, not just the one past the pond.
 
 **Origin:** human decision 2026-12-21, during Story 7.17 (the Vi6SwimIT probe at NekotineCore 8c09f21; see `sprint-change-proposal-2026-12-21.md`).
 
-### Story 7.20: Bots close a trapdoor to stand on it
-
-**Implements:** FR10, FR11 (amended), FR9, NFR10
-
-As a Vi6 player,
-I want bots to close an open trapdoor and stand on it, the way players do,
-So that a spot reached only by lowering a trapdoor is open to them too.
-
-**Acceptance Criteria:**
-
-**Given** an open trapdoor that, closed, is a floor a body can jump onto (a bottom trapdoor closes to a floor 0.1875 high)
-**When** A* searches a route that needs it
-**Then** the path closes the trapdoor with the body's hands before it stands on it, costed and hinted as its own move, and the search treats the closed trapdoor as the floor it becomes, never a trapdoor it cannot reach to toggle
-
-**Given** a path with a trapdoor to close
-**When** the walker follows it
-**Then** it toggles the trapdoor with a real use-item interaction (Story 1.7), jumps onto it and carries on with no STUCK report and no `PlayerFailMoveEvent` refusal
-
-**Given** a thief bot at the Secretariat of the test map
-**When** it lowers the trapdoor at `198 12 147` and jumps onto it from the desk lamp (`196 11 147`) or from the chair back (the open trapdoor at `198 10 148`)
-**Then** it reaches the wall hole at `199 13 146` and leaves
-
-**Given** test structures in `bots-test-host` with a trapdoor closed and jumped onto
-**When** a bot walks the paths
-**Then** it arrives, on 3 consecutive runs (NFR10)
-
-**Origin:** human decision 2026-12-15, during Story 7.16 (the third Secretariat route closes a trapdoor; toggling the world is its own story). Whether the bot opens the trapdoor again afterwards is decided at the story's start.
-
 ### Story 7.11: The unattended run shows the movement gains
 
 **Implements:** FR9, FR13, NFR10, NFR11
@@ -1879,12 +1915,17 @@ So that Epic 8's 2v2 with real players starts from bots that sprint, reach the e
 **When** this story completes
 **Then** it is closed if the spot is fixed, or retargeted with the new evidence
 
+**Given** the failures Story 7.26 left deferred
+**When** the operator's runs are over
+**Then** `dev-server-check-7-11.md` compares them with `dev-server-check-7-26.md` and says whether any deferred failure showed up
+
 ### Non-goals of Epic 7
 
 - Keeping a bot's velocity across a relative teleport (Story 6.1 entry; low priority, stays deferred).
 - Thief pace and stamina management: when a thief bot spends or saves stamina, and how fast it roams outside a chase. Exception (2026-12-13): a roaming thief paces up when walking finds no way (Story 7.21).
 - Switching a guard to another thief while it searches (brain logic, not movement; stays deferred).
 - NekotineCore `ClientTrackModule` fixes (parked until the bots work is done).
+- Closing a trapdoor to stand on it (was Story 7.20, moved out 2026-12-23; see `deferred-work.md`).
 
 ## Epic 8: Bots are ready for real players and future adopters
 

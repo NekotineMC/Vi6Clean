@@ -297,3 +297,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-22-every-solar-industries-thief-spawn-reaches-its-entrance.md`
   summary: A plain gap jump or a drop onto an open trapdoor's plate beside a post gets no brake for the plate.
   evidence: Story 7.22 leap review, 2026-12-23, by reading, low, older than the story. `aimPosts` replaces the plate's band with the post's on such a landing, so `brakeOnPlate`, `dropsAcrossAPlate` and `sidePlate` no longer see a plate; only hops hinted `PARKOUR` are spared. No map case is known. Settle by keeping the plate's own band and axis in `Track`, as the take-off now does.
+- source_spec: `_bmad-output/planning-artifacts/sprint-change-proposal-2026-12-23.md`
+  summary: Bots cannot close an open trapdoor to stand on it (was Story 7.20, moved out of Epic 7 on 2026-12-23).
+  evidence: Human decision 2026-12-23: a new ability, for another route out through the Secretariat. One route is walked today (`Vi6ParkourIT`, from the ladder at fastest pace). Story 7.21's probe found the Secretariat exit reached at neither pace, before deeper drops (Story 7.19), cause not recorded. The story's full text is in `epics.md` at `9b9fc3e`. Decide at Story 7.26's triage, which measures that exit again; otherwise revisit after Epic 8.
+- source_spec: `_bmad-output/implementation-artifacts/review-7-16-walker-triage.md`
+  summary: The walker lines up a hop by position, not velocity, so a side entry leaps with a lateral component and less forward speed than the reach was measured with.
+  evidence: Story 7.16 walker review row W7, medium, deferred there but recorded here only on 2026-12-23. Stories 7.23 (a run-up crossing a plate) and 7.24 (a body moving backward) fixed two cases. Left, not reproduced: a side entry to a hop at the limit of its reach, (3,1) or (2,2) at `FASTEST`. Scheduled 2026-12-23 in Story 7.26, if the map has such a hop.
