@@ -99,9 +99,11 @@ Routes are counted out of the 39,078 reached. A route that is *found* but fails 
 - **Does the Secretariat exit need a trapdoor closed (former Story 7.20)? No.** Today no thief leaves by it: at `WALK` no area reaches it; at `FASTEST` 19 of 103 do, all over the roofs, and all fall at cause E's third jump. With cause G fixed, the search finds the way from `197 10 146` on: ladder, window jump, exit, which `Vi6ParkourIT` already walks from the ladder. `FASTEST` only.
 - **7.16 review W7, a side entry to a hop at the limit of its reach.** The map has such hops: (3,1) and (2,2) at `FASTEST`. **They all arrive:** each from every side the found routes come from, and the (3,1) hops from 37 more starts beside the take-off. The (2,2) hop had no such start. W7 is not reproduced there, but cause D is the same weakness on a slower hop.
 
-## Proposed triage
+## Triage
 
-| Cause | Routes | Proposal |
+**Accepted as proposed by the human, 2026-12-23.** The fix story is Story 7.28; what is deferred is in `deferred-work.md`.
+
+| Cause | Routes | Decision |
 |---|---|---|
 | A. 9 clicks | every door | Fix story, first |
 | B. One-block landing | 91 | Story 7.25 |
@@ -112,8 +114,6 @@ Routes are counted out of the 39,078 reached. A route that is *found* but fails 
 | G. Missed step (Secretariat) | exit unused | Fix story |
 | H. Search box | 138 pairs | Defer |
 | I. Area spots | 9 areas | Defer |
-
-The fix story then holds A, C, D, E, F and G. If that is too much for one, A, C and D matter most: they hit ordinary roaming.
 
 ## Limits
 

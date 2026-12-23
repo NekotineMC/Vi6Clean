@@ -32,6 +32,7 @@ Bots that only walk, zigzag at 45° and miss routes players take are replaced by
 - Story 7.23: Bots cross the Jardin's west hedge over trapdoor leaf tops
 - Story 7.26: Every route on Solar Industries is tried before the epic closes
 - Story 7.25: Bots land sprint jumps on one-block landings
+- Story 7.28: Bots get past what the route sweep found
 - Story 7.27: The walker reads from top to bottom
 - Story 7.11: The unattended run shows the movement gains
 
@@ -66,6 +67,6 @@ Bots that only walk, zigzag at 45° and miss routes players take are replaced by
 - 7.25 was split from 7.22 (2026-12-23): the Camion overshoot is a landing fault of every sprint onto a one-block landing.
 - 7.17's close-out (`Vi6SwimIT` green, including the same-exit assertion) waits on 7.23; 7.23 first reproduces the hedge stall on `bot` without 7.17 to tell a 7.16 gap from a 7.17 regression.
 - 7.19 must keep 7.13's node budget.
-- 7.26 runs before 7.25: its one triage decides which failures 7.25 fixes, whether one more fix story follows, and whether the former 7.20 (closing a trapdoor, now in `deferred-work.md`) is needed.
+- 7.26 is triaged (2026-12-23, `route-sweep-7-26.md`): 7.25 keeps its scope, 7.28 is the one fix story and runs after 7.25 and before 7.27, and the Secretariat exit needs no trapdoor closed.
 - 7.27 changes no behaviour and runs after 7.25 and any fix story from 7.26; it compares walks on the routes 7.26 covers.
 - 7.11 comes last: it checks all movement gains in the soak test and on the dev server, and feeds Epic 8.

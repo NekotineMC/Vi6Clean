@@ -1829,11 +1829,55 @@ So that a chased or chasing bot does not slide off it and get stuck below.
 **When** the brake is decided
 **Then** each is kept, or changed with its reason recorded
 
-**Depends on:** Story 7.26, whose triage may add failures with the same cause.
+**Depends on:** Story 7.26. Its triage (2026-12-23) added no failure here: the sweep found this cause on this one hop only (`route-sweep-7-26.md`, cause B).
 
 **First task:** measure one-block landings of straight and diagonal hops at each pace, from a flat run-up and from a step down onto the take-off (where the press may come a tick later since Story 7.22), before choosing between a brake in the air, a search that refuses the hop, or both. A throwaway brake, the one plates have, made the Camion walk arrive 16 times of 16.
 
 **Origin:** human decision 2026-12-23, during Story 7.22 (the Camion overshoot, confirmed by measurement).
+
+### Story 7.28: Bots get past what the route sweep found
+
+**Implements:** FR9, FR10, FR11 (amended), NFR10
+
+As the operator,
+I want the failures the human chose from Story 7.26's sweep fixed together,
+So that Epic 7 closes with bots that keep opening doors and reach every goal the search promises them.
+
+**Acceptance Criteria:**
+
+**Given** a bot that clicked 9 times on one connection (cause A: the packets `BotBody` builds carry no time, so Paper's limiter drops every later click)
+**When** it uses an item or a block again, at a pace the limiter allows a player
+**Then** the server hears it, 20 clicks of 20 in `bots-test-host`, and `Vi6RouteSweepIT` no longer resets the limiter
+
+**Given** a carpet at head height over a block that is no floor: bars, tripwire, scaffolding (cause C)
+**When** A* searches
+**Then** it passes no body under it, and a bot reaches `104 10 186` or the search says it cannot
+
+**Given** the hops `109 11 188 -> 111 12 188` and `192 10 117 -> 194 11 117` at `WALK`, entered from a turn (cause D)
+**When** a bot walks them
+**Then** it lands and goes on, or the search offers no such hop; a thief whose goal walking then does not reach paces up (Story 7.21)
+
+**Given** a take-off on a bottom slab, as `103 12 192 -> 103 13 195` on the way to the Couloir exit (cause E)
+**When** A* judges the rise
+**Then** it counts it from the slab's real top, and offers only a hop the body clears
+
+**Given** a row of open trapdoor tops whose next cell has a panel of its own in the body's way, as `186 10 172 -> 185 10 172` (cause F)
+**When** A* searches
+**Then** it does not walk a body into it, and a thief at `189 10 172` finds another way out, or the search says there is none
+
+**Given** a cell a body can walk into and whose open trapdoor's top it can also step up onto, as `196 9 146 -> 197 10 146` (cause G)
+**When** A* searches
+**Then** it offers both, and a leaving thief paced up reaches the Secretariat exit from an area and leaves
+
+**Given** the fixes
+**When** `Vi6RouteSweepIT` runs in full
+**Then** the lines of these causes are gone from its list of known failures, no new one appears, and the result is the same 3 runs in a row (NFR10)
+
+**Non-goals:** one-block landings (Story 7.25); what the triage deferred (`deferred-work.md`); closing a trapdoor.
+
+**Runs after** Story 7.25 and before Story 7.27. It is the one fix story the plan of 2026-12-23 allows.
+
+**Origin:** human triage 2026-12-23 of Story 7.26 (causes and evidence in `route-sweep-7-26.md`).
 
 ### Story 7.27: The walker reads from top to bottom
 
