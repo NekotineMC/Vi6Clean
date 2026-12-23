@@ -122,6 +122,18 @@ context:
 | Untested calls while the body carries on; texts | low | patch |
 | A block closing over the hole under the body | low | accepted: the stuck delay ends it |
 
+**Package 4, the map tests (5001212).** No way found for a stuck, moved or misplaced thief to pass.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| The crossing test guards the keys, not the leap, and its goals leave out leaps still missed | medium | patch: said in the test and in `deferred-work.md` |
+| The nodes of an unreached goal's first search are not counted | medium | patch: `SearchStats` gives the sum; 38 000 at most |
+| No way in: a null entrance throws instead of explaining | medium | patch |
+| Damage outside is logged, not asserted; keys checked after the landing | low | patch |
+| `ChaseBrain.walkFlee` could use `rewalkTo` | low | not here: noted on the 7.16 deferred entry on fleeing |
+
+Both full suites green 2026-12-23: 270 and 205 tests.
+
 ## Verification
 
 **Commands:**
