@@ -279,3 +279,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-22-every-solar-industries-thief-spawn-reaches-its-entrance.md`
   summary: A sprinted jump over 3 dry gaps from a carpet or a closed trapdoor onto an open trapdoor's far panel one cell lower is offered, though the body drops too little to make it.
   evidence: Story 7.22 review, 2026-12-23, by reading, low. `AStarSearch.farLand` tells a lower landing by block cells, not by the floors' real heights: a drop of 0.06 to 0.19 counts as a level. The level hop falls 16 times in 16. No map case is known. Settle by comparing the panel's top with the take-off floor's.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-22-every-solar-industries-thief-spawn-reaches-its-entrance.md`
+  summary: A thief that gets in by the Jardin entrance and heads west or south falls in the pond on the leap out of its box, swims out and goes on.
+  evidence: Story 7.22, 2026-12-23, low. The leap from 188 or 189 10 101 to 9 103 or 9 104 is not pressed in time: 9 walks of 9 at 20 TPS spend 16 ticks in the water, and so did 15 bare walks of 15 before the story, so it is the walker's, not the crossing's. Every one arrives, in 394 to 498 ticks. The leap towards 192 9 108 is made. Settle by tracing the take-off off the box's trapdoor plates: the body runs at x 189.05 while the take-off is in column 188.
