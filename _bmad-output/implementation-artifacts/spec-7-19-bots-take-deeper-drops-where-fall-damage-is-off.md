@@ -74,9 +74,24 @@ context:
 - The bound with fall damage off is 16 blocks, the depth the snapshot is sure to hold under a path. A choice of the implementation: no fall on a Vi6 map is known to need more.
 - Built on the Story 7.22 branch, whose test proves it; both stories go to `bot` in the same pull requests.
 
+- Measured 2026-12-23 (`ParkourReachIT.measureWalkedDrops`, 1504 drops of 1 to 16 blocks by the real walker): all arrive, no refusal, no damage. The fall takes 5, 7, 9, 10, 12, 13 ... 22 ticks, whatever the pace or entry. Priced at the fall plus 8, which keeps today's 13, 15 and 17.
+- The search with the bound at 16 gets in from Prototype at `WALK`; the nearest goals go through FabLab. Camion now gets in at `WALK`.
+- Three Vi6 tests expect routes that a deeper drop now shortens: `Vi6PaceUpIT.aLeavingThiefPacesUpToAnExit` and the two slab rows of `Vi6ParkourIT`.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+**Package 1, the measurement (NekotineCore e29891c).** Falls and prices recomputed; sound.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| The thief's walk is restarted at the top of the fall; no row does that | high | patch: rows; the fix joins Story 7.22's entry 4 |
+| Prototype's landing holds a near and a side panel; only the far one was flown | high | patch: the hatch as the map has it |
+| A search may start, and its path be adopted, in the middle of a drop | medium | patch: rows, then the walker |
+| An edge reached out of sprint jumps; a ledge beside the fall; a flush corner | medium | patch: rows |
+| Few of the claims are asserted; removable rows; clean-up order | medium | patch |
+| Water costs more after the landing than the price says | medium | accepted: the swim's own cost follows |
 
 ## Verification
 
