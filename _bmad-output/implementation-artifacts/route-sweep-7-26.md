@@ -42,6 +42,7 @@ Routes are counted out of the 39,078 reached. A route that is *found* but fails 
 - **Where:** `121 14 105 -> 123 15 105`, `FASTEST`. The bot lands on the slab or just past it, slides off and falls to y 10.
 - **Effect:** 91 routes, all to `126 16 105`. At `WALK` the same jump works, so roaming is not affected; chases and flights are.
 - **Recommendation: Story 7.25,** as planned.
+- **Fixed 2026-12-23 by Story 7.25:** the walker brakes in the air.
 
 ### C. A carpet at head height is read as air
 
@@ -135,3 +136,16 @@ Causes C, E, F and G are fixed: none of their lines is left. Details in `spec-7-
 | Failed | 20 | 9 |
 | Not walked | 4 | 0 |
 | Lines in the known list | 165 | 123 |
+
+## After Story 7.25 (2026-12-23)
+
+Cause B is fixed: its line is gone and no line is new. Details in `spec-7-25-bots-land-sprint-jumps-on-one-block-landings.md`.
+
+| | 7.29 | 7.25 |
+|---|---|---|
+| Pairs not reached, of 45,320 | 4,875 | 4,875 |
+| Special moves, each side counted | 747 | 747 |
+| Arrived | 731 | 732 |
+| Fell a block, went on | 7 | 7 |
+| Failed | 9 | 8 |
+| Lines in the known list | 123 | 122 |

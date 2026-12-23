@@ -300,6 +300,65 @@ class Vi6ParkourIT {
 				List.of(), List.of(), null, new Region(new Cell(126, 8, 146), new Cell(133, 17, 153))), true, false);
 	}
 
+	/** Starts of the walk from the Camion spawn, spread over one sprint stride. */
+	private static final int CAMION_STRIDES = 8;
+
+	@Test
+	void aBotSprintsFromTheCamionSpawnOverAOneBlockSlab() throws Exception {
+		// Story 7.25: the hop 121 14 105 -> 123 15 105 has air behind its landing. The
+		// body slid off it and ended STUCK at 124 10 106, on every stride.
+		try (var capture = new LogCapture()) {
+			var bot = Vi6Fights.round(1).guard();
+			var finder = finder();
+			var slab = new Cell(123, 15, 105);
+			var spawn = PaperServer.onMain(
+					() -> Vi6TestHooks.thiefSpawn("Camion").getSpawnPoint().clone().toLocation(game().getWorld()));
+			var goal = PaperServer.onMain(() -> new Cell(126, 16, 105).feet(game().getWorld()));
+			var held = PaperServer.onMain(() -> hold(spawn, goal, MARGIN));
+			var failures = new ArrayList<String>();
+			try {
+				for (int stride = 0; stride < CAMION_STRIDES; stride++) {
+					var from = spawn.clone().add(stride * 0.2806 / CAMION_STRIDES, 0, 0);
+					Vi6TestHooks.place(bot.player(), from);
+					PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
+					var path = PaperServer.onMain(() -> finder.find(from, goal, Vi6PathRules.thiefOutside(map()),
+							Pace.FASTEST, bot.body().getStepHeight())).get(20, TimeUnit.SECONDS);
+					assertTrue(path.canReachFinalPoint(), "no way from " + from.toVector() + ": " + withMoves(path));
+					var walk = PaperServer.onMain(() -> {
+						Ioc.resolve(WrappingModule.class).getWrapper(bot.player(), InMapPhasePlayerWrapper.class)
+								.setState(InMapState.LEFT);
+						var w = new Walk(bot);
+						w.walker.setPace(Pace.FASTEST);
+						w.walker.follow(path);
+						w.status = WalkStatus.WALKING;
+						Bukkit.getPluginManager().registerEvents(w, JavaPlugin.getPlugin(Vi6Main.class));
+						return w;
+					});
+					try {
+						PaperServer.awaitUntil(() -> walk.status != WalkStatus.WALKING, WALK_TICKS);
+					} finally {
+						PaperServer.onMain(() -> {
+							HandlerList.unregisterAll(walk);
+							walk.walker.stop();
+							return null;
+						});
+					}
+					assertTrue(walk.followed.contains(slab.toString()), "the way does not hop onto " + slab);
+					if (walk.status != WalkStatus.ARRIVED || !walk.fails.isEmpty()) {
+						failures.add("stride " + stride + ": " + walk.status + ", " + walk.fails + ", " + walk.tail(5));
+					}
+				}
+			} finally {
+				PaperServer.onMain(() -> {
+					release(held);
+					return null;
+				});
+			}
+			assertEquals(List.of(), failures);
+			assertCleanLog(capture);
+		}
+	}
+
 	@Test
 	void aBotDropsOffTheSlabOntoTheLeavesBelowItAtWalkPace() throws Exception {
 		walksTo(slabOverLeaves(Pace.WALK), false, true);
