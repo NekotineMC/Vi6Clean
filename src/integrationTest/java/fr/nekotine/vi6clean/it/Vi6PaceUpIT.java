@@ -104,9 +104,8 @@ class Vi6PaceUpIT {
 	private static final Cell NO_GOAL = new Cell(141, 9, 147);
 
 	/**
-	 * A thief spawn whose way in takes a sprint jump. Not Camion: a thief from
-	 * there walks through its entrance box on a partial path, so whether it crosses
-	 * paced up depends on how fast a search lands.
+	 * A thief spawn whose way in takes a sprint jump: the only one, every other has
+	 * a way in at a walk.
 	 */
 	private static final String SPRINT_SPAWN = "Jardin";
 
@@ -1302,10 +1301,15 @@ class Vi6PaceUpIT {
 		}
 	}
 
+	/**
+	 * With fall damage on, so that the thief may not drop off the slab it starts
+	 * from: deeper drops lead to an exit at a walk from every area any pace leaves.
+	 */
 	@Test
 	void aLeavingThiefPacesUpToAnExit() throws Exception {
 		try (var capture = new LogCapture()) {
 			var steal = steal(Duration.ofSeconds(1));
+			Vi6TestHooks.fallDamage();
 			var thief = steal.thief();
 			var player = thief.player();
 			var artefact = PaperServer.onMain(() -> map().getArtefacts().get(steal.artefact()));

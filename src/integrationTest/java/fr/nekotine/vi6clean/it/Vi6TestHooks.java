@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import org.bukkit.Bukkit;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
@@ -243,6 +244,20 @@ public final class Vi6TestHooks {
 			var asthma = Ioc.resolve(ConfigManager.class).getConfig().game().mechanics().asthma();
 			asthma.walkRegenerationDelay(Duration.ofHours(1));
 			asthma.idleRegenerationDelay(Duration.ofHours(1));
+			return null;
+		});
+	}
+
+	/**
+	 * Turns fall damage back on in the round under way: paths then walk off edges
+	 * of 3 blocks at most, instead of 16. The reset leaves the rule as it is, but
+	 * every round turns it off as its map phase starts.
+	 */
+	public static void fallDamage() throws Exception {
+		PaperServer.onMain(() -> {
+			if (!game().getWorld().setGameRule(GameRules.FALL_DAMAGE, true)) {
+				throw new IllegalStateException("the fall damage rule was not set");
+			}
 			return null;
 		});
 	}

@@ -1,6 +1,7 @@
 package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
+import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6PaceUpIT.areas;
 import static fr.nekotine.vi6clean.it.Vi6PaceUpIT.cell;
@@ -21,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.bukkit.Bukkit;
@@ -41,14 +43,19 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
+import fr.nekotine.core.navigation.HintedPathResult;
 import fr.nekotine.core.navigation.Pace;
+import fr.nekotine.core.navigation.PathMove;
+import fr.nekotine.core.navigation.WalkStatus;
 import fr.nekotine.core.navigation.astar.BlockModel;
 import fr.nekotine.core.navigation.astar.BlockModel.Kind;
 import fr.nekotine.core.wrapper.WrappingModule;
@@ -56,22 +63,33 @@ import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.Vi6PathRules;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.it.Vi6MapSpots.Cell;
+import fr.nekotine.vi6clean.it.Vi6PaceUpIT.Leg;
+import fr.nekotine.vi6clean.it.Vi6PaceUpIT.Seen;
 import fr.nekotine.vi6clean.it.Vi6PaceUpIT.Walk;
 import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
+import io.papermc.paper.event.player.PlayerFailMoveEvent;
 
 /**
  * Story 7.22: a thief gets into the map from every thief spawn of the loaded
  * map, by the entrance of its spawn's name. For each spawn, a search from it
  * finds a way through that entrance's trigger box, and a thief with the real
- * brain, walker and finder, left on its spawn, walks through the box and is
- * inside.
+ * brain, walker and finder, left on its spawn, walks through the box, is inside
+ * and goes on to its goal.
  *
  * <p>
  * The game lets an entering thief in through any entrance: a thief, or a path,
  * that goes through another one first fails here, and the message names it.
+ * Only {@link #ALSO_IN_BY} makes an exception.
  */
 class Vi6SpawnEntranceIT {
+
+	/**
+	 * By spawn, the entrances that count as well as the one of its name. The
+	 * Prototype spawn is on a roof whose only ways down are hatches: getting in by
+	 * the FabLab one, nearer to most goals, is as good (human decision).
+	 */
+	private static final Map<String, Set<String>> ALSO_IN_BY = Map.of("Prototype", Set.of("FabLab"));
 
 	/** Between two samples of a path, in blocks: every box is a block or more. */
 	private static final double SAMPLE = 1 / 16.0;
@@ -93,6 +111,11 @@ class Vi6SpawnEntranceIT {
 	@AfterEach
 	void reset() throws Exception {
 		Vi6TestHooks.reset();
+	}
+
+	/** Whether a thief from {@code spawn} may get in by {@code entrance}. */
+	private static boolean counts(String spawn, @Nullable String entrance) {
+		return spawn.equals(entrance) || ALSO_IN_BY.getOrDefault(spawn, Set.of()).contains(entrance);
 	}
 
 	/** @return every thief spawn of the map the next round loads, by name */
@@ -175,9 +198,9 @@ class Vi6SpawnEntranceIT {
 			return points.getLast();
 		}
 
-		/** Whether a thief that walks it gets in by {@code entrance}. */
-		boolean entersBy(String entrance) {
-			return reaches && !crossed.isEmpty() && crossed.iterator().next().equals(entrance);
+		/** The entrance a thief that walks it gets in by, or {@code null}. */
+		@Nullable String entersBy() {
+			return !reaches || crossed.isEmpty() ? null : crossed.iterator().next();
 		}
 
 		@Override
@@ -288,27 +311,29 @@ class Vi6SpawnEntranceIT {
 			holding(List.of(cell(from), low, high), () -> {
 				var target = PaperServer.onMain(() -> target(stage.box()));
 				var searches = searches(stage, from, target);
-				assertTrue(searches.getLast().entersBy(spawn), () -> "no path from the thief spawn " + spawn + ", "
-						+ from.toVector() + ", gets in by its entrance " + stage.box() + ": " + searches);
+				assertTrue(counts(spawn, searches.getLast().entersBy()),
+						() -> "no path from the thief spawn " + spawn + ", " + from.toVector()
+								+ ", gets in by an entrance of its own " + stage.box() + ": " + searches);
 				log(spawn + " search from " + from.toVector() + " gets in at " + searches.getLast());
 			});
 			assertCleanLog(capture);
 		}
 	}
 
-	/** @return the two areas nearest {@code from}, nearest first */
+	/** @return the areas, nearest {@code from} first */
 	private static List<Cell> nearestAreas(List<Cell> areas, Vector from) {
 		return areas.stream()
 				.sorted(Comparator
 						.comparingDouble((Cell c) -> new Vector(c.x() + 0.5, c.y(), c.z() + 0.5).distanceSquared(from))
 						.thenComparing(Cell::toString))
-				.limit(2).toList();
+				.toList();
 	}
 
 	/**
-	 * Watches a thief get in. The game lets it in on a move, by the entrance its
-	 * destination is in: heard after the game, the first move that leaves the thief
-	 * inside is that one, whatever the ticks a sample would miss. Main thread only.
+	 * Watches a thief get in, then go on to its goal. The game lets it in on a
+	 * move, by the entrance its destination is in: heard after the game, the first
+	 * move that leaves the thief inside is that one, whatever the ticks a sample
+	 * would miss. Main thread only.
 	 */
 	private static final class Entering implements Listener {
 
@@ -327,13 +352,18 @@ class Vi6SpawnEntranceIT {
 		/** The entrance that move ends in, or {@code null}. */
 		private @Nullable String by;
 
+		/** Where it first stood once inside, or {@code null}. */
+		private @Nullable String landing;
+
 		private boolean gone;
 
-		/** The damage the thief took before it was inside. */
-		private final List<String> damage = new ArrayList<>();
+		/** The damage the thief took before it was inside, and since. */
+		private final List<String> damageOutside = new ArrayList<>();
 
-		/** The teleports of the thief before it was inside. */
-		private final List<String> teleports = new ArrayList<>();
+		private final List<String> damageInside = new ArrayList<>();
+
+		/** The teleports of the thief, and the moves the server refused it. */
+		private final List<String> notWalked = new ArrayList<>();
 
 		/** The last blocks its feet were in. */
 		private final ArrayDeque<Cell> trail = new ArrayDeque<>();
@@ -356,26 +386,34 @@ class Vi6SpawnEntranceIT {
 			}
 			var state = state();
 			gone |= state != InMapState.ENTERING && state != InMapState.INSIDE;
+			if (move != null && landing == null && walk.bot.body().isOnGround()) {
+				landing = player.getLocation().toVector() + ", health " + player.getHealth();
+			}
 		}
 
 		/** Whether there is nothing left to wait for. */
-		boolean over() {
-			return move != null || gone;
+		boolean over(Seen live) {
+			var crossing = crossing(live);
+			return gone || crossing != null && live.after(crossing) != null;
 		}
 
 		@EventHandler(priority = EventPriority.MONITOR)
 		public void onMove(PlayerMoveEvent event) {
-			if (!event.getPlayer().equals(player) || move != null) {
+			if (!event.getPlayer().equals(player)) {
 				return;
 			}
 			var to = event.getTo().toVector();
+			if (event.isCancelled()) {
+				notWalked.add(at() + " move to " + to + " cancelled");
+				return;
+			}
 			if (trail.isEmpty() || !trail.getLast().equals(cell(event.getTo()))) {
 				trail.add(cell(event.getTo()));
 				if (trail.size() > SHOWN) {
 					trail.removeFirst();
 				}
 			}
-			if (state() != InMapState.INSIDE) {
+			if (move != null || state() != InMapState.INSIDE) {
 				return;
 			}
 			by = entranceAt(boxes, to);
@@ -384,29 +422,117 @@ class Vi6SpawnEntranceIT {
 					+ " ticks after it set off" + (walker == null ? "" : ", at " + walker.getPace());
 		}
 
+		private String at() {
+			return (move == null ? "outside" : "inside") + ", tick " + (Bukkit.getCurrentTick() - from) + ", "
+					+ player.getLocation().toVector() + ":";
+		}
+
+		@EventHandler(priority = EventPriority.MONITOR)
+		public void onFailMove(PlayerFailMoveEvent event) {
+			if (event.getPlayer().equals(player)) {
+				notWalked.add(at() + " " + event.getFailReason() + " to " + event.getTo().toVector());
+			}
+		}
+
 		@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 		public void onDamage(EntityDamageEvent event) {
-			if (event.getEntity().equals(player) && move == null) {
-				damage.add(event.getCause() + " " + event.getFinalDamage() + " at " + player.getLocation().toVector());
+			if (event.getEntity().equals(player)) {
+				(move == null ? damageOutside : damageInside)
+						.add(at() + " " + event.getCause() + " " + event.getFinalDamage());
 			}
 		}
 
 		@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 		public void onTeleport(PlayerTeleportEvent event) {
-			if (event.getPlayer().equals(player) && move == null) {
-				teleports.add(event.getCause() + " to " + event.getTo().toVector());
+			if (event.getPlayer().equals(player)) {
+				notWalked.add(at() + " teleport " + event.getCause() + " to " + event.getTo().toVector());
 			}
 		}
 	}
 
+	/** @return the leg the thief got inside on, or {@code null} */
+	private static @Nullable Leg crossing(Seen seen) {
+		return seen.legs().stream().filter(l -> l.crossedAt != null).findFirst().orElse(null);
+	}
+
 	/** What an {@link Entering} saw, copied for the test thread. */
-	private record Entry(@Nullable String move, @Nullable String by, List<String> damage, List<String> teleports,
-			List<Cell> trail) {
+	private record Entry(int from, @Nullable String move, @Nullable String by, @Nullable String landing,
+			List<String> damageOutside, List<String> damageInside, List<String> notWalked, List<Cell> trail) {
+
+		static Entry of(Entering seen) {
+			return new Entry(seen.from, seen.move, seen.by, seen.landing, List.copyOf(seen.damageOutside),
+					List.copyOf(seen.damageInside), List.copyOf(seen.notWalked), List.copyOf(seen.trail));
+		}
 	}
 
 	@ParameterizedTest
 	@MethodSource("spawns")
-	void aThiefWalksInFromItsSpawnByItsEntrance(String spawn) throws Exception {
+	void aThiefWalksInFromItsSpawnThenToItsGoal(String spawn) throws Exception {
+		walksIn(spawn, Vi6SpawnEntranceIT::nearestGoals, by -> counts(spawn, by));
+	}
+
+	/**
+	 * @return the two areas nearest the spawn. Production draws any area: both are
+	 *         ones the brain's own search gets to by an entrance that counts
+	 */
+	private static List<Cell> nearestGoals(Stage stage, Location from, List<Cell> areas, List<Found> searches)
+			throws Exception {
+		var goals = nearestAreas(areas, from.toVector()).subList(0, 2);
+		searches.addAll(goalsReached(stage, from, goals));
+		return goals;
+	}
+
+	/**
+	 * @return the brain's searches to {@code goals}, each checked to get there by
+	 *         an entrance that counts
+	 */
+	private static List<Found> goalsReached(Stage stage, Location from, List<Cell> goals) throws Exception {
+		var searches = new ArrayList<Found>();
+		for (var goal : goals) {
+			var made = searches(stage, from, goal);
+			searches.addAll(made);
+			assertTrue(counts(stage.spawn(), made.getLast().entersBy()),
+					() -> "the area " + goal + " from the thief spawn " + stage.spawn()
+							+ " is not reached by its entrance " + stage.box() + ": " + made);
+		}
+		return searches;
+	}
+
+	/**
+	 * The areas nearest the Prototype spawn are reached by the FabLab hatch: here
+	 * the thief is sent to the two nearest its own hatch that are reached by it.
+	 */
+	@Test
+	void aThiefFromPrototypeDropsInByItsOwnHatchToo() throws Exception {
+		var spawn = "Prototype";
+		walksIn(spawn, (stage, from, areas, searches) -> {
+			var goals = new ArrayList<Cell>();
+			for (var goal : nearestAreas(areas, stage.box().getCenter())) {
+				var made = searches(stage, from, goal);
+				if (spawn.equals(made.getLast().entersBy())) {
+					searches.addAll(made);
+					goals.add(goal);
+					if (goals.size() == 2) {
+						return goals;
+					}
+				}
+			}
+			throw new AssertionError("no two areas are reached from " + from.toVector() + " by its own hatch "
+					+ stage.box() + ": " + goals);
+		}, spawn::equals);
+	}
+
+	/** Picks where a thief goes: its goal, then the one it may try next. */
+	private interface Goals {
+		List<Cell> pick(Stage stage, Location from, List<Cell> areas, List<Found> searches) throws Exception;
+	}
+
+	/**
+	 * Leaves a thief on its spawn, with a real brain, and checks that it walks in
+	 * by an entrance {@code mayEnterBy} takes, then to the goal it set off for, on
+	 * the same leg, unhurt.
+	 */
+	private static void walksIn(String spawn, Goals pick, Predicate<String> mayEnterBy) throws Exception {
 		try (var capture = new LogCapture()) {
 			var stage = stage(spawn);
 			var thief = stage.thief();
@@ -416,18 +542,8 @@ class Vi6SpawnEntranceIT {
 			held.add(cell(from));
 			var entering = new Entering(thief.player(), stage.boxes());
 			holding(held, () -> {
-				// Production draws any area. Both the thief may be sent to are ones the
-				// brain's own search gets to by this entrance
-				var goals = nearestAreas(areas, from.toVector());
 				var searches = new ArrayList<Found>();
-				boolean reached = true;
-				for (var goal : goals) {
-					var made = searches(stage, from, goal);
-					searches.addAll(made);
-					reached &= made.getLast().entersBy(spawn);
-				}
-				assertTrue(reached, () -> "the areas nearest the thief spawn " + spawn + ", " + goals
-						+ ", are not both reached by its entrance " + stage.box() + ": " + searches);
+				var goals = pick.pick(stage, from, areas, searches);
 				PaperServer.onMain(() -> {
 					var at = thief.player().getLocation();
 					var point = spawnPoint(spawn);
@@ -440,36 +556,226 @@ class Vi6SpawnEntranceIT {
 				try {
 					roam(thief, goals.get(0), goals.get(1), entering::sample, walk -> {
 						// It logs every leg: the messages only give the last one
-						var seen = walk.await(_ -> entering.over(), Vi6PaceUpIT.WALK_TIMEOUT_TICKS);
-						var entry = PaperServer
-								.onMain(() -> new Entry(entering.move, entering.by, List.copyOf(entering.damage),
-										List.copyOf(entering.teleports), List.copyOf(entering.trail)));
-						var legs = seen.legs();
-						long tries = legs.stream().filter(l -> l.reaching || l.partialEnd != null).count();
-						var story = "last blocks " + entry.trail() + ", damage " + entry.damage() + ", " + legs.size()
-								+ " legs, " + tries + " with a path, last " + (legs.isEmpty() ? null : legs.getLast())
-								+ "; searches from " + from.toVector() + ": " + searches;
-						assertNotNull(entry.move(), () -> "the thief from " + spawn + " never got inside, its entrance "
-								+ stage.box() + ": " + story);
-						log(spawn + " thief inside by " + entry.by() + " on the move " + entry.move() + ", " + tries
-								+ " tries, damage " + entry.damage());
-						assertEquals(spawn, entry.by(),
-								() -> "the thief from " + spawn
-										+ " got inside, but not by its own entrance, on the move " + entry.move() + ": "
-										+ story);
-						assertEquals(List.of(), entry.teleports(),
-								() -> "the thief from " + spawn + " did not just walk in: " + story);
-						assertTrue(tries <= MAX_TRIES,
-								() -> "the thief from " + spawn + " took " + tries + " tries to get in: " + story);
+						var seen = walk.await(entering::over, Vi6PaceUpIT.WALK_TIMEOUT_TICKS);
+						assertWalkedIn(stage, seen, PaperServer.onMain(() -> Entry.of(entering)), mayEnterBy,
+								"searches from " + from.toVector() + ": " + searches);
 					});
 				} finally {
-					PaperServer.onMain(() -> {
-						HandlerList.unregisterAll(entering);
-						return null;
-					});
+					unregister(entering);
 				}
 			});
 			assertCleanLog(capture);
 		}
+	}
+
+	private static void assertWalkedIn(Stage stage, Seen seen, Entry entry, Predicate<String> mayEnterBy,
+			String searches) {
+		var thief = "the thief from " + stage.spawn();
+		var legs = seen.legs();
+		var crossing = crossing(seen);
+		var story = entry + ", " + legs.size() + " legs, crossing on " + crossing + ", last "
+				+ (legs.isEmpty() ? null : legs.getLast()) + "; " + searches;
+		assertNotNull(entry.move(),
+				() -> thief + " never got inside, its entrance " + stage.box() + " in " + stage.boxes() + ": " + story);
+		assertTrue(mayEnterBy.test(entry.by()),
+				() -> thief + " got inside, but by " + entry.by() + ", on the move " + entry.move() + ": " + story);
+		assertNotNull(crossing, () -> thief + " changed goal as it got inside: " + story);
+		long tries = legs.stream().filter(l -> l.from <= crossing.from && (l.reaching || l.partialEnd != null)).count();
+		log(stage.spawn() + " thief to " + crossing.goal + ": inside by " + entry.by() + " on the move " + entry.move()
+				+ ", stood at " + entry.landing() + ", " + crossing.status + " "
+				+ (crossing.from + crossing.ticks - entry.from()) + " ticks after it set off, " + tries
+				+ " tries, health from " + crossing.minHealth + ", damage outside " + entry.damageOutside());
+		assertTrue(tries <= MAX_TRIES, () -> thief + " took " + tries + " tries to get in: " + story);
+		assertEquals(WalkStatus.ARRIVED, crossing.status,
+				() -> thief + " did not go on to the goal it got in for: " + story);
+		assertEquals(List.of(), entry.notWalked(), () -> thief + " did not just walk: " + story);
+		assertEquals(List.of(), entry.damageInside(), () -> thief + " was hurt inside: " + story);
+	}
+
+	/** What a thief holds and where it is, once per tick. */
+	private record Tick(int tick, Vector at, boolean inside, boolean hasPath, Pace pace, boolean forward,
+			boolean sprint, boolean jump, boolean onGround, boolean wet) {
+
+		static Tick of(Walk walk) {
+			var bot = walk.bot;
+			var at = bot.player().getLocation();
+			var walker = walk.brain.walker(bot);
+			return new Tick(Bukkit.getCurrentTick(), at.toVector(), inMapWrapper(bot.player()).isInside(),
+					walker.getPath() != null, walker.getPace(), bot.isForward(), bot.isSprint(), bot.isJump(),
+					bot.body().isOnGround(), at.getBlock().isLiquid());
+		}
+
+		@Override
+		public String toString() {
+			return tick + ": " + at + " " + pace + (inside ? " inside" : "") + (hasPath ? "" : " no path")
+					+ (forward ? " forward" : "") + (sprint ? " sprint" : "") + (jump ? " jump" : "")
+					+ (onGround ? " ground" : "") + (wet ? " wet" : "");
+		}
+	}
+
+	/**
+	 * Watches a thief get inside with a leap ahead of it, until it has come down
+	 * and has its new path. Main thread only.
+	 */
+	private static final class Crossing {
+
+		/** From the tick before it was inside. */
+		private final List<Tick> ticks = new ArrayList<>();
+
+		/** The path it got inside on. */
+		private @Nullable PathResult path;
+
+		/** Where the leap ahead of it on that path takes off and lands. */
+		private @Nullable Vector takeOff;
+
+		private @Nullable Vector landing;
+
+		/** The first tick it stood, or swam, nearer the landing. */
+		private @Nullable Tick down;
+
+		void sample(Walk walk) {
+			if (over()) {
+				return;
+			}
+			var tick = Tick.of(walk);
+			if (!tick.inside()) {
+				path = walk.brain.walker(walk.bot).getPath();
+				ticks.clear();
+			} else if (ticks.size() == 1 && path != null) {
+				leapAhead(tick.at());
+			}
+			ticks.add(tick);
+			if (down == null && landing != null && (tick.onGround() || tick.wet())
+					&& flat(tick.at(), landing) < flat(tick.at(), takeOff)) {
+				down = tick;
+			}
+		}
+
+		boolean over() {
+			return down != null && ticks.getLast().hasPath();
+		}
+
+		/** Finds the first leap past the point of the path nearest {@code at}. */
+		private void leapAhead(Vector at) {
+			var points = path.getPoints().stream().map(p -> p.toVector().add(new Vector(0.5, 0, 0.5))).toList();
+			int nearest = 0;
+			for (int i = 1; i < points.size(); i++) {
+				if (points.get(i).distanceSquared(at) < points.get(nearest).distanceSquared(at)) {
+					nearest = i;
+				}
+			}
+			for (int i = nearest + 1; i < points.size(); i++) {
+				var move = ((HintedPathResult) path).getMove(i);
+				if (move == PathMove.GAP_JUMP || move == PathMove.PARKOUR) {
+					takeOff = points.get(i - 1);
+					landing = points.get(i);
+					return;
+				}
+			}
+		}
+
+		private static double flat(Vector a, Vector b) {
+			return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
+		}
+
+		/**
+		 * Whether it left the ground for the last time, before it came down, with a
+		 * jump.
+		 */
+		boolean leapt() {
+			boolean jump = false;
+			for (var tick : ticks) {
+				if (tick == down) {
+					return jump;
+				}
+				jump = tick.jump() || jump && !tick.onGround();
+			}
+			return false;
+		}
+	}
+
+	/** What a {@link Crossing} saw, copied for the test thread. */
+	private record Crossed(List<Tick> ticks, @Nullable Vector takeOff, @Nullable Vector landing, @Nullable Tick down,
+			boolean leapt) {
+
+		/** The ticks from its new role on, until its new path landed. */
+		List<Tick> carried() {
+			return ticks.stream().filter(Tick::inside).dropWhile(Tick::hasPath).takeWhile(t -> !t.hasPath()).toList();
+		}
+	}
+
+	/**
+	 * Two spawns with an entrance's box on a take-off, and goals whose way in takes
+	 * that leap: over the pond, and off a ledge, by columns the walker leaps from
+	 * whatever its stride. Camion only with fall damage on: deeper drops give it a
+	 * way in without the leap.
+	 */
+	private enum LeapIn {
+		JARDIN("Jardin", false, new Cell(192, 9, 108), new Cell(192, 9, 112)), CAMION("Camion", true,
+				new Cell(105, 9, 158), new Cell(106, 9, 160));
+
+		final String spawn;
+
+		final boolean fallDamage;
+
+		final List<Cell> goals;
+
+		LeapIn(String spawn, boolean fallDamage, Cell... goals) {
+			this.spawn = spawn;
+			this.fallDamage = fallDamage;
+			this.goals = List.of(goals);
+		}
+	}
+
+	/**
+	 * A thief's rule changes as it crosses the box: right before a leap, or in it,
+	 * it carries on, keys held, until the path it searches from there lands.
+	 */
+	@ParameterizedTest
+	@EnumSource
+	void aThiefThatGetsInAtALeapMakesIt(LeapIn in) throws Exception {
+		try (var capture = new LogCapture()) {
+			var stage = stage(in.spawn);
+			if (in.fallDamage) {
+				Vi6TestHooks.fallDamage();
+			}
+			var from = PaperServer.onMain(() -> stage.thief().player().getLocation());
+			var held = new ArrayList<>(in.goals);
+			held.add(cell(from));
+			holding(held, () -> {
+				var searches = goalsReached(stage, from, in.goals);
+				var crossing = new Crossing();
+				roam(stage.thief(), in.goals.get(0), in.goals.get(1), crossing::sample, walk -> {
+					var seen = walk.await(_ -> crossing.over(), Vi6PaceUpIT.WALK_TIMEOUT_TICKS);
+					var crossed = PaperServer.onMain(() -> new Crossed(List.copyOf(crossing.ticks), crossing.takeOff,
+							crossing.landing, crossing.down, crossing.leapt()));
+					log(in + " thief gets in at a leap: " + crossed);
+					assertCarriesOn(crossed, crossed + ", " + seen + ", " + searches);
+				});
+			});
+			assertCleanLog(capture);
+		}
+	}
+
+	private static void assertCarriesOn(Crossed crossed, String story) {
+		assertNotNull(crossed.landing(), () -> "no leap ahead of the thief as it gets in: " + story);
+		assertFalse(crossed.carried().isEmpty(), () -> "the thief never waited for a new path: " + story);
+		for (var tick : crossed.carried()) {
+			assertTrue(tick.forward(), () -> "the thief let go of forward at " + tick + ": " + story);
+			assertTrue(tick.sprint() || tick.pace() != Pace.FASTEST,
+					() -> "the thief let go of sprint at " + tick + ": " + story);
+		}
+		var down = crossed.down();
+		assertNotNull(down, () -> "the thief never came down past the leap: " + story);
+		assertTrue(crossed.leapt(), () -> "the thief did not leap: " + story);
+		assertTrue(crossed.ticks().stream().noneMatch(Tick::wet), () -> "the leap fell in the water: " + story);
+		assertEquals(crossed.landing().getY(), down.at().getY(), 0.5, () -> "the leap fell short: " + story);
+	}
+
+	private static void unregister(Listener listener) throws Exception {
+		PaperServer.onMain(() -> {
+			HandlerList.unregisterAll(listener);
+			return null;
+		});
 	}
 }
