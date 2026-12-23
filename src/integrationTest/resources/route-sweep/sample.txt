@@ -1,0 +1,95 @@
+ENTERING WALK from 189 10 93: none reached
+ENTERING WALK from 203 12 146: none reached
+GUARD FASTEST from 114 10 176: none reached
+GUARD FASTEST from 141 9 147: none reached
+GUARD FASTEST from 164 9 126: none reached
+GUARD FASTEST from 182 9 174: none reached
+GUARD FASTEST from 190 10 174: none reached
+GUARD FASTEST from 190 10 177: none reached
+GUARD WALK from 104 10 186: none reached
+GUARD WALK from 120 9 130: none reached
+GUARD WALK from 141 9 147: none reached
+GUARD WALK from 144 11 193: none reached
+GUARD WALK from 149 9 176: none reached
+GUARD WALK from 155 11 192: none reached
+GUARD WALK from 164 9 142: none reached
+GUARD WALK from 170 10 160: none reached
+GUARD WALK from 190 10 174: none reached
+GUARD WALK from 190 10 177: none reached
+GUARD WALK from 197 9 120: none reached
+INSIDE FASTEST from 115 10 101: none reached
+INSIDE FASTEST from 141 9 108: none reached
+INSIDE FASTEST from 141 9 147: none reached
+INSIDE FASTEST from 176 9 170: none reached
+INSIDE FASTEST from 190 10 174: none reached
+INSIDE FASTEST from 190 10 177: none reached
+INSIDE FASTEST from 193 10 161: none reached
+INSIDE WALK from 114 10 107: none reached
+INSIDE WALK from 120 9 130: none reached
+INSIDE WALK from 141 9 147: none reached
+INSIDE WALK from 186 9 194: none reached
+INSIDE WALK from 190 10 174: none reached
+INSIDE WALK from 191 9 147: none reached
+INSIDE WALK from 195 10 161: none reached
+LEAVING FASTEST from 174 9 189: none reached
+LEAVING FASTEST from 176 9 112: none reached
+LEAVING WALK from 115 10 101: none reached
+LEAVING WALK from 190 10 174: none reached
+LEAVING WALK from 193 10 161: none reached
+ENTERING WALK to 189 10 172: none reached
+ENTERING WALK to 190 10 177: none reached
+GUARD FASTEST to 110 12 169: none reached
+GUARD FASTEST to 121 13 156: none reached
+GUARD FASTEST to 139 11 186: none reached
+GUARD FASTEST to 141 9 147: none reached
+GUARD FASTEST to 144 11 193: none reached
+GUARD FASTEST to 158 6 157: none reached
+GUARD FASTEST to 190 10 174: none reached
+GUARD FASTEST to 190 10 177: none reached
+GUARD FASTEST to 190 12 130: none reached
+GUARD WALK to 110 12 169: none reached
+GUARD WALK to 130 15 151: none reached
+GUARD WALK to 139 11 186: none reached
+GUARD WALK to 141 9 147: none reached
+GUARD WALK to 144 11 193: none reached
+GUARD WALK to 154 10 130: none reached
+GUARD WALK to 189 10 172: none reached
+GUARD WALK to 190 10 174: none reached
+GUARD WALK to 190 10 177: none reached
+GUARD WALK to 190 12 130: none reached
+INSIDE FASTEST to 110 12 169: none reached
+INSIDE FASTEST to 121 13 156: none reached
+INSIDE FASTEST to 139 11 186: none reached
+INSIDE FASTEST to 141 9 147: none reached
+INSIDE FASTEST to 144 11 193: none reached
+INSIDE FASTEST to 158 6 157: none reached
+INSIDE FASTEST to 190 10 174: none reached
+INSIDE FASTEST to 190 10 177: none reached
+INSIDE FASTEST to 190 12 130: none reached
+INSIDE FASTEST to 197 9 120: not reached [193 9 144]
+INSIDE WALK to 110 12 169: none reached
+INSIDE WALK to 121 13 156: none reached
+INSIDE WALK to 130 15 151: none reached
+INSIDE WALK to 139 11 186: none reached
+INSIDE WALK to 141 9 147: none reached
+INSIDE WALK to 144 11 193: none reached
+INSIDE WALK to 154 10 130: none reached
+INSIDE WALK to 158 6 157: none reached
+INSIDE WALK to 159 11 112: not reached [190 10 177]
+INSIDE WALK to 189 10 172: none reached
+INSIDE WALK to 190 10 174: only reached [190 10 177]
+INSIDE WALK to 190 12 130: none reached
+GAP_JUMP FASTEST 121 14 105 -> 123 15 105 by 120 12 106: FELL
+PARKOUR FASTEST 100 18 154 -> 102 18 154 by 101 16 151: FELL
+PARKOUR FASTEST 103 12 192 -> 103 13 195 by 103 13 187: FELL
+PARKOUR FASTEST 155 10 129 -> 154 10 130 by 156 9 131: FELL, went on and arrived
+PARKOUR FASTEST 188 10 96 -> 188 10 99 by 189 10 93: FELL, went on and arrived
+PARKOUR WALK 109 11 188 -> 111 12 188 by 111 9 185: FELL
+POINT FASTEST 104 13 195 -> 104 13 197: STRAYED
+POINT WALK 104 9 187 -> 103 9 187: STUCK
+POINT WALK 181 9 182 -> 181 9 181: STUCK
+POINT WALK 181 9 183 -> 181 9 184: STUCK
+POINT WALK 181 9 185 -> 180 9 185: STUCK
+POST WALK 109 11 188 -> 111 12 190 by 111 9 185: FELL
+POST WALK 181 9 180 -> 181 9 182 by 181 9 177: STUCK
+POST WALK 181 9 185 -> 181 9 183 by 179 9 187: STUCK

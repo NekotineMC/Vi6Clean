@@ -111,6 +111,26 @@ paperJunitServer {
     tickRate = providers.gradleProperty("vi6.itTickRate").map(String::toFloat).orElse(1000f)
 }
 
+// Vi6RouteSweepIT searches and walks a fixed sample by default, and every route
+// of the map with -Pvi6.fullSweep. Its reports go to build/reports/route-sweep/.
+tasks.named<Test>("integrationTest") {
+    systemProperty(
+        "vi6.fullSweep",
+        providers
+            .gradleProperty("vi6.fullSweep")
+            .map { it != "false" }
+            .orElse(false)
+            .get(),
+    )
+    systemProperty(
+        "vi6.routeSweepReports",
+        layout.buildDirectory
+            .dir("reports/route-sweep")
+            .get()
+            .asFile.path,
+    )
+}
+
 // Stale values in the staged config.yml and one tool file: the bundle says
 // override-config: true, so boot must replace them with the jar defaults,
 // which Vi6ConfigIT's match-defaults and match-jar tests then check.
