@@ -58,6 +58,7 @@ Routes are counted out of the 39,078 reached. A route that is *found* but fails 
 - **Where, recovers:** `155 10 129 -> 154 10 130`, `188 10 170 -> 189 10 172`, `109 10 175 -> 107 10 176` at `FASTEST`: the body falls one block and walks up. So do the two hops into the Jardin entrance, `188 10 96` and `189 10 96 -> z 99`.
 - **Effect:** 410 routes to `113 12 186` and `113 13 187`: **no bot gets there at `WALK`**, and a thief does not pace up, since the search says walking works. 11 routes to `197 9 120` for the azalea.
 - **Recommendation: fix story.** Same family as the 7.16 review finding W7: the line-up checks position, not speed.
+- **Fixed 2026-12-23 by Story 7.30:** a body too slow for its leap runs on over its take-off, and lines up where a block beside the gap is in its way.
 
 ### E. Heights and ceilings the leap misjudges
 
@@ -149,3 +150,16 @@ Cause B is fixed: its line is gone and no line is new. Details in `spec-7-25-bot
 | Fell a block, went on | 7 | 7 |
 | Failed | 9 | 8 |
 | Lines in the known list | 123 | 122 |
+
+## After Story 7.30 (2026-12-23)
+
+Cause D is fixed: none of its failures is left and no line is new. Two hops onto far trapdoor panels still fall one block and recover. Details in `spec-7-30-bots-make-the-hops-they-come-to-in-a-turn.md`.
+
+| | 7.25 | 7.30 |
+|---|---|---|
+| Pairs not reached, of 45,320 | 4,875 | 4,875 |
+| Special moves, each side counted | 747 | 743 |
+| Arrived | 732 | 739 |
+| Fell a block, went on | 7 | 2 |
+| Failed | 8 | 3 |
+| Lines in the known list | 122 | 112 |

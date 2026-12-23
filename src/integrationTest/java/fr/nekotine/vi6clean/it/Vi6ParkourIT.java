@@ -39,6 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -51,6 +52,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -300,35 +302,54 @@ class Vi6ParkourIT {
 				List.of(), List.of(), null, new Region(new Cell(126, 8, 146), new Cell(133, 17, 153))), true, false);
 	}
 
-	/** Starts of the walk from the Camion spawn, spread over one sprint stride. */
-	private static final int CAMION_STRIDES = 8;
+	/** Starts of a walk, spread over one sprint stride. */
+	private static final int STRIDES = 8;
 
 	@Test
 	void aBotSprintsFromTheCamionSpawnOverAOneBlockSlab() throws Exception {
 		// Story 7.25: the hop 121 14 105 -> 123 15 105 has air behind its landing. The
 		// body slid off it and ended STUCK at 124 10 106, on every stride.
+		walksAtEveryStride(
+				() -> Vi6TestHooks.thiefSpawn("Camion").getSpawnPoint().clone().toLocation(game().getWorld()),
+				new Cell(123, 15, 105), new Cell(126, 16, 105), () -> Vi6PathRules.thiefOutside(map()), Pace.FASTEST,
+				new Vector(1, 0, 0));
+	}
+
+	@Test
+	void aBotTurnsIntoTheHopBesideTheAzalea() throws Exception {
+		// Story 7.30: the way turns into the hop 192 10 117 -> 194 11 117. The body
+		// stepped onto the azalea at 193 10 116, off its take-off's row, walked off it
+		// and fell in the pond.
+		walksAtEveryStride(() -> new Cell(192, 9, 108).feet(game().getWorld()), new Cell(194, 11, 117),
+				new Cell(194, 11, 117), () -> Vi6PathRules.guard(map()), Pace.WALK, new Vector(0, 0, 1));
+	}
+
+	/**
+	 * Walks to the goal over {@code via}, from starts spread {@code along} the way.
+	 */
+	private static void walksAtEveryStride(Supplier<Location> start, Cell via, Cell to, Supplier<PathRule> rule,
+			Pace pace, Vector along) throws Exception {
 		try (var capture = new LogCapture()) {
 			var bot = Vi6Fights.round(1).guard();
 			var finder = finder();
-			var slab = new Cell(123, 15, 105);
-			var spawn = PaperServer.onMain(
-					() -> Vi6TestHooks.thiefSpawn("Camion").getSpawnPoint().clone().toLocation(game().getWorld()));
-			var goal = PaperServer.onMain(() -> new Cell(126, 16, 105).feet(game().getWorld()));
-			var held = PaperServer.onMain(() -> hold(spawn, goal, MARGIN));
+			var first = PaperServer.onMain(start::get);
+			var goal = PaperServer.onMain(() -> to.feet(game().getWorld()));
+			var held = PaperServer.onMain(() -> hold(first, goal, MARGIN));
 			var failures = new ArrayList<String>();
 			try {
-				for (int stride = 0; stride < CAMION_STRIDES; stride++) {
-					var from = spawn.clone().add(stride * 0.2806 / CAMION_STRIDES, 0, 0);
+				for (int stride = 0; stride < STRIDES; stride++) {
+					var from = first.clone().add(along.clone().multiply(stride * 0.2806 / STRIDES));
 					Vi6TestHooks.place(bot.player(), from);
 					PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
-					var path = PaperServer.onMain(() -> finder.find(from, goal, Vi6PathRules.thiefOutside(map()),
-							Pace.FASTEST, bot.body().getStepHeight())).get(20, TimeUnit.SECONDS);
+					var path = PaperServer
+							.onMain(() -> finder.find(from, goal, rule.get(), pace, bot.body().getStepHeight()))
+							.get(20, TimeUnit.SECONDS);
 					assertTrue(path.canReachFinalPoint(), "no way from " + from.toVector() + ": " + withMoves(path));
 					var walk = PaperServer.onMain(() -> {
 						Ioc.resolve(WrappingModule.class).getWrapper(bot.player(), InMapPhasePlayerWrapper.class)
 								.setState(InMapState.LEFT);
 						var w = new Walk(bot);
-						w.walker.setPace(Pace.FASTEST);
+						w.walker.setPace(pace);
 						w.walker.follow(path);
 						w.status = WalkStatus.WALKING;
 						Bukkit.getPluginManager().registerEvents(w, JavaPlugin.getPlugin(Vi6Main.class));
@@ -343,7 +364,8 @@ class Vi6ParkourIT {
 							return null;
 						});
 					}
-					assertTrue(walk.followed.contains(slab.toString()), "the way does not hop onto " + slab);
+					assertTrue(walk.followed.contains(via.toString()),
+							"the way does not hop onto " + via + ": " + withMoves(path));
 					if (walk.status != WalkStatus.ARRIVED || !walk.fails.isEmpty()) {
 						failures.add("stride " + stride + ": " + walk.status + ", " + walk.fails + ", " + walk.tail(5));
 					}
