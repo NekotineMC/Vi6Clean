@@ -58,9 +58,9 @@ context:
 **Backlog hits** (`deferred-work.md` and open `action_items`, for "7.19"): the Prototype and Camion entries, both closed by Story 7.22 after this one. No open `action_items` hit.
 
 **Execution:**
-- [ ] `ParkourReachIT` -- measure walked drops of 1 to 16 blocks with the real walker, straight and diagonal, onto floors and water -- ticks for the search, and what the walker does
-- [ ] `AStarSearch`, `AStarPathFinder`, `AStarSearchTest` -- the bound from the world, the price, the matrix rows
-- [ ] `PathWalker`, `PathWalkerTest` -- only if the measurement shows it fails a deep drop
+- [x] `ParkourReachIT` -- measure walked drops of 1 to 16 blocks with the real walker, straight and diagonal, onto floors and water -- ticks for the search, and what the walker does
+- [x] `AStarSearch`, `AStarPathFinder`, `AStarSearchTest` -- the bound from the world, the price, the matrix rows
+- [ ] `PathWalker`, `PathWalkerTest` -- a path or a search in the middle of a drop; `rewalkTo`
 - [ ] `PathFinderIT`, `PathWalkerIT` -- courses with fall damage on and off
 - [ ] `Vi6SpawnEntranceIT` -- Prototype walks on to its goal; accepts FabLab
 
@@ -77,6 +77,10 @@ context:
 - Measured 2026-12-23 (`ParkourReachIT.measureWalkedDrops`, 1504 drops of 1 to 16 blocks by the real walker): all arrive, no refusal, no damage. The fall takes 5, 7, 9, 10, 12, 13 ... 22 ticks, whatever the pace or entry. Priced at the fall plus 8, which keeps today's 13, 15 and 17.
 - The search with the bound at 16 gets in from Prototype at `WALK`; the nearest goals go through FabLab. Camion now gets in at `WALK`.
 - Three Vi6 tests expect routes that a deeper drop now shortens: `Vi6PaceUpIT.aLeavingThiefPacesUpToAnExit` and the two slab rows of `Vi6ParkourIT`.
+
+- Disturbed drops, measured 2026-12-23 (`measureDisturbedDrops`, 3296 walks): all arrive wherever the floor goes on after the landing, the hatch as the map has it included; a body stands on the panel at 171 10 158. 232 walks fail, all where a gap jump follows a one-block landing: a path adopted in mid-fall skips the landing, or the search starts in mid-air.
+- Walker, for that and Story 7.22's entry 4: a drop holds back a new path and a new search as a gap does; `rewalkTo` starts a new walk while the body carries on along its old path.
+- An unreachable goal is searched twice, 2.5 to 3 times today's time on a made-up field, off the main thread.
 
 ## Spec Change Log
 
