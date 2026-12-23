@@ -31,7 +31,6 @@ import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
@@ -61,7 +60,6 @@ import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.it.Vi6MapSpots.Cell;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 import io.papermc.paper.event.player.PlayerFailMoveEvent;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
 
 /**
  * Story 7.26: every route a brain can ask for on the loaded map. Searches each
@@ -520,13 +518,6 @@ class Vi6RouteSweepIT {
 						}
 					}
 				}
-				// Paper drops every click of a bot after its ninth on one connection: its spam
-				// limiter compares packet times, and a packet the bot builds has none. A bot
-				// then opens no door, wherever it walks: that would hide what the routes do
-				// (Story 7.26).
-				var lastClick = ServerGamePacketListenerImpl.class.getDeclaredField("lastLimitedPacket");
-				lastClick.setAccessible(true);
-				lastClick.setLong(((CraftPlayer) bot.player()).getHandle().connection, -1);
 				walk.walker.setPace(route.pace());
 				walk.walker.walkTo(route.to().feet(world), walk, route.role().rule());
 				Bukkit.getPluginManager().registerEvents(walk, JavaPlugin.getPlugin(Vi6Main.class));

@@ -35,6 +35,7 @@ Routes are counted out of the 39,078 reached. A route that is *found* but fails 
 - **Effect:** in a `/bot run`, bots stay connected from game to game. After 9 clicks a bot opens no door for the rest of the run.
 - **Scope:** NekotineCore `bots`. Not a movement fault. The sweep resets the limiter before each walk, so it does not show in the known list.
 - **Recommendation: fix, first.** Small: give the packets a time.
+- **Fixed 2026-12-23 by Story 7.28.** The sweep no longer resets the limiter.
 
 ### B. A sprint overshoots a one-block landing (Story 7.25)
 
