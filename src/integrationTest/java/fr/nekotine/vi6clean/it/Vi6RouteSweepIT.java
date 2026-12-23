@@ -79,6 +79,12 @@ import io.papermc.paper.event.player.PlayerFailMoveEvent;
  * is understood, copy the new list over the old one.
  *
  * <p>
+ * {@code *-traces.txt} there holds each tick of every walk, with the keys of
+ * the tick before: a change to the walker that must move no bot leaves it the
+ * same byte for byte. It does not show a walk's last keys, door clicks, or what
+ * no walk here does: a path adopted on the way, a new rule, a hungry body.
+ *
+ * <p>
  * A walk is given the route the search found, at once: it depends on no
  * search's timing, and gives the same positions tick for tick.
  */
@@ -240,6 +246,7 @@ class Vi6RouteSweepIT {
 				var failedMoves = new TreeSet<String>();
 				var outcomes = new TreeSet<String>();
 				var stories = new ArrayList<String>();
+				var traces = new ArrayList<String>();
 				int walked = 0;
 				for (; walked < maxRoutes; walked++) {
 					Found best = null;
@@ -265,6 +272,8 @@ class Vi6RouteSweepIT {
 					for (int start = 0; start >= 0;) {
 						int from = start;
 						var walk = Walk.run(bots.of(route), route, path, from);
+						traces.add(route + ", from point " + from + ": " + walk);
+						traces.addAll(walk.trace);
 						boolean arrived = walk.status == WalkStatus.ARRIVED;
 						int last = from + walk.progress;
 						// By the point reached before it
@@ -348,6 +357,7 @@ class Vi6RouteSweepIT {
 				Files.write(REPORTS.resolve(name + ".txt"), fails);
 				Files.write(REPORTS.resolve(name + "-moves.txt"), outcomes);
 				Files.write(REPORTS.resolve(name + "-failed-walks.txt"), stories);
+				Files.write(REPORTS.resolve(name + "-traces.txt"), traces);
 				JavaPlugin.getPlugin(Vi6Main.class).getLogger().info("route sweep " + summary);
 			});
 			assertCleanLog(capture);
@@ -497,6 +507,9 @@ class Vi6RouteSweepIT {
 
 		private final List<String> trail = new ArrayList<>();
 
+		/** Each tick: the body as it finds it, and the keys the last tick wrote. */
+		private final List<String> trace = new ArrayList<>();
+
 		private Walk(Bot bot, HintedPathResult path) {
 			this.bot = bot;
 			this.path = path;
@@ -569,6 +582,12 @@ class Vi6RouteSweepIT {
 			// Stamina is not what is tried here
 			bot.player().setFoodLevel(FULL_FOOD);
 			var location = bot.player().getLocation();
+			trace.add(ticks + " " + location.getX() + " " + location.getY() + " " + location.getZ()
+					+ (bot.body().isOnGround() ? " ground" : " air") + " heading " + bot.getHeading() + " look "
+					+ bot.getLookYaw() + " " + bot.getLookPitch() + (bot.isForward() ? " forward" : "")
+					+ (bot.isBackward() ? " backward" : "") + (bot.isLeft() ? " left" : "")
+					+ (bot.isRight() ? " right" : "") + (bot.isJump() ? " jump" : "") + (bot.isSneak() ? " sneak" : "")
+					+ (bot.isSprint() ? " sprint" : ""));
 			boolean stands = bot.body().isOnGround() || location.getBlock().isLiquid();
 			for (int i = progress + 1; i < Math.min(cells.size(), progress + SKIPPED_POINTS)
 					&& (stands || bot.player().isClimbing()); i++) {
