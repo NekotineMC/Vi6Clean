@@ -34,7 +34,7 @@ PaperMC plugin for "Voleur Industriel 6" — thieves infiltrate a factory to ste
 - `gradlew build` runs `spotlessCheck` and fails on formatting drift or wildcard imports — run bare `gradlew` first so Spotless fixes them.
 - `gradlew test` (also run by `build`) runs the plain suite. `gradlew integrationTest` stages `test-bundle/` plus the fresh shadow jar into `build/it-server/` and boots one in-process server for the run; `build` and `check` never run it, and it fails if `test-bundle/` is missing or Vi6Clean is not loaded or disabled. `Vi6Main.onEnable` only logs its exceptions, so a half-failed enable boots fine; `Vi6SmokeIT` checks that enable completed. Gameplay not covered by tests still needs the dev server.
 - The integration server ticks at 1000 TPS, as fast as it can (`paperJunitServer { tickRate }` in `build.gradle.kts`; `-Pvi6.itTickRate=20` for the vanilla pace). Measure game time in ticks, never wall clock. Async work (path searches, chunk loads) spans far more ticks than on a real server, like a slow machine would: a test's result must not depend on how long it takes, and state a test thread sets up (loaded chunks) may be gone a few ticks later.
-- When a spec asks for integration suites "green N runs in a row", only the first verification pass runs the full suites N times (here and in `NekotineCore/bots-test-host`). A rerun after follow-up fixes (review patches, small corrections) runs each full suite once, plus N runs of only the test classes the fixes touch or exercise (`gradlew integrationTest --tests '*ClassIT'`). Fix sessions working in parallel never run Gradle themselves: one run after all of them land.
+- Fix sessions working in parallel never run Gradle themselves: one run after all of them land.
 - The `minecraft-rcon` MCP server (`.mcp.json` → `.claude/mcp/minecraft-rcon/`) runs commands on the dev server over RCON and reads its log; it needs `npm install` there and a gitignored `config.local.json` with the RCON password and log path (see its `README.md`).
 - Dependency locking is on: lock state is required after changing dependencies, or resolution fails. A full `gradlew --write-locks` re-resolves `26.2.build.+` and `11.2.+` and moves the dev bundle and CommandAPI; prefer `gradlew dependencies --configuration <name> --update-locks <group>:*` for just what changed, and review the lockfile diff.
 - `.github/workflows/gradle.yml` is a disabled legacy pipeline kept for reference (it triggers on a nonexistent `master` branch) — don't fix or re-enable it. `ressourcepacks.yml` is live: a push to `main` touching `resourcepacks/**` republishes the zips to the `dev` release.
@@ -63,3 +63,12 @@ PaperMC plugin for "Voleur Industriel 6" — thieves infiltrate a factory to ste
 
 - Before a story is marked `done`, every review finding marked "defer" is in `_bmad-output/implementation-artifacts/deferred-work.md`, including those in separate `review-*.md` files.
 - A fix for a defect may join the current epic. A new ability goes to a later epic, unless the human decides otherwise in a sprint change proposal that looks at the whole epic.
+
+## How often to run the tests
+
+- Full checks run once per story, on the final code, after the review fixes: `gradlew build` and the full `integrationTest` in each repository the story changes.
+- The full route sweep (`gradlew integrationTest -Pvi6.fullSweep --tests '*Vi6RouteSweepIT'` in Vi6Clean) runs once when movement changes: `PathWalker`, the path search, bot physics or a brain's rules.
+- `ParkourReachIT` (about 4 minutes) in NekotineCore only runs with `-Pnekotine.measureJumps`. Run it once when `PathWalker`, the path search, bot physics or the Paper version changes.
+- New or changed test classes run 3 times in a row, those classes only (`--tests '*ClassIT'`). While working, run only the classes a change touches.
+- A failure is never dismissed by a green rerun: run it alone and explain it, or record it in Vi6Clean's `_bmad-output/implementation-artifacts/deferred-work.md`.
+- Once per epic, in its last story, everything runs 3 times in a row, the full sweep and `ParkourReachIT` included. This replaces "3 runs in a row" in the criteria of single stories, new or changed test classes aside.
