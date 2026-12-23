@@ -224,10 +224,12 @@ public class RoamingBrain implements BotBrain {
 			// inside keeps walking to the area it was entering for.
 			status = null;
 			if (goal != null && goalMode == Mode.ENTERING && mode == Mode.INSIDE) {
-				// The same leg: a thief that paced up to get in keeps its pace
-				walker.stop();
+				// The same leg: a thief that paced up to get in keeps its pace, and one in
+				// the middle of a jump or a fall keeps its keys
 				goalMode = mode;
-				walkTo(walker, goal, rule(mode, map));
+				paceUp.reset();
+				walkRule = rule(mode, map);
+				walker.rewalkTo(goal, finder, walkRule);
 			} else {
 				stopWalk(walker);
 				goal = null;

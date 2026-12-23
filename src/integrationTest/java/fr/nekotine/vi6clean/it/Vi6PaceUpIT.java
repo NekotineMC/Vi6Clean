@@ -104,9 +104,8 @@ class Vi6PaceUpIT {
 	private static final Cell NO_GOAL = new Cell(141, 9, 147);
 
 	/**
-	 * A thief spawn whose way in takes a sprint jump. Not Camion: a thief from
-	 * there walks through its entrance box on a partial path, so whether it crosses
-	 * paced up depends on how fast a search lands.
+	 * A thief spawn whose way in takes a sprint jump: the only one, every other has
+	 * a way in at a walk.
 	 */
 	private static final String SPRINT_SPAWN = "Jardin";
 
@@ -122,7 +121,7 @@ class Vi6PaceUpIT {
 	private static final int TIRED_FOOD = 6;
 
 	/** Ticks a test may wait for its walk, several tries of the goal included. */
-	private static final int WALK_TIMEOUT_TICKS = 6000;
+	static final int WALK_TIMEOUT_TICKS = 6000;
 
 	/**
 	 * Walks that ended STUCK on a partial path with no pace-up before a test gives
@@ -187,7 +186,7 @@ class Vi6PaceUpIT {
 		return new Cell(at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 
-	private static Cell cell(Location at) {
+	static Cell cell(Location at) {
 		return new Cell(at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 
@@ -204,7 +203,7 @@ class Vi6PaceUpIT {
 	}
 
 	/** @return the goals a roaming brain draws from, in order; main thread only */
-	private static List<Cell> areas() {
+	static List<Cell> areas() {
 		return roamAreas("areas").stream().map(area -> cell((Location) area)).toList();
 	}
 
@@ -363,7 +362,7 @@ class Vi6PaceUpIT {
 	}
 
 	/** What was seen of the walk to one goal, one sample per tick. */
-	private static final class Leg implements Cloneable {
+	static final class Leg implements Cloneable {
 
 		final Cell goal;
 
@@ -464,7 +463,7 @@ class Vi6PaceUpIT {
 	 * for them. The one a {@link Walk} fills is for the main thread only; a
 	 * {@link #copy} is the test's.
 	 */
-	private record Seen(List<Leg> legs, List<Search> searches, String state) {
+	record Seen(List<Leg> legs, List<Search> searches, String state) {
 
 		/** By its first tick: {@code leg} may come from another copy. */
 		private int index(Leg leg) {
@@ -540,7 +539,7 @@ class Vi6PaceUpIT {
 	 * brain's goal changes, then the test's own {@code step}. A sample reads what
 	 * the brain's tick before it left.
 	 */
-	private static final class Walk implements Runnable {
+	static final class Walk implements Runnable {
 
 		final Bot bot;
 
@@ -701,12 +700,12 @@ class Vi6PaceUpIT {
 	}
 
 	/** What a test does while a {@link Walk} watches its thief. */
-	private interface Body {
+	interface Body {
 		void run(Walk walk) throws Exception;
 	}
 
 	/** Neither steals nor leaves, in a round longer than any test. */
-	private static void roamOnly(InfiltrationPhaseConfig config) {
+	static void roamOnly(InfiltrationPhaseConfig config) {
 		config.lostDuration(NEVER);
 		config.delayBetweenCapture(NEVER);
 		config.delayBeforeEscape(NEVER);
@@ -761,15 +760,22 @@ class Vi6PaceUpIT {
 	}
 
 	private static boolean reaches(Bot thief, Cell from, Cell to, Supplier<PathRule> rule, Pace pace) throws Exception {
-		return PaperServer.onMain(() -> {
-			var world = game().getWorld();
-			return new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class)).find(from.feet(world), to.feet(world),
-					rule.get(), pace, thief.body().getStepHeight());
-		}).get(30, TimeUnit.SECONDS).canReachFinalPoint();
+		var world = PaperServer.onMain(() -> game().getWorld());
+		return search(thief, from.feet(world), to.feet(world), rule, pace).canReachFinalPoint();
+	}
+
+	/**
+	 * @return the answer of a finder of the test's own, for {@code thief}'s body;
+	 *         the chunks around must be {@link #holding held}
+	 */
+	static PathResult search(Bot thief, Location from, Location to, Supplier<PathRule> rule, Pace pace)
+			throws Exception {
+		return PaperServer.onMain(() -> new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class)).find(from, to,
+				rule.get(), pace, thief.body().getStepHeight())).get(30, TimeUnit.SECONDS);
 	}
 
 	/** Runs {@code body} with the chunks around {@code cells} loaded. */
-	private static void holding(List<Cell> cells, Holding body) throws Exception {
+	static void holding(List<Cell> cells, Holding body) throws Exception {
 		var held = PaperServer.onMain(() -> {
 			var world = game().getWorld();
 			var low = new Location(world, cells.stream().mapToInt(Cell::x).min().orElseThrow(), 0,
@@ -788,7 +794,7 @@ class Vi6PaceUpIT {
 		}
 	}
 
-	private interface Holding {
+	interface Holding {
 		void run() throws Exception;
 	}
 
@@ -796,7 +802,7 @@ class Vi6PaceUpIT {
 	 * Gives the thief a roaming brain aimed at {@code want}, then runs {@code body}
 	 * while it walks, {@code step} running each tick.
 	 */
-	private static void roam(Bot thief, Cell want, Cell other, Consumer<Walk> step, Body body) throws Exception {
+	static void roam(Bot thief, Cell want, Cell other, Consumer<Walk> step, Body body) throws Exception {
 		walk(thief, want, other, step, body, (aim, finder) -> {
 			var brain = new RoamingBrain(aim, finder);
 			return new Brains(brain, brain);
@@ -1295,10 +1301,16 @@ class Vi6PaceUpIT {
 		}
 	}
 
+	/**
+	 * With fall damage on, so that the thief may not drop off the slab it starts
+	 * from: deeper drops lead to an exit at a walk from every area any pace leaves.
+	 * Its falls may then cost the thief a heart, which is not checked.
+	 */
 	@Test
 	void aLeavingThiefPacesUpToAnExit() throws Exception {
 		try (var capture = new LogCapture()) {
 			var steal = steal(Duration.ofSeconds(1));
+			Vi6TestHooks.fallDamage();
 			var thief = steal.thief();
 			var player = thief.player();
 			var artefact = PaperServer.onMain(() -> map().getArtefacts().get(steal.artefact()));

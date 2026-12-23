@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 22-12-2026 16:51
+last_updated: 23-12-2026 13:01
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -105,9 +105,10 @@ development_status:
   7-17-bots-swim: done
   7-24-bots-are-only-offered-jumps-they-can-make-and-stop-repeating-one-they-miss: done
   7-21-a-roaming-thief-paces-up-when-walking-finds-no-way: done
-  7-22-every-solar-industries-thief-spawn-reaches-its-entrance: backlog
+  7-19-bots-take-deeper-drops-where-fall-damage-is-off: done
+  7-22-every-solar-industries-thief-spawn-reaches-its-entrance: done
   7-23-bots-cross-the-jardins-west-hedge-over-trapdoor-leaf-tops: done
-  7-19-bots-take-deeper-drops-where-fall-damage-is-off: backlog
+  7-25-bots-land-sprint-jumps-on-one-block-landings: backlog
   7-20-bots-close-a-trapdoor-to-stand-on-it: backlog
   7-11-the-unattended-run-shows-the-movement-gains: backlog
   epic-7-retrospective: optional

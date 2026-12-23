@@ -1699,56 +1699,6 @@ So that a gap only a sprint jump clears does not stop it for good.
 
 **Split from Story 7.17 (2026-12-20).**
 
-### Story 7.22: Every Solar Industries thief spawn reaches its entrance
-
-**Implements:** FR9, FR10, NFR10
-
-As a Vi6 player,
-I want a thief bot to get into the map whichever entrance it picks,
-So that no thief stays on its spawn for a whole infiltration.
-
-**Acceptance Criteria:**
-
-**Given** a thief bot that picked the Hangar entrance on Solar Industries, whose spawn (107.5 9 96.5) is a lone slab in a pool, 2 water blocks (z 97-98) from the floor at 107 9 99
-**When** infiltration starts
-**Then** it gets off the slab, by swimming or by a sprint gap jump, walks through the Hangar trigger box and is inside (on 2026-12-12 both thief bots stayed on the slab for the whole infiltration, see `deferred-work.md`)
-
-**Given** every thief spawn of Solar Industries
-**When** a Vi6 IT searches from the spawn to its entrance trigger box, with the entering thief's rule at the pace it would use (walking, then fastest)
-**Then** every entrance is reachable, so a thief bot gets in whichever entrance it picks (today the roaming IT spawns every thief at one entrance, and the others teleport thieves into the trigger box)
-
-**Depends on:** Story 7.17 (swimming) and Story 7.21 (pace-up).
-
-**Deferred work closed:** the Hangar spawn entry (2026-12-13).
-
-**Split from Story 7.17 (2026-12-20).**
-
-### Story 7.23: Bots cross the Jardin's west hedge over trapdoor leaf tops
-
-**Implements:** FR10, FR11 (amended), NFR10
-
-As a Vi6 player,
-I want a thief bot leaving the Jardin westward to cross the hedge the way a player does,
-So that a thief in the Jardin reaches any exit, not just the one past the pond.
-
-**Acceptance Criteria:**
-
-**Given** a thief bot on the Jardin's west side (from 187 9 104, after climbing out of the pond) whose path crosses the hedge over the open trapdoor leaf tops (187,10,103 → 186,11,103 on the moss carpet → 185,11,102 on the top of the open trapdoor at 185 10 102 → 184,9,102)
-**When** the walker follows it at walking and at fastest pace
-**Then** it steps or hops from the carpet onto the leaf top and down to 184 9 102 with no STUCK report and no `PlayerFailMoveEvent` refusal, or the search no longer offers a crossing the walker cannot take
-
-**Given** the same course built in `bots-test-host` (carpet on leaves, an open trapdoor leaf top a block lower and offset, a drop beyond)
-**When** a bot walks it
-**Then** it arrives on 3 consecutive runs (NFR10)
-
-**Given** `Vi6SwimIT` (Story 7.17's finish line)
-**When** it runs after this story
-**Then** the thief that climbed out of the pond leaves through the exit of its first path
-
-**First task:** reproduce the stall on NekotineCore `bot` without Story 7.17, to record whether it is a Story 7.16 gap or a Story 7.17 regression.
-
-**Origin:** human decision 2026-12-21, during Story 7.17 (the Vi6SwimIT probe at NekotineCore 8c09f21; see `sprint-change-proposal-2026-12-21.md`).
-
 ### Story 7.19: Bots take deeper drops where fall damage is off
 
 **Implements:** FR10, FR11 (amended), NFR10
@@ -1775,7 +1725,105 @@ So that a bot does not walk the long way round a drop a player would just take.
 **When** a bot walks the paths
 **Then** it arrives, on 3 consecutive runs (NFR10)
 
+**Given** a thief bot on the Prototype spawn of Solar Industries (162.5 16 167.5), whose only ways in are roof hatches with a fall of 5 to 6 blocks
+**When** infiltration starts
+**Then** it drops through a hatch, is inside, lands unhurt and walks on to its goal with no STUCK report and no `PlayerFailMoveEvent` refusal, on 3 consecutive runs (NFR10)
+
+**Given** a fall of 4 blocks or more
+**When** the search prices it
+**Then** its ticks are measured on a server, as the drops of 1 to 3 are
+
+**Given** a jump over a gap
+**When** its landing is lower than its take-off
+**Then** it still lands at most 3 lower: only walked drops get deeper in this story
+
+**Needed by:** Story 7.22 (the Prototype spawn), see `sprint-change-proposal-2026-12-22-deeper-drops.md`.
+
 **Origin:** human decision 2026-12-14, during Story 7.15 (players drop off any block when it is faster; fall damage is off in Vi6).
+
+### Story 7.22: Every Solar Industries thief spawn reaches its entrance
+
+**Implements:** FR9, FR10, NFR10
+
+As a Vi6 player,
+I want a thief bot to get into the map whichever entrance it picks,
+So that no thief stays on its spawn for a whole infiltration.
+
+**Acceptance Criteria:**
+
+**Given** a thief bot that picked the Hangar entrance on Solar Industries, whose spawn (107.5 9 96.5) is a lone slab in a pool, 2 water blocks (z 97-98) from the floor at 107 9 99
+**When** infiltration starts
+**Then** it gets off the slab, by swimming or by a sprint gap jump, walks through the Hangar trigger box and is inside (on 2026-12-12 both thief bots stayed on the slab for the whole infiltration, see `deferred-work.md`)
+
+**Given** every thief spawn of Solar Industries
+**When** a Vi6 IT searches from the spawn to its entrance trigger box, with the entering thief's rule at the pace it would use (walking, then fastest)
+**Then** every entrance is reachable, so a thief bot gets in whichever entrance it picks (today the roaming IT spawns every thief at one entrance, and the others teleport thieves into the trigger box)
+
+**Given** a thief on the Prototype spawn, for which the FabLab hatch is nearer than its own
+**When** it gets in by either hatch
+**Then** it counts as in; from every other spawn, the thief gets in by the entrance of its spawn
+
+**Depends on:** Story 7.17 (swimming), Story 7.21 (pace-up) and Story 7.19 (deeper drops, for the Prototype spawn).
+
+**Deferred work closed:** the Hangar spawn entry (2026-12-13).
+
+**Split from Story 7.17 (2026-12-20).**
+
+### Story 7.25: Bots land sprint jumps on one-block landings
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+As a Vi6 player,
+I want a sprinting bot to stop on a landing one block long, as a player does,
+So that a chased or chasing bot does not slide off it and get stuck below.
+
+**Acceptance Criteria:**
+
+**Given** a bot walking at fastest pace from the Camion spawn of Solar Industries to the area 126 16 105, whose path hops from 121 14 105 onto the slab under 123 15 105, with air behind it
+**When** it lands
+**Then** it stays on the slab and arrives, at every approach stride tried (8 or more), on 3 consecutive runs (NFR10); on 2026-12-23 it slid off and ended STUCK at 124 10 106 in 8 walks of 8
+
+**Given** courses in `bots-test-host` with a landing one block long and air behind it, after gaps of 1 and 2, level, one up and one down, and a stepping stone in the middle of two gaps
+**When** a bot hops them at sprint and fastest pace
+**Then** it lands and goes on, or the search offers no such hop
+
+**Given** a hop whose landing goes on
+**When** a bot flies it at any pace
+**Then** it flies it as today: no speed is lost where nothing asks for it
+
+**Given** the unit tests that pin the forward key through the whole flight (8 fail with a brake on every such landing)
+**When** the brake is decided
+**Then** each is kept, or changed with its reason recorded
+
+**First task:** measure one-block landings of straight and diagonal hops at each pace, from a flat run-up and from a step down onto the take-off (where the press may come a tick later since Story 7.22), before choosing between a brake in the air, a search that refuses the hop, or both. A throwaway brake, the one plates have, made the Camion walk arrive 16 times of 16.
+
+**Origin:** human decision 2026-12-23, during Story 7.22 (the Camion overshoot, confirmed by measurement).
+
+### Story 7.23: Bots cross the Jardin's west hedge over trapdoor leaf tops
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+As a Vi6 player,
+I want a thief bot leaving the Jardin westward to cross the hedge the way a player does,
+So that a thief in the Jardin reaches any exit, not just the one past the pond.
+
+**Acceptance Criteria:**
+
+**Given** a thief bot on the Jardin's west side (from 187 9 104, after climbing out of the pond) whose path crosses the hedge over the open trapdoor leaf tops (187,10,103 → 186,11,103 on the moss carpet → 185,11,102 on the top of the open trapdoor at 185 10 102 → 184,9,102)
+**When** the walker follows it at walking and at fastest pace
+**Then** it steps or hops from the carpet onto the leaf top and down to 184 9 102 with no STUCK report and no `PlayerFailMoveEvent` refusal, or the search no longer offers a crossing the walker cannot take
+
+**Given** the same course built in `bots-test-host` (carpet on leaves, an open trapdoor leaf top a block lower and offset, a drop beyond)
+**When** a bot walks it
+**Then** it arrives on 3 consecutive runs (NFR10)
+
+**Given** `Vi6SwimIT` (Story 7.17's finish line)
+**When** it runs after this story
+**Then** the thief that climbed out of the pond leaves through the exit of its first path
+
+**First task:** reproduce the stall on NekotineCore `bot` without Story 7.17, to record whether it is a Story 7.16 gap or a Story 7.17 regression.
+
+**Origin:** human decision 2026-12-21, during Story 7.17 (the Vi6SwimIT probe at NekotineCore 8c09f21; see `sprint-change-proposal-2026-12-21.md`).
 
 ### Story 7.20: Bots close a trapdoor to stand on it
 
