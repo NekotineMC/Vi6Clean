@@ -86,6 +86,8 @@ context:
 - Entry 4, measured 2026-12-22: true. The role change releases the keys (2 ticks at 20 TPS, 4 to 22 at 1000). Only Camion's and Jardin's boxes lie at a jump. Camion's jump in flight lands with up to 10 ticks without keys and falls short from 11; from the ledge at z 146 it is never pressed at 20 TPS. The stairs at y 11 catch the thief, which walks on. One of 15 rounds at 1000 TPS ended STUCK: the new path landed in mid-fall. A first path that lands on the 40th tick of waiting is adopted and reported STUCK at once: `stall` is not reset.
 - Entry 4 matters more after 7.19: a thief from Prototype changes role in mid-fall through the hatch.
 - Entry 3 reproduces: all 13 walks that reached it ended STUCK at 124 10 106, with and without the brain. The hop to 123 15 105 overshoots to x 124.36 and falls to y 10.
+- Mistimed sprint leaps, diagnosed 2026-12-23. Jardin by 188: a post beside the trapdoor's plate made the walker take the plate for a full block, so the press point lay past the edge (24 of 24 on a course). Camion by z 146: on the last grounded tick the body's box has already left the block, and the press was refused though a jump still takes. One walker change makes both, 16 of 16.
+- Entry 3, still there with deeper drops: at `FASTEST` 8 bare walks of 8 land at 124.3 on the one-block slab under 123 15 105 and slide off it. At `WALK`, which a roaming thief uses there, 8 of 8 arrive. Any sprint onto a landing one block long with air behind it does this: a 1-block gap fails 24 of 24. A brake in the air cures it, and changes 8 unit tests: a story of its own, for the human to decide.
 - Spec written from the human's brief of 2026-12-22, which settled its scope; not held for a separate approval.
 
 ## Spec Change Log
