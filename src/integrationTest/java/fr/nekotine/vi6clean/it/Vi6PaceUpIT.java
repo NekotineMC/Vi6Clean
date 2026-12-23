@@ -208,7 +208,7 @@ class Vi6PaceUpIT {
 	}
 
 	/** @return where a leaving thief walks, one per exit; main thread only */
-	private static List<Cell> exitSpots() {
+	static List<Cell> exitSpots() {
 		return roamAreas("exitSpots").stream().map(spot -> {
 			try {
 				var location = spot.getClass().getDeclaredMethod("location");

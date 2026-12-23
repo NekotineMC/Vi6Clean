@@ -1803,6 +1803,74 @@ So that the remaining failures are known together, not found one by one in other
 
 **Origin:** human decision 2026-12-23 (see `sprint-change-proposal-2026-12-23.md`).
 
+### Story 7.28: A bot's clicks keep working
+
+**Implements:** FR7, FR8 (hands), NFR1, NFR10
+
+As the operator,
+I want a bot to use its hands as long as it is connected,
+So that it still opens doors in the tenth game of a run.
+
+**Acceptance Criteria:**
+
+**Given** a bot in `bots-test-host`
+**When** it uses a block 20 times, then an item 20 times, on one connection, at a pace Paper's limiter allows a player
+**Then** the server hears all 40; on 2026-12-23 it heard 9 clicks of 15
+
+**Given** a bot that clicks faster than the limiter allows a player
+**When** the server drops some clicks
+**Then** the bot is limited as a player is, and its next click after a pause is heard
+
+**Given** the fix
+**When** `Vi6RouteSweepIT` runs in full without its reset of the limiter
+**Then** its list of known failures is unchanged, 3 runs in a row (NFR10)
+
+**Non-goals:** turning Paper's limiter off; any other control.
+
+**Runs first** of the remaining stories.
+
+**Origin:** cause A of `route-sweep-7-26.md`; split from 7.28 on 2026-12-23.
+
+### Story 7.29: The search offers only what a body can do, and all of it
+
+**Implements:** FR9, FR10, NFR10
+
+As a Vi6 player,
+I want bots to be sent only along ways a body fits,
+So that they reach the goals they set off for, and leave by every exit they can.
+
+**Acceptance Criteria:**
+
+**Given** a carpet at head height over a block that is no floor: bars, tripwire, scaffolding (cause C)
+**When** A* searches
+**Then** it passes no body under it, and a bot reaches `104 10 186` or the search says it cannot
+
+**Given** a take-off on a bottom slab, as `103 12 192 -> 103 13 195` on the way to the Couloir exit (cause E)
+**When** A* judges the rise
+**Then** it counts it from the slab's real top, and offers only a hop the body clears
+
+**Given** open trapdoor panels in the body's way: on a cell it would walk into, as `186 10 172 -> 185 10 172`, or beside a hop, as `116 10 178 <-> 116 10 180` (cause F)
+**When** A* searches
+**Then** it offers neither, and a thief at `189 10 172` finds another way out, or the search says there is none
+
+**Given** a cell a body can walk into and whose open trapdoor's top it can also step up onto, as `196 9 146 -> 197 10 146` (cause G)
+**When** A* searches
+**Then** it offers both, and a leaving thief paced up reaches the Secretariat exit from an area and leaves
+
+**Given** the searches of `Vi6NodeBudgetIT`
+**When** they run after the change
+**Then** they stay within its threshold
+
+**Given** the fixes
+**When** `Vi6RouteSweepIT` runs in full
+**Then** the lines of these causes are gone from its known failures, any new line is explained, and the result is the same 3 runs in a row (NFR10)
+
+**Non-goals:** the walker; what the triage deferred; closing a trapdoor.
+
+**Runs after** Story 7.28 and before Story 7.25.
+
+**Origin:** causes C, E, F and G of `route-sweep-7-26.md`; split from 7.28 on 2026-12-23.
+
 ### Story 7.25: Bots land sprint jumps on one-block landings
 
 **Implements:** FR10, FR11 (amended), NFR10
@@ -1829,11 +1897,45 @@ So that a chased or chasing bot does not slide off it and get stuck below.
 **When** the brake is decided
 **Then** each is kept, or changed with its reason recorded
 
-**Depends on:** Story 7.26, whose triage may add failures with the same cause.
+**Depends on:** Story 7.26. Its triage (2026-12-23) added no failure here: the sweep found this cause on this one hop only (`route-sweep-7-26.md`, cause B).
+
+**Runs after** Story 7.29, which settles the hops the search offers.
 
 **First task:** measure one-block landings of straight and diagonal hops at each pace, from a flat run-up and from a step down onto the take-off (where the press may come a tick later since Story 7.22), before choosing between a brake in the air, a search that refuses the hop, or both. A throwaway brake, the one plates have, made the Camion walk arrive 16 times of 16.
 
 **Origin:** human decision 2026-12-23, during Story 7.22 (the Camion overshoot, confirmed by measurement).
+
+### Story 7.30: Bots make the hops they come to in a turn
+
+**Implements:** FR11 (amended), NFR10
+
+As a Vi6 player,
+I want a bot that turns into a hop to take it as well as one that runs straight at it,
+So that it does not drop short of goals the search promised.
+
+**Acceptance Criteria:**
+
+**Given** the hops `109 11 188 -> 111 12 188` and `192 10 117 -> 194 11 117` at `WALK`, entered from a turn
+**When** a bot walks them from each side a found route comes from
+**Then** it lands and goes on, or the search offers no such hop; a thief whose goal walking then does not reach paces up (Story 7.21)
+
+**Given** courses in `bots-test-host` with a hop at the limit of its reach just after a turn of 45 and 90 degrees, at each pace
+**When** a bot walks them
+**Then** it lands on 3 consecutive runs (NFR10), or the search offers no such hop
+
+**Given** a hop taken straight
+**When** a bot flies it
+**Then** it flies it as today
+
+**Given** the fix
+**When** `Vi6RouteSweepIT` runs in full
+**Then** the lines of this cause are gone from its known failures, any new line is explained, and the result is the same 3 runs in a row (NFR10)
+
+**First task:** measure the speed at the leap after a turn, at each pace, before choosing between a longer line-up and a search that charges the turn.
+
+**Runs after** Story 7.25 and before Story 7.27: both change `PathWalker`.
+
+**Origin:** cause D of `route-sweep-7-26.md`, the weakness of the 7.16 review's row W7; split from 7.28 on 2026-12-23.
 
 ### Story 7.27: The walker reads from top to bottom
 
@@ -1859,7 +1961,7 @@ So that a fix to one move does not need the whole class in mind.
 
 **Non-goals:** any fix or new move; new classes or interfaces for the moves; `AStarSearch`.
 
-**Runs after** Story 7.25 and any fix story from 7.26, so that no fix is written against moving code.
+**Runs after** Stories 7.25, 7.28, 7.29 and 7.30, so that no fix is written against moving code.
 
 **Origin:** human decision 2026-12-23 (see `sprint-change-proposal-2026-12-23.md`).
 
