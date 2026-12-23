@@ -1953,7 +1953,7 @@ So that a fix to one move does not need the whole class in mind.
 
 **Given** the unit and integration suites
 **When** they run after the change
-**Then** they are green 3 runs in a row with no expectation changed (NFR10)
+**Then** they are green with no expectation changed, in one run on the final code (human decision 2026-12-23)
 
 **Given** the routes Story 7.26 walks
 **When** they are walked before and after the change
@@ -2020,6 +2020,10 @@ So that Epic 8's 2v2 with real players starts from bots that sprint, reach the e
 **Given** the failures Story 7.26 left deferred
 **When** the operator's runs are over
 **Then** `dev-server-check-7-11.md` compares them with `dev-server-check-7-26.md` and says whether any deferred failure showed up
+
+**Given** every integration suite in both repositories, the full route sweep and `ParkourReachIT`
+**When** they run 3 times in a row on the final code of the epic
+**Then** every run is green and the sweep's reports are identical (NFR10); single stories run them once since 2026-12-23 (human decision)
 
 ### Non-goals of Epic 7
 
