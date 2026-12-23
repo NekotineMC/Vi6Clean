@@ -37,6 +37,7 @@ context:
 - Prototype is fixed by Story 7.19 (deeper drops), built before this story closes.
 - A thief from the Prototype spawn may get in by the FabLab hatch or its own; from every other spawn, by the entrance of its spawn.
 - Secretariat: the cause is verified before anything is changed.
+- The Camion overshoot (entry 3) is confirmed and becomes Story 7.25 (2026-12-23); this story closes without it.
 
 </frozen-after-approval>
 
@@ -56,7 +57,7 @@ context:
 **Backlog hits** (`deferred-work.md` and open `action_items`, for "7.22"): four entries, all tasks; no open `action_items` hit.
 - [ ] Hangar spawn (2026-12-13): prove 7.17 fixed it with the real brain, then close it.
 - [ ] Prototype (162 16 167): diagnose, then fix as the human decides.
-- [ ] Camion spawn to 126 16 105 at `FASTEST`, STUCK at 124 10 106 after a gap jump (maybe-false): after 7.19, which changes the route, walk it with the real walker, then fix or close.
+- [ ] Camion spawn to 126 16 105 at `FASTEST`, STUCK at 124 10 106 after a gap jump (maybe-false): after 7.19, which changes the route, walk it with the real walker, then fix or close: confirmed, moved to Story 7.25.
 - [ ] Entrance box entered in mid-jump loses the jump (maybe-false): check whether any entrance box lies under a jump; if none does, close it.
 
 **Execution:**

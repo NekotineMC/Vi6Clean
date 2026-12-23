@@ -1769,6 +1769,36 @@ So that no thief stays on its spawn for a whole infiltration.
 
 **Split from Story 7.17 (2026-12-20).**
 
+### Story 7.25: Bots land sprint jumps on one-block landings
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+As a Vi6 player,
+I want a sprinting bot to stop on a landing one block long, as a player does,
+So that a chased or chasing bot does not slide off it and get stuck below.
+
+**Acceptance Criteria:**
+
+**Given** a bot walking at fastest pace from the Camion spawn of Solar Industries to the area 126 16 105, whose path hops from 121 14 105 onto the slab under 123 15 105, with air behind it
+**When** it lands
+**Then** it stays on the slab and arrives, at every approach stride tried (8 or more), on 3 consecutive runs (NFR10); on 2026-12-23 it slid off and ended STUCK at 124 10 106 in 8 walks of 8
+
+**Given** courses in `bots-test-host` with a landing one block long and air behind it, after gaps of 1 and 2, level, one up and one down, and a stepping stone in the middle of two gaps
+**When** a bot hops them at sprint and fastest pace
+**Then** it lands and goes on, or the search offers no such hop
+
+**Given** a hop whose landing goes on
+**When** a bot flies it at any pace
+**Then** it flies it as today: no speed is lost where nothing asks for it
+
+**Given** the unit tests that pin the forward key through the whole flight (8 fail with a brake on every such landing)
+**When** the brake is decided
+**Then** each is kept, or changed with its reason recorded
+
+**First task:** measure one-block landings of straight and diagonal hops at each pace, before choosing between a brake in the air, a search that refuses the hop, or both. A throwaway brake, the one plates have, made the Camion walk arrive 16 times of 16.
+
+**Origin:** human decision 2026-12-23, during Story 7.22 (the Camion overshoot, confirmed by measurement).
+
 ### Story 7.23: Bots cross the Jardin's west hedge over trapdoor leaf tops
 
 **Implements:** FR10, FR11 (amended), NFR10

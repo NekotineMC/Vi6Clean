@@ -29,6 +29,7 @@ Bots that only walk, zigzag at 45° and miss routes players take are replaced by
 - Story 7.21: A roaming thief paces up when walking finds no way
 - Story 7.19: Bots take deeper drops where fall damage is off
 - Story 7.22: Every Solar Industries thief spawn reaches its entrance
+- Story 7.25: Bots land sprint jumps on one-block landings
 - Story 7.23: Bots cross the Jardin's west hedge over trapdoor leaf tops
 - Story 7.20: Bots close a trapdoor to stand on it
 - Story 7.11: The unattended run shows the movement gains
@@ -61,6 +62,7 @@ Bots that only walk, zigzag at 45° and miss routes players take are replaced by
 - The Camion route needs 7.18 (ledge past wall columns) plus 7.14 (vine climb); 7.14 and 7.16 retarget the 7.10 climbing/parkour exits; 7.16's Jardin and Secretariat exits cross open trapdoor leaf tops.
 - 7.21 depends on 7.24: at `FASTEST` a thief meets a hop the walker misses and retries forever (2026-12-22).
 - 7.22 depends on 7.17 (swimming), 7.21 (pace-up) and 7.19 (deeper drops: the Prototype spawn's only ways in are roof hatches with a 5 to 6 block fall).
+- 7.25 was split from 7.22 (2026-12-23): the Camion overshoot is a landing fault of every sprint onto a one-block landing.
 - 7.17's close-out (`Vi6SwimIT` green, including the same-exit assertion) waits on 7.23; 7.23 first reproduces the hedge stall on `bot` without 7.17 to tell a 7.16 gap from a 7.17 regression.
 - 7.19 must keep 7.13's node budget; 7.20 builds on the use-item-on-block control from Epic 1.
 - 7.11 comes last: it checks all movement gains in the soak test and on the dev server, and feeds Epic 8.
