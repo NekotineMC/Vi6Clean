@@ -716,27 +716,36 @@ class Vi6SpawnEntranceIT {
 	 * it leaves the ground.
 	 *
 	 * <p>
-	 * The goals are ones whose leap was made in every run. By other columns the
-	 * walker still falls short at some strides: into the pond from Jardin's 188 and
-	 * 189, onto the stairs from Camion's z 146 at 1000 TPS.
+	 * Each by two columns, which the goal chooses. At x 188 the thief leaps off a
+	 * trapdoor behind iron bars, from the near edge of the block; at z 146 it comes
+	 * to the ledge down half a block, with one tick to leap on at some strides.
 	 *
 	 * <p>
 	 * Camion only with fall damage on: deeper drops give it a way in without the
 	 * leap. The thief then loses half a heart on landing.
 	 */
 	private enum LeapIn {
-		JARDIN("Jardin", false, new Cell(192, 9, 108), new Cell(192, 9, 112)), CAMION("Camion", true,
-				new Cell(105, 9, 158), new Cell(106, 9, 160));
+		JARDIN("Jardin", false, new Cell(191, 9, 104), new Cell(192, 9, 108), new Cell(192, 9, 112)),
+		//
+		JARDIN_BY_THE_BARS("Jardin", false, new Cell(188, 9, 104), new Cell(130, 9, 159), new Cell(126, 16, 105)),
+		//
+		CAMION("Camion", true, new Cell(107, 13, 148), new Cell(105, 9, 158), new Cell(106, 9, 160)),
+		//
+		CAMION_BY_THE_STEP("Camion", true, new Cell(107, 13, 146), new Cell(106, 9, 112), new Cell(110, 9, 129));
 
 		final String spawn;
 
 		final boolean fallDamage;
 
+		/** Where the leap to either goal lands. */
+		final Cell landing;
+
 		final List<Cell> goals;
 
-		LeapIn(String spawn, boolean fallDamage, Cell... goals) {
+		LeapIn(String spawn, boolean fallDamage, Cell landing, Cell... goals) {
 			this.spawn = spawn;
 			this.fallDamage = fallDamage;
+			this.landing = landing;
 			this.goals = List.of(goals);
 		}
 	}
@@ -766,15 +775,17 @@ class Vi6SpawnEntranceIT {
 					var crossed = PaperServer.onMain(() -> new Crossed(List.copyOf(crossing.ticks), crossing.takeOff,
 							crossing.landing, crossing.down, crossing.leapt()));
 					log(in + " thief gets in at a leap: " + crossed);
-					assertCarriesOn(crossed, crossed + ", " + seen + ", " + searches);
+					assertCarriesOn(in, crossed, crossed + ", " + seen + ", " + searches);
 				});
 			});
 			assertCleanLog(capture);
 		}
 	}
 
-	private static void assertCarriesOn(Crossed crossed, String story) {
+	private static void assertCarriesOn(LeapIn in, Crossed crossed, String story) {
 		assertNotNull(crossed.landing(), () -> "no leap ahead of the thief as it gets in: " + story);
+		assertEquals(new Vector(in.landing.x() + 0.5, in.landing.y(), in.landing.z() + 0.5), crossed.landing(),
+				() -> "the leap ahead is not the one tested, the map moved: " + story);
 		assertFalse(crossed.carried().isEmpty(), () -> "the thief never waited for a new path: " + story);
 		for (var tick : crossed.carried()) {
 			assertTrue(tick.forward(), () -> "the thief let go of forward at " + tick + ": " + story);
