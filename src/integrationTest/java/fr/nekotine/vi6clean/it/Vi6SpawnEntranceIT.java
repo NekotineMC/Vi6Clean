@@ -753,8 +753,8 @@ class Vi6SpawnEntranceIT {
 	/**
 	 * A thief's rule changes as it crosses the box: shortly before a leap, or in
 	 * it, it carries on, keys held, until the path it searches from there lands.
-	 * The keys are what this guards: a brain that let go of them for the time of
-	 * the search still made both leaps to these goals.
+	 * The keys are what this guards for {@code JARDIN} and {@code CAMION}: a brain
+	 * that let go of them for the time of the search still made those two leaps.
 	 */
 	@ParameterizedTest
 	@EnumSource
