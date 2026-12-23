@@ -109,6 +109,16 @@ context:
 | Documentation; two weak test rows | low | patch |
 | A door entered from above; a hanging vine priced as free fall | low | older, no map case: not scheduled |
 
+**Package 3, the walker (NekotineCore 06c0201) and `RoamingBrain`.** Design sound; before it, 90 goal or pace changes of 384 fell in the gap, after it none.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| A body landed on a carpet one block down counts as falling: a moved goal ends STUCK | medium | patch: a margin, unit test |
+| The first tick off a diagonal edge may be missed | low | patch if simple, else stated |
+| The server test never strikes on that first tick | low | patch |
+| Untested calls while the body carries on; texts | low | patch |
+| A block closing over the hole under the body | low | accepted: the stuck delay ends it |
+
 ## Verification
 
 **Commands:**
