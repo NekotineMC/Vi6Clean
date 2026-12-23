@@ -93,6 +93,18 @@ context:
 | Few of the claims are asserted; removable rows; clean-up order | medium | patch |
 | Water costs more after the landing than the price says | medium | accepted: the swim's own cost follows |
 
+**Package 2, the search (NekotineCore 2a7ce63).** With fall damage on, nothing changes; moves and prices sound.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| A partial path can end at the bottom of a pit the bot cannot leave | high | patch: a goal not reached is answered by the search at 3, today's path |
+| A goal in the air settles up to 16 lower: a guard walks into the shaft its target jumps over | medium | patch: only the start settles deep |
+| A start falling towards water does not settle on it | medium | patch, at the deep bound |
+| A drop onto a trapdoor's near or side panel may miss it | medium | being flown on the hatch as the map has it |
+| Node count at 16 not measured | medium | `Vi6NodeBudgetIT` green at 16; unreachable goals counted with the patch |
+| Documentation; two weak test rows | low | patch |
+| A door entered from above; a hanging vine priced as free fall | low | older, no map case: not scheduled |
+
 ## Verification
 
 **Commands:**
