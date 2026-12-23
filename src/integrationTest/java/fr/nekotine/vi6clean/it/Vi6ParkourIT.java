@@ -297,24 +297,25 @@ class Vi6ParkourIT {
 		// it with its centre past the edge: the second leg leaves from there.
 		walksTo(new Route("the hop past the ladder top of 129 149", new Cell(130, 9, 159),
 				List.of(new Cell(130, 15, 151), new Cell(126, 15, 146)), Pace.FASTEST, List.of(), List.of("130 15 151"),
-				List.of(), List.of(), null, new Region(new Cell(126, 8, 146), new Cell(133, 17, 153))), true);
+				List.of(), List.of(), null, new Region(new Cell(126, 8, 146), new Cell(133, 17, 153))), true, false);
 	}
 
 	@Test
 	void aBotDropsOffTheSlabOntoTheLeavesBelowItAtWalkPace() throws Exception {
-		walksTo(slabOverLeaves(Pace.WALK));
+		walksTo(slabOverLeaves(Pace.WALK), false, true);
 	}
 
 	@Test
 	void aBotDropsOffTheSlabOntoTheLeavesBelowItAtFastestPace() throws Exception {
-		walksTo(slabOverLeaves(Pace.FASTEST));
+		walksTo(slabOverLeaves(Pace.FASTEST), false, true);
 	}
 
 	/**
 	 * From the artefact at 126 16 105 over the shaft onto the slab under 123 13
 	 * 104, then back down the shaft onto the leaf at 124 9 104, whose plate hangs
 	 * against the slab's side: the body used to stop on the slab's edge, over the
-	 * plate's middle, and never fell.
+	 * plate's middle, and never fell. Walked with fall damage on: a deeper drop
+	 * would pass it by.
 	 */
 	private static Route slabOverLeaves(Pace pace) {
 		var start = new Cell(126, 16, 105);
@@ -450,17 +451,22 @@ class Vi6ParkourIT {
 	 * cells that stayed unhopped and the cells every path passes.
 	 */
 	private void walksTo(Route route) throws Exception {
-		walksTo(route, false);
+		walksTo(route, false, false);
 	}
 
 	/**
 	 * @param coasts
 	 *            whether the body may rest with its centre past the edge of the
 	 *            block it arrived on, its box still standing on it
+	 * @param fallDamage
+	 *            whether fall damage is on, so that no drop is deeper than 3 blocks
 	 */
-	private void walksTo(Route route, boolean coasts) throws Exception {
+	private void walksTo(Route route, boolean coasts, boolean fallDamage) throws Exception {
 		try (var capture = new LogCapture()) {
 			var round = Vi6Fights.round(1);
+			if (fallDamage) {
+				Vi6TestHooks.fallDamage();
+			}
 			var bot = round.guard();
 			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
 			var finder = finder();
