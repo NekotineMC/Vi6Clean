@@ -1304,6 +1304,7 @@ class Vi6PaceUpIT {
 	/**
 	 * With fall damage on, so that the thief may not drop off the slab it starts
 	 * from: deeper drops lead to an exit at a walk from every area any pace leaves.
+	 * Its falls may then cost the thief a heart, which is not checked.
 	 */
 	@Test
 	void aLeavingThiefPacesUpToAnExit() throws Exception {

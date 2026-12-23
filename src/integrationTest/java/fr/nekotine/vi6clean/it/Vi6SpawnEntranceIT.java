@@ -115,7 +115,8 @@ class Vi6SpawnEntranceIT {
 
 	/** Whether a thief from {@code spawn} may get in by {@code entrance}. */
 	private static boolean counts(String spawn, @Nullable String entrance) {
-		return spawn.equals(entrance) || ALSO_IN_BY.getOrDefault(spawn, Set.of()).contains(entrance);
+		return entrance != null
+				&& (entrance.equals(spawn) || ALSO_IN_BY.getOrDefault(spawn, Set.of()).contains(entrance));
 	}
 
 	/** @return every thief spawn of the map the next round loads, by name */
@@ -589,6 +590,7 @@ class Vi6SpawnEntranceIT {
 		assertEquals(WalkStatus.ARRIVED, crossing.status,
 				() -> thief + " did not go on to the goal it got in for: " + story);
 		assertEquals(List.of(), entry.notWalked(), () -> thief + " did not just walk: " + story);
+		assertEquals(List.of(), entry.damageOutside(), () -> thief + " was hurt outside: " + story);
 		assertEquals(List.of(), entry.damageInside(), () -> thief + " was hurt inside: " + story);
 	}
 
@@ -698,17 +700,29 @@ class Vi6SpawnEntranceIT {
 	private record Crossed(List<Tick> ticks, @Nullable Vector takeOff, @Nullable Vector landing, @Nullable Tick down,
 			boolean leapt) {
 
-		/** The ticks from its new role on, until its new path landed. */
+		/**
+		 * The ticks from its new role on, until its new path landed or it came down:
+		 * the walker may rightly let go of the keys from there.
+		 */
 		List<Tick> carried() {
-			return ticks.stream().filter(Tick::inside).dropWhile(Tick::hasPath).takeWhile(t -> !t.hasPath()).toList();
+			return ticks.stream().takeWhile(t -> !t.equals(down)).filter(Tick::inside).dropWhile(Tick::hasPath)
+					.takeWhile(t -> !t.hasPath()).toList();
 		}
 	}
 
 	/**
-	 * Two spawns with an entrance's box on a take-off, and goals whose way in takes
-	 * that leap: over the pond, and off a ledge, by columns the walker leaps from
-	 * whatever its stride. Camion only with fall damage on: deeper drops give it a
-	 * way in without the leap.
+	 * Two spawns whose way in takes a leap at an entrance's box: over the pond,
+	 * where the thief gets in on its run-up, and off a ledge, where it gets in as
+	 * it leaves the ground.
+	 *
+	 * <p>
+	 * The goals are ones whose leap was made in every run. By other columns the
+	 * walker still falls short at some strides: into the pond from Jardin's 188 and
+	 * 189, onto the stairs from Camion's z 146 at 1000 TPS.
+	 *
+	 * <p>
+	 * Camion only with fall damage on: deeper drops give it a way in without the
+	 * leap. The thief then loses half a heart on landing.
 	 */
 	private enum LeapIn {
 		JARDIN("Jardin", false, new Cell(192, 9, 108), new Cell(192, 9, 112)), CAMION("Camion", true,
@@ -728,8 +742,10 @@ class Vi6SpawnEntranceIT {
 	}
 
 	/**
-	 * A thief's rule changes as it crosses the box: right before a leap, or in it,
-	 * it carries on, keys held, until the path it searches from there lands.
+	 * A thief's rule changes as it crosses the box: shortly before a leap, or in
+	 * it, it carries on, keys held, until the path it searches from there lands.
+	 * The keys are what this guards: a brain that let go of them for the time of
+	 * the search still made both leaps to these goals.
 	 */
 	@ParameterizedTest
 	@EnumSource
