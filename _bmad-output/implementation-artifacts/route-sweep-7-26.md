@@ -101,17 +101,17 @@ Routes are counted out of the 39,078 reached. A route that is *found* but fails 
 
 ## Triage
 
-**Accepted as proposed by the human, 2026-12-23.** The fix story is Story 7.28; what is deferred is in `deferred-work.md`.
+**Accepted as proposed by the human, 2026-12-23.** Later the same day the fix story was split in three: 7.28 (clicks), 7.29 (search), 7.30 (walker); see `sprint-change-proposal-2026-12-23-split-7-28.md`. What is deferred is in `deferred-work.md`.
 
 | Cause | Routes | Decision |
 |---|---|---|
-| A. 9 clicks | every door | Fix story, first |
+| A. 9 clicks | every door | Story 7.28, first |
 | B. One-block landing | 91 | Story 7.25 |
-| C. Carpet at head height | 673 | Fix story |
-| D. Hop in a turn | 421 | Fix story |
-| E. Slab height (Couloir) | 100 | Fix story; the window and roof jumps deferred |
-| F. Panel in the way | 206 + 50 | Fix story for `185 10 172`; the other deferred |
-| G. Missed step (Secretariat) | exit unused | Fix story |
+| C. Carpet at head height | 673 | Story 7.29 |
+| D. Hop in a turn | 421 | Story 7.30 |
+| E. Slab height (Couloir) | 100 | Story 7.29; the window and roof jumps deferred |
+| F. Panel in the way | 206 + 50 | Story 7.29, both |
+| G. Missed step (Secretariat) | exit unused | Story 7.29 |
 | H. Search box | 138 pairs | Defer |
 | I. Area spots | 9 areas | Defer |
 

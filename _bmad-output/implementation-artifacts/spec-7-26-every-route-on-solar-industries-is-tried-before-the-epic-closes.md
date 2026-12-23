@@ -28,7 +28,7 @@ Open work that names this story:
 - [x] `deferred-work.md`, 7.16 review W7: find whether the map has a hop at the limit of its reach, (3,1) or (2,2) at `FASTEST`, and enter it from the side.
 - `sprint-status.yaml`: no open action item names 7.26.
 
-Results: `route-sweep-7-26.md` (causes and proposed triage), `route-sweep-7-26-moves.txt`, `dev-server-check-7-26.md`. The human accepted the proposed triage on 2026-12-23: Story 7.28 is the one fix story.
+Results: `route-sweep-7-26.md` (causes and proposed triage), `route-sweep-7-26-moves.txt`, `dev-server-check-7-26.md`. The human accepted the proposed triage on 2026-12-23: fixed in Stories 7.28, 7.29 and 7.30.
 
 Decisions:
 

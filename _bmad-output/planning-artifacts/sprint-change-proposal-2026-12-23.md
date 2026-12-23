@@ -1,6 +1,7 @@
 # Sprint Change Proposal: close Epic 7 on evidence (2026-12-23)
 
 - **Status:** approved 2026-12-23. The planning changes (4.3 to 4.10) are applied; the `AGENTS.md` changes (4.1, 4.2) go through one pull request per repository.
+- **Amended 2026-12-23:** its limit of one fix story after 7.26 is replaced by the closed list 7.28, 7.29 and 7.30 (`sprint-change-proposal-2026-12-23-split-7-28.md`).
 - **Trigger:** the operator's concern that Epic 7 has grown past 24 stories and keeps finding bugs late; confirmed by Stories 7.22 to 7.25.
 - **Mode:** batch. The order was agreed in conversation.
 - **Scope:** moderate. The rest of Epic 7 is reordered, two stories are added and one moves out. Nothing is rolled back.
