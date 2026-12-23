@@ -2,7 +2,7 @@
 title: 'Story 7.19: Bots take deeper drops where fall damage is off'
 type: 'feature'
 created: '2026-12-23'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'bdbcfb90b17df0c9a3904b3ec95027804fdf46f9'
@@ -61,7 +61,7 @@ context:
 - [x] `ParkourReachIT` -- measure walked drops of 1 to 16 blocks with the real walker, straight and diagonal, onto floors and water -- ticks for the search, and what the walker does
 - [x] `AStarSearch`, `AStarPathFinder`, `AStarSearchTest` -- the bound from the world, the price, the matrix rows
 - [x] `PathWalker`, `PathWalkerTest` -- a path or a search in the middle of a drop; `rewalkTo`
-- [ ] `PathFinderIT`, `PathWalkerIT` -- courses with fall damage on and off
+- [x] `PathFinderIT`, `PathWalkerIT` -- courses with fall damage on and off
 - [x] `Vi6SpawnEntranceIT` -- Prototype walks on to its goal; accepts FabLab
 
 **Acceptance Criteria:**
@@ -84,6 +84,8 @@ context:
 
 - Every spawn, 3 runs and one at 20 TPS: in on the first try, then at its goal, unhurt, nothing refused. Prototype by FabLab in 44 ticks, at its goal in 62; by its own hatch in 78, landing on the trapdoor's edge at y 10, at its goal in 93.
 - Node budget with deep drops: 4 370 nodes at most for the routes, 18 631 for a goal no pace reaches (330 ms, the second search included, off the main thread; at most 1 ms on it).
+
+- Final verification 2026-12-23: both full suites green 3 runs in a row (272 and 207 tests), then once more on the final code with the fall damage rule's server tests (274 and 207).
 
 ## Spec Change Log
 

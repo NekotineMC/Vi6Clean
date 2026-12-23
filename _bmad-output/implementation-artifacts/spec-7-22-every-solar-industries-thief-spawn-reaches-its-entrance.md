@@ -2,7 +2,7 @@
 title: 'Story 7.22: Every Solar Industries thief spawn reaches its entrance'
 type: 'bugfix'
 created: '2026-12-22'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'fe13503259ba83827302e8526dee288d3e4ed78e'
@@ -55,17 +55,17 @@ context:
 ## Tasks & Acceptance
 
 **Backlog hits** (`deferred-work.md` and open `action_items`, for "7.22"): four entries, all tasks; no open `action_items` hit.
-- [ ] Hangar spawn (2026-12-13): prove 7.17 fixed it with the real brain, then close it.
-- [ ] Prototype (162 16 167): diagnose, then fix as the human decides.
-- [ ] Camion spawn to 126 16 105 at `FASTEST`, STUCK at 124 10 106 after a gap jump (maybe-false): after 7.19, which changes the route, walk it with the real walker, then fix or close: confirmed, moved to Story 7.25.
-- [ ] Entrance box entered in mid-jump loses the jump (maybe-false): check whether any entrance box lies under a jump; if none does, close it.
+- [x] Hangar spawn (2026-12-13): prove 7.17 fixed it with the real brain, then close it.
+- [x] Prototype (162 16 167): diagnose, then fix as the human decides.
+- [x] Camion spawn to 126 16 105 at `FASTEST`, STUCK at 124 10 106 after a gap jump (maybe-false): after 7.19, which changes the route, walk it with the real walker, then fix or close: confirmed, moved to Story 7.25.
+- [x] Entrance box entered in mid-jump loses the jump (maybe-false): check whether any entrance box lies under a jump; if none does, close it.
 
 **Execution:**
 - [x] `src/integrationTest/java/fr/nekotine/vi6clean/it/Vi6SpawnEntranceIT.java` -- the per-spawn class, before any fix -- only Prototype is expected to fail
 - [x] Prototype diagnosis -- blocks, player's route, refusing rule, smallest fix; STOP for the human
 - [x] Secretariat: diagnose the missed jump, STOP for the human, then fix
 - [x] Entry 4, measured
-- [ ] After 7.19: `Vi6SpawnEntranceIT` accepts FabLab from Prototype; entry 3; entry 4's fix (the walk goes on under the new rule until its path lands, and `stall` starts anew on a first path)
+- [x] After 7.19: `Vi6SpawnEntranceIT` accepts FabLab from Prototype; entry 3; entry 4's fix (the walk goes on under the new rule until its path lands, and `stall` starts anew on a first path)
 
 **Acceptance Criteria:**
 - Given a thief on its Hangar spawn, when infiltration starts, then it swims off the slab, crosses the Hangar box and is inside.
@@ -90,6 +90,8 @@ context:
 - Mistimed sprint leaps, diagnosed 2026-12-23. Jardin by 188: a post beside the trapdoor's plate made the walker take the plate for a full block, so the press point lay past the edge (24 of 24 on a course). Camion by z 146: on the last grounded tick the body's box has already left the block, and the press was refused though a jump still takes. One walker change makes both, 16 of 16.
 - Entry 3, still there with deeper drops: at `FASTEST` 8 bare walks of 8 land at 124.3 on the one-block slab under 123 15 105 and slide off it. At `WALK`, which a roaming thief uses there, 8 of 8 arrive. Any sprint onto a landing one block long with air behind it does this: a 1-block gap fails 24 of 24. A brake in the air cures it, and changes 8 unit tests: a story of its own, for the human to decide.
 - Spec written from the human's brief of 2026-12-22, which settled its scope; not held for a separate approval.
+
+- Final verification 2026-12-23: both full suites green 3 runs in a row (272 and 207 tests), then once more on the final code with the fall damage rule's server tests (274 and 207).
 
 ## Spec Change Log
 
