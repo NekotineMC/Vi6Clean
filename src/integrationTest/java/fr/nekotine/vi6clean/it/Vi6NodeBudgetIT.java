@@ -2,7 +2,9 @@ package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.standableSpot;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.destroystokyo.paper.entity.Pathfinder.PathResult;
@@ -15,6 +17,7 @@ import fr.nekotine.core.navigation.astar.AStarPathFinder;
 import fr.nekotine.core.navigation.astar.SearchStats;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.Vi6PathRules;
+import fr.nekotine.vi6clean.it.Vi6MapSpots.Cell;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.bukkit.Chunk;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
@@ -33,7 +37,14 @@ import org.junit.jupiter.api.Test;
  * {@link Pace#WALK}, {@link Pace#SPRINT} and {@link Pace#FASTEST}, with the
  * production finder (default margin and node budget, as {@code Vi6Bots}): each
  * route is reached at every pace, and the search's own numbers
- * ({@link SearchStats}) are logged, one line per route and pace.
+ * ({@link SearchStats}) are logged, one line per route and pace, with the time
+ * it took, on the main thread and in all.
+ *
+ * <p>
+ * The map phase turns fall damage off, so paths may walk off deep edges (Story
+ * 7.19). A goal that is not reached is searched twice then, and the numbers are
+ * those of the second search: {@link #unreachable} goals, the longest searches
+ * of all, are held to the same threshold.
  */
 class Vi6NodeBudgetIT {
 
@@ -51,15 +62,20 @@ class Vi6NodeBudgetIT {
 	private record Route(String name, Location from, Location to, PathRule rule) {
 	}
 
+	/** Two roam areas no pace reaches. */
+	private static final Cell AREA_141 = new Cell(141, 9, 147);
+
+	private static final Cell AREA_190 = new Cell(190, 10, 177);
+
 	/** The numbers of one search. */
 	private record Row(String route, Pace pace, boolean reached, int expanded, double cost, double length, int points,
-			int gapJumps) {
+			int gapJumps, double mainMillis, double millis) {
 
 		@Override
 		public String toString() {
 			return String.format(Locale.ROOT,
-					"node budget: route=%s pace=%s reached=%s expanded=%d cost=%.3f length=%.3f points=%d gapJumps=%d",
-					route, pace, reached, expanded, cost, length, points, gapJumps);
+					"node budget: route=%s pace=%s reached=%s expanded=%d cost=%.3f length=%.3f points=%d gapJumps=%d mainMs=%.2f ms=%.1f",
+					route, pace, reached, expanded, cost, length, points, gapJumps, mainMillis, millis);
 		}
 	}
 
@@ -151,6 +167,21 @@ class Vi6NodeBudgetIT {
 		return routes;
 	}
 
+	/** @return routes no pace finds the end of; main thread only */
+	private static List<Route> unreachable() {
+		var map = map();
+		var world = game().getWorld();
+		var from = Vi6TestHooks.thiefSpawn("Hangar").getSpawnPoint().toLocation(world);
+		var guard = Vi6TestHooks.guardSpawns().getFirst();
+		return List.of(
+				new Route("thief-entering spawn Hangar -> " + AREA_190, from, AREA_190.feet(world),
+						Vi6PathRules.thiefOutside(map)),
+				new Route("thief-roaming entrance Hangar -> " + AREA_141, entranceSpot("Hangar"), AREA_141.feet(world),
+						Vi6PathRules.thiefInside(map, false)),
+				new Route("guard-across first spawn -> " + AREA_190, guard, AREA_190.feet(world),
+						Vi6PathRules.guard(map)));
+	}
+
 	/**
 	 * Loads and holds, with a plugin ticket until {@link #release}, the chunks over
 	 * the box of {@code a} and {@code b} plus {@code margin}: unloaded chunks read
@@ -178,8 +209,14 @@ class Vi6NodeBudgetIT {
 	}
 
 	private static Row measure(PathFinder finder, Route route, Pace pace) throws Exception {
-		PathResult path = PaperServer.onMain(() -> finder.find(route.from(), route.to(), route.rule(), pace)).get(30,
-				TimeUnit.SECONDS);
+		long[] asked = new long[2];
+		PathResult path = PaperServer.onMain(() -> {
+			asked[0] = System.nanoTime();
+			var answer = finder.find(route.from(), route.to(), route.rule(), pace);
+			asked[1] = System.nanoTime();
+			return answer;
+		}).get(30, TimeUnit.SECONDS);
+		double millis = (System.nanoTime() - asked[0]) / 1e6;
 		assertTrue(path instanceof SearchStats, "the finder's result reports no search stats: " + path);
 		assertTrue(path instanceof HintedPathResult, "the finder's result has no hints: " + path);
 		var stats = (SearchStats) path;
@@ -194,13 +231,13 @@ class Vi6NodeBudgetIT {
 			}
 		}
 		return new Row(route.name(), pace, path.canReachFinalPoint(), stats.getExpandedNodes(), stats.getCost(), length,
-				points.size(), gapJumps);
+				points.size(), gapJumps, (asked[1] - asked[0]) / 1e6, millis);
 	}
 
-	@Test
-	void longRoutesAreReachedAtEveryPaceWithinTheNodeBudget() throws Exception {
-		infiltration();
-		var routes = PaperServer.onMain(Vi6NodeBudgetIT::routes);
+	/** Searches each route twice at every pace, its chunks held. */
+	private static List<Row> measure(List<Route> routes) throws Exception {
+		assertEquals(false, PaperServer.onMain(() -> game().getWorld().getGameRuleValue(GameRules.FALL_DAMAGE)),
+				"fall damage is on: no path walks off a deep edge");
 		var finder = new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class));
 		var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
 		var rows = new ArrayList<Row>();
@@ -215,9 +252,6 @@ class Vi6NodeBudgetIT {
 					assertEquals(row.expanded(), again.expanded(), "expanded differs on a second search: " + row);
 					assertEquals(row.cost(), again.cost(), "cost differs on a second search: " + row);
 					assertEquals(row.points(), again.points(), "point count differs on a second search: " + row);
-					if (pace == Pace.WALK) {
-						assertTrue(row.reached(), "the route is not reachable at all, so it is a wrong pick: " + row);
-					}
 				}
 			} finally {
 				PaperServer.onMain(() -> {
@@ -227,11 +261,27 @@ class Vi6NodeBudgetIT {
 			}
 		}
 		for (var row : rows) {
-			assertTrue(row.reached(), "not reached within the default node budget: " + row);
 			assertTrue(row.expanded() > 0, "no node expanded: " + row);
 			assertTrue(row.expanded() <= NODE_THRESHOLD,
 					"more than the " + NODE_THRESHOLD + "-node threshold expanded: " + row);
 			assertTrue(row.cost() > 0, "no path cost: " + row);
+		}
+		return rows;
+	}
+
+	@Test
+	void longRoutesAreReachedAtEveryPaceWithinTheNodeBudget() throws Exception {
+		infiltration();
+		for (var row : measure(PaperServer.onMain(Vi6NodeBudgetIT::routes))) {
+			assertTrue(row.reached(), "not reached within the default node budget: " + row);
+		}
+	}
+
+	@Test
+	void goalsNoPaceReachesAreGivenUpWithinTheNodeBudget() throws Exception {
+		infiltration();
+		for (var row : measure(PaperServer.onMain(Vi6NodeBudgetIT::unreachable))) {
+			assertFalse(row.reached(), "the map moved: this goal is reached: " + row);
 		}
 	}
 }
