@@ -121,3 +121,17 @@ Routes are counted out of the 39,078 reached. A route that is *found* but fails 
 - One walk per move and side of approach, so a jump that fails only at some strides can pass here.
 - Not tried: a flight before the thief may leave, whose goal its own rule forbids; the new search a thief makes once inside; bodies changed by a rune, such as `minifier`.
 - Fall damage is off, as in every map phase.
+
+## After Story 7.29 (2026-12-23)
+
+Causes C, E, F and G are fixed: none of their lines is left. Details in `spec-7-29-the-search-offers-only-what-a-body-can-do-and-all-of-it.md`.
+
+| | 7.26 | 7.29 |
+|---|---|---|
+| Pairs not reached, of 45,320 | 6,242 | 4,875 |
+| Special moves, each side counted | 737 | 747 |
+| Arrived | 707 | 731 |
+| Fell a block, went on | 6 | 7 |
+| Failed | 20 | 9 |
+| Not walked | 4 | 0 |
+| Lines in the known list | 165 | 123 |
