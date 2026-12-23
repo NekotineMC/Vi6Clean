@@ -144,6 +144,15 @@ Each package is read by the main session and one Opus reviewer that did not writ
 | Rubbing hops onto a far panel that would probably land are refused | low | accepted: unmeasured, errs on refusing |
 | `ruleCharge` and `farLand` differ for a rung over a saving floor; Javadoc | low | patch |
 
+**Package 4, the leaps from Jardin and Camion (NekotineCore 2d14c14, 50f218e).** No course of 262 lost a leap; nothing to stop the merge.
+
+| Finding | Verdict | Route and evidence |
+|---|---|---|
+| A path landing on the late tick may still lose the leap | low | deferred |
+| A landing's plate beside a post gets no brake | low | older: deferred |
+| A late press onto a one-block landing is not measured | low | Story 7.25's first task |
+| Two Javadoc sentences say too much | low | patch |
+
 ## Verification
 
 **Commands:**

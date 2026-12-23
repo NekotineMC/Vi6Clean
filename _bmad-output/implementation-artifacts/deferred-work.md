@@ -291,3 +291,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-22-every-solar-industries-thief-spawn-reaches-its-entrance.md`
   summary: A sprinting body that comes down a whole block onto a slab leaps off it in 13 strides of 24 only.
   evidence: Story 7.22 diagnosis, 2026-12-23, courses, low: in the other 11 no grounded tick finds it on the slab. It was 0 to 10 of 24 before the story's fix. No map case is known.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-22-every-solar-industries-thief-spawn-reaches-its-entrance.md`
+  summary: A path that lands on the one tick after a body stepped off a take-off is adopted there, and the leap may not be pressed.
+  evidence: Story 7.22 leap review, 2026-12-23, by reading, low. `PathWalker.midFlight` is false for a grounded body beside a gap, and the point after the nearest may then be past the landing. It needs a stride more than 1 block past the block's centre and a path landing on that very tick. No worse than before the story, when the body fell there anyway. Settle by holding the answer while a grounded body's box is off the take-off of a straight gap.
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-22-every-solar-industries-thief-spawn-reaches-its-entrance.md`
+  summary: A plain gap jump or a drop onto an open trapdoor's plate beside a post gets no brake for the plate.
+  evidence: Story 7.22 leap review, 2026-12-23, by reading, low, older than the story. `aimPosts` replaces the plate's band with the post's on such a landing, so `brakeOnPlate`, `dropsAcrossAPlate` and `sidePlate` no longer see a plate; only hops hinted `PARKOUR` are spared. No map case is known. Settle by keeping the plate's own band and axis in `Track`, as the take-off now does.

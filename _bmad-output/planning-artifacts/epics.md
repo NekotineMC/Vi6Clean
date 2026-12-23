@@ -1795,7 +1795,7 @@ So that a chased or chasing bot does not slide off it and get stuck below.
 **When** the brake is decided
 **Then** each is kept, or changed with its reason recorded
 
-**First task:** measure one-block landings of straight and diagonal hops at each pace, before choosing between a brake in the air, a search that refuses the hop, or both. A throwaway brake, the one plates have, made the Camion walk arrive 16 times of 16.
+**First task:** measure one-block landings of straight and diagonal hops at each pace, from a flat run-up and from a step down onto the take-off (where the press may come a tick later since Story 7.22), before choosing between a brake in the air, a search that refuses the hop, or both. A throwaway brake, the one plates have, made the Camion walk arrive 16 times of 16.
 
 **Origin:** human decision 2026-12-23, during Story 7.22 (the Camion overshoot, confirmed by measurement).
 
