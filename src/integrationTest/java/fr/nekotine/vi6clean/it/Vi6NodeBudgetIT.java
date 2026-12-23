@@ -42,17 +42,24 @@ import org.junit.jupiter.api.Test;
  *
  * <p>
  * The map phase turns fall damage off, so paths may walk off deep edges (Story
- * 7.19). A goal that is not reached is searched twice then, and the numbers are
- * those of the second search: {@link #unreachable} goals, the longest searches
- * of all, are held to the same threshold.
+ * 7.19). A goal that is not reached is searched twice then, and its nodes are
+ * those of both searches: {@link #unreachable} goals, the longest searches of
+ * all, are held to the same threshold.
  */
 class Vi6NodeBudgetIT {
 
 	/**
 	 * The story's risk threshold: a search at any pace expanding more nodes than
-	 * this calls for a fix (the default budget is 100 000).
+	 * this, both searches of an unreached goal together, calls for a fix (the
+	 * default budget is 100 000 for each). The most measured is about 38 000.
 	 */
 	private static final int NODE_THRESHOLD = 50_000;
+
+	/**
+	 * The least nodes a search expands for a goal no pace reaches, from where a
+	 * thief or a guard goes about the map: fewer, and its start is shut in.
+	 */
+	private static final int UNREACHED_FLOOR = 2_000;
 
 	@AfterEach
 	void reset() throws Exception {
@@ -280,8 +287,15 @@ class Vi6NodeBudgetIT {
 	@Test
 	void goalsNoPaceReachesAreGivenUpWithinTheNodeBudget() throws Exception {
 		infiltration();
+		// The starts are read from the map: spawns, and an entrance's spot
+		var areas = PaperServer.onMain(Vi6PaceUpIT::areas);
+		for (var goal : List.of(AREA_141, AREA_190)) {
+			assertTrue(areas.contains(goal), "the map moved: no roam area at " + goal + ": " + areas);
+		}
 		for (var row : measure(PaperServer.onMain(Vi6NodeBudgetIT::unreachable))) {
 			assertFalse(row.reached(), "the map moved: this goal is reached: " + row);
+			assertTrue(row.expanded() >= UNREACHED_FLOOR,
+					"fewer than " + UNREACHED_FLOOR + " nodes expanded, the start is shut in: " + row);
 		}
 	}
 }
