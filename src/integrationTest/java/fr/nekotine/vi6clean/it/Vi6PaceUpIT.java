@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.random.RandomGenerator;
 
 import org.bukkit.Bukkit;
@@ -45,7 +46,9 @@ import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
+import fr.nekotine.core.navigation.BlockView;
 import fr.nekotine.core.navigation.Pace;
+import fr.nekotine.core.navigation.Passage;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathRule;
 import fr.nekotine.core.navigation.WalkStatus;
@@ -94,9 +97,6 @@ class Vi6PaceUpIT {
 	 */
 	private static final Cell SPRINT_GOAL = new Cell(130, 15, 151);
 
-	/** An area only a sprint jump, near its path's end, reaches, with a run-up. */
-	private static final Cell RUN_UP_GOAL = new Cell(154, 10, 130);
-
 	/** An area reached at a walk. */
 	private static final Cell WALK_GOAL = new Cell(126, 16, 105);
 
@@ -104,8 +104,8 @@ class Vi6PaceUpIT {
 	private static final Cell NO_GOAL = new Cell(141, 9, 147);
 
 	/**
-	 * A thief spawn whose way in takes a sprint jump: the only one, every other has
-	 * a way in at a walk.
+	 * A thief spawn whose way in takes a sprint jump, once its walked one is
+	 * {@link #sprintedIn closed}: the only one, every other has more.
 	 */
 	private static final String SPRINT_SPAWN = "Jardin";
 
@@ -167,10 +167,19 @@ class Vi6PaceUpIT {
 
 	private static final double TAKE_OFF_Y = 14.5;
 
+	/**
+	 * Ticks a thief that arrived in the exit box may take to be out of the map: its
+	 * brain has picked the next exit by then.
+	 */
+	private static final int LEAVE_TICKS = 5;
+
+	/** Where a thief leaving by the Secretariat walks. */
+	private static final Cell SECRETARIAT_EXIT = new Cell(200, 13, 146);
+
 	/** The rules a thief searches under, for {@link #assertReach}. */
 	private static final Supplier<PathRule> INSIDE = () -> Vi6PathRules.thiefInside(map(), false);
 
-	private static final Supplier<PathRule> OUTSIDE = () -> Vi6PathRules.thiefOutside(map());
+	private static final Supplier<PathRule> OUTSIDE = () -> sprintedIn(Vi6PathRules.thiefOutside(map()));
 
 	private static final Supplier<PathRule> LEAVING = () -> Vi6PathRules.thiefInside(map(), true);
 
@@ -300,6 +309,12 @@ class Vi6PaceUpIT {
 
 		private final List<Search> all = new ArrayList<>();
 
+		private final UnaryOperator<PathRule> closing;
+
+		Searches(UnaryOperator<PathRule> closing) {
+			this.closing = closing;
+		}
+
 		/** The walker's pace; set once the brain is built. */
 		private Supplier<Pace> walkerPace = () -> Pace.WALK;
 
@@ -315,13 +330,13 @@ class Vi6PaceUpIT {
 
 		@Override
 		public CompletableFuture<PathResult> find(Location from, Location to, PathRule rule, Pace pace) {
-			return answer(note(to, pace), finder.find(from, to, rule, pace));
+			return answer(note(to, pace), finder.find(from, to, closing.apply(rule), pace));
 		}
 
 		@Override
 		public CompletableFuture<PathResult> find(Location from, Location to, PathRule rule, Pace pace,
 				double stepHeight) {
-			return answer(note(to, pace), finder.find(from, to, rule, pace, stepHeight));
+			return answer(note(to, pace), finder.find(from, to, closing.apply(rule), pace, stepHeight));
 		}
 
 		private Search note(Location to, Pace pace) {
@@ -359,6 +374,30 @@ class Vi6PaceUpIT {
 			held = null;
 			answer.given().complete(path);
 		}
+	}
+
+	/**
+	 * @return {@code rule}, less the grass before the Jardin's entrance, from which
+	 *         a thief steps up onto the trapdoors since Story 7.29: the leap onto
+	 *         them is left
+	 */
+	static PathRule sprintedIn(PathRule rule) {
+		return new PathRule() {
+			@Override
+			public boolean allows(BlockView view, int x, int y, int z) {
+				return !(x >= 187 && x <= 191 && y == 9 && (z == 98 || z == 99)) && rule.allows(view, x, y, z);
+			}
+
+			@Override
+			public double cost(BlockView view, int x, int y, int z) {
+				return rule.cost(view, x, y, z);
+			}
+
+			@Override
+			public Passage passage(BlockView view, int x, int y, int z) {
+				return rule.passage(view, x, y, z);
+			}
+		};
 	}
 
 	/** What was seen of the walk to one goal, one sample per tick. */
@@ -803,7 +842,13 @@ class Vi6PaceUpIT {
 	 * while it walks, {@code step} running each tick.
 	 */
 	static void roam(Bot thief, Cell want, Cell other, Consumer<Walk> step, Body body) throws Exception {
-		walk(thief, want, other, step, body, (aim, finder) -> {
+		roam(thief, want, other, step, body, UnaryOperator.identity());
+	}
+
+	/** The same, every search made under the brain's rule less what it closes. */
+	static void roam(Bot thief, Cell want, Cell other, Consumer<Walk> step, Body body, UnaryOperator<PathRule> closing)
+			throws Exception {
+		walk(thief, want, other, step, body, closing, (aim, finder) -> {
 			var brain = new RoamingBrain(aim, finder);
 			return new Brains(brain, brain);
 		});
@@ -817,11 +862,11 @@ class Vi6PaceUpIT {
 		Brains build(RandomGenerator random, PathFinder finder);
 	}
 
-	private static void walk(Bot thief, Cell want, Cell other, Consumer<Walk> step, Body body, Builder builder)
-			throws Exception {
+	private static void walk(Bot thief, Cell want, Cell other, Consumer<Walk> step, Body body,
+			UnaryOperator<PathRule> closing, Builder builder) throws Exception {
 		var walk = PaperServer.onMain(() -> {
 			var aim = new Aim(areas(), want, other);
-			var searches = new Searches();
+			var searches = new Searches(closing);
 			var brains = builder.build(aim, searches);
 			aim.goal = brains.roaming()::goal;
 			searches.walkerPace = () -> brains.roaming().walker(thief).getPace();
@@ -860,27 +905,19 @@ class Vi6PaceUpIT {
 
 	@Test
 	void aThiefPacesUpToAGoalOnlyASprintJumpReaches() throws Exception {
-		arrivesPacedUp(RUN_UP_GOAL);
-	}
-
-	@Test
-	void aThiefPacesUpToTheAreaASprintJumpFromALadderReaches() throws Exception {
-		arrivesPacedUp(SPRINT_GOAL);
-	}
-
-	private static void arrivesPacedUp(Cell goal) throws Exception {
 		try (var capture = new LogCapture()) {
 			var thief = inside(START).thief();
-			holding(List.of(START, goal), () -> {
-				assertReach(thief, goal, INSIDE, false, true);
+			holding(List.of(START, SPRINT_GOAL), () -> {
+				assertReach(thief, SPRINT_GOAL, INSIDE, false, true);
 				food(thief.player(), FULL_FOOD);
-				roam(thief, goal, START, Vi6PaceUpIT::watchOnly, walk -> {
-					var seen = walk.await(live -> live.arrivedAt(goal) != null || live.neverPacesUp(MAX_PARTIAL_WALKS),
+				roam(thief, SPRINT_GOAL, START, Vi6PaceUpIT::watchOnly, walk -> {
+					var seen = walk.await(
+							live -> live.arrivedAt(SPRINT_GOAL) != null || live.neverPacesUp(MAX_PARTIAL_WALKS),
 							WALK_TIMEOUT_TICKS);
 					assertTrue(seen.legs().stream().anyMatch(Leg::fastest),
-							() -> "the thief never paced up to " + goal + ": " + seen);
-					var arrived = seen.arrivedAt(goal);
-					assertNotNull(arrived, () -> "the thief never reached " + goal + ": " + seen);
+							() -> "the thief never paced up to " + SPRINT_GOAL + ": " + seen);
+					var arrived = seen.arrivedAt(SPRINT_GOAL);
+					assertNotNull(arrived, () -> "the thief never reached " + SPRINT_GOAL + ": " + seen);
 					assertTrue(arrived.fastest(), () -> "it arrived without FASTEST: " + seen);
 					assertTrue(arrived.sprinted, () -> "it arrived without sprinting: " + seen);
 					assertWalksAfterEachLeg(seen);
@@ -972,8 +1009,8 @@ class Vi6PaceUpIT {
 	void aThiefAtItsPartialPathsEndWaitsForTheAnswerThenPacesUp() throws Exception {
 		try (var capture = new LogCapture()) {
 			var thief = inside(START).thief();
-			holding(List.of(START, RUN_UP_GOAL), () -> {
-				assertReach(thief, RUN_UP_GOAL, INSIDE, false, true);
+			holding(List.of(START, SPRINT_GOAL), () -> {
+				assertReach(thief, SPRINT_GOAL, INSIDE, false, true);
 				food(thief.player(), FULL_FOOD);
 				// The walk started again may outlast the walker's wait for a first path and
 				// be tried anew: every leg gets its answer late
@@ -981,7 +1018,7 @@ class Vi6PaceUpIT {
 				int[] stuckTicks = {0};
 				var gaveUp = new String[1];
 				var answeredLate = new ArrayList<Leg>();
-				roam(thief, RUN_UP_GOAL, START, walk -> {
+				roam(thief, SPRINT_GOAL, START, walk -> {
 					walk.searches.hold = Hold.ALL;
 					if (walk.searches.held == null) {
 						return;
@@ -1004,13 +1041,13 @@ class Vi6PaceUpIT {
 						waiting[0] = null;
 					}
 				}, walk -> {
-					var seen = walk.await(live -> gaveUp[0] != null || live.arrivedAt(RUN_UP_GOAL) != null,
+					var seen = walk.await(live -> gaveUp[0] != null || live.arrivedAt(SPRINT_GOAL) != null,
 							WALK_TIMEOUT_TICKS);
 					assertNull(gaveUp[0],
 							() -> "the thief did not wait for the answer, it changed goal: " + gaveUp[0] + ", " + seen);
 					assertFalse(answeredLate.isEmpty(), () -> "no answer was held until the thief was STUCK: " + seen);
-					var arrived = seen.arrivedAt(RUN_UP_GOAL);
-					assertNotNull(arrived, () -> "the thief never reached " + RUN_UP_GOAL + ": " + seen);
+					var arrived = seen.arrivedAt(SPRINT_GOAL);
+					assertNotNull(arrived, () -> "the thief never reached " + SPRINT_GOAL + ": " + seen);
 					assertTrue(answeredLate.stream().anyMatch(l -> l.from == arrived.from),
 							() -> "it arrived on a leg that did not wait, " + arrived + ": " + seen);
 					assertTrue(arrived.fastest() && arrived.sprinted, () -> "it arrived without FASTEST: " + seen);
@@ -1075,7 +1112,7 @@ class Vi6PaceUpIT {
 					// Not while it flees: it is at FASTEST then, whatever the answer does
 					releaseOnTheWayToWalkGoal(walk, cutAt[0]);
 					assertUnspoiled(walk, cutAt[0], WALK_GOAL);
-				}, (random, finder) -> {
+				}, UnaryOperator.identity(), (random, finder) -> {
 					chase[0] = new ChaseBrain(random, finder);
 					return new Brains(chase[0], chase[0].roaming());
 				});
@@ -1295,7 +1332,7 @@ class Vi6PaceUpIT {
 							() -> "the thief did not reach the goal it got in for, on " + crossing + ": " + seen);
 					assertNotNull(seen.arrivedAt(START), () -> "the thief never reached " + START + ": " + seen);
 					assertWalksAfterEachLeg(seen);
-				});
+				}, Vi6PaceUpIT::sprintedIn);
 			});
 			assertCleanLog(capture);
 		}
@@ -1308,9 +1345,27 @@ class Vi6PaceUpIT {
 	 */
 	@Test
 	void aLeavingThiefPacesUpToAnExit() throws Exception {
+		leavesPacedUp(SPRINT_GOAL, Vi6PaceUpIT::exitSpots, Vi6TestHooks::fallDamage);
+	}
+
+	/** Story 7.29: up a panel's top, a ladder and through the window. */
+	@Test
+	void aThiefLeavesByTheSecretariat() throws Exception {
+		assertEquals("Secretariat", leavesPacedUp(new Cell(191, 9, 147), () -> List.of(SECRETARIAT_EXIT), () -> {
+		}));
+	}
+
+	/**
+	 * @param from
+	 *            where the thief, its artefact stolen, starts its walk out
+	 * @param exitSpots
+	 *            the exit spots it may walk to, none reached at a walk
+	 * @return the exit it left by
+	 */
+	private static String leavesPacedUp(Cell from, Supplier<List<Cell>> exitSpots, Holding setUp) throws Exception {
 		try (var capture = new LogCapture()) {
 			var steal = steal(Duration.ofSeconds(1));
-			Vi6TestHooks.fallDamage();
+			setUp.run();
 			var thief = steal.thief();
 			var player = thief.player();
 			var artefact = PaperServer.onMain(() -> map().getArtefacts().get(steal.artefact()));
@@ -1322,25 +1377,25 @@ class Vi6PaceUpIT {
 				return null;
 			});
 			PaperServer.awaitUntil(() -> inMapWrapper(player).canLeaveMap(), CAPTURE_TICKS);
-			var exits = PaperServer.onMain(Vi6PaceUpIT::exitSpots);
+			var exits = PaperServer.onMain(exitSpots::get);
 			var around = new ArrayList<>(exits);
-			around.add(SPRINT_GOAL);
+			around.add(from);
+			var exitAtLeave = new String[1];
 			holding(around, () -> {
-				placeAt(thief, SPRINT_GOAL);
+				placeAt(thief, from);
 				// The capture capped it: whether it is enough for the way out is not the point
 				food(player, FULL_FOOD);
 				var reached = new ArrayList<Cell>();
 				for (var exit : exits) {
-					assertFalse(reaches(thief, SPRINT_GOAL, exit, LEAVING, Pace.WALK),
-							"the map moved: exit spot " + exit + " is reached at WALK from " + SPRINT_GOAL);
-					if (reaches(thief, SPRINT_GOAL, exit, LEAVING, Pace.FASTEST)) {
+					assertFalse(reaches(thief, from, exit, LEAVING, Pace.WALK),
+							"the map moved: exit spot " + exit + " is reached at WALK from " + from);
+					if (reaches(thief, from, exit, LEAVING, Pace.FASTEST)) {
 						reached.add(exit);
 					}
 				}
 				assertFalse(reached.isEmpty(),
-						"the map moved: no exit of " + exits + " is reached at FASTEST from " + SPRINT_GOAL);
+						"the map moved: no exit of " + exits + " is reached at FASTEST from " + from);
 				var hasLeft = new boolean[1];
-				var exitAtLeave = new String[1];
 				roam(thief, START, WALK_GOAL, walk -> {
 					if (hasLeft[0]) {
 						return;
@@ -1353,12 +1408,16 @@ class Vi6PaceUpIT {
 					exitAtLeave[0] = exitContaining(player.getLocation().toVector());
 				}, walk -> {
 					var seen = walk.await(live -> hasLeft[0] || live.neverPacesUp(exits.size()), LEAVE_TIMEOUT_TICKS);
-					assertTrue(seen.legs().stream().allMatch(l -> exits.contains(l.goal)),
-							() -> "the thief walked elsewhere than to an exit: " + seen);
+					var legs = new ArrayList<>(seen.legs());
+					if (legs.size() > 1 && legs.getLast().ticks <= LEAVE_TICKS) {
+						legs.removeLast();
+					}
+					assertTrue(legs.stream().allMatch(l -> exits.contains(l.goal)),
+							() -> "the thief walked elsewhere than to " + exits + ": " + seen);
 					assertTrue(seen.legs().stream().anyMatch(Leg::fastest),
 							() -> "the leaving thief never paced up: " + seen);
 					assertTrue(hasLeft[0], () -> "the thief did not leave the map: " + seen);
-					var left = seen.legs().getLast();
+					var left = legs.getLast();
 					assertTrue(left.fastest() && left.sprinted,
 							() -> "the thief did not pace up on the walk it left by, " + left + ": " + seen);
 					assertNotNull(exitAtLeave[0], () -> "the thief did not leave through an exit: " + seen);
@@ -1369,6 +1428,7 @@ class Vi6PaceUpIT {
 				});
 			});
 			assertCleanLog(capture);
+			return exitAtLeave[0];
 		}
 	}
 
@@ -1413,7 +1473,7 @@ class Vi6PaceUpIT {
 					assertNull(slowFlee[0], () -> "the thief did not flee at FASTEST: " + slowFlee[0] + ", " + seen);
 					assertEquals(Pace.WALK, roamed[0],
 							() -> "the pace of the first roaming tick after the flight: " + seen);
-				}, (random, finder) -> {
+				}, UnaryOperator.identity(), (random, finder) -> {
 					chase[0] = new ChaseBrain(random, finder);
 					return new Brains(chase[0], chase[0].roaming());
 				});

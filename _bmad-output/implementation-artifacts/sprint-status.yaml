@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 23-12-2026 18:28
+last_updated: 23-12-2026 19:22
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -110,7 +110,7 @@ development_status:
   7-23-bots-cross-the-jardins-west-hedge-over-trapdoor-leaf-tops: done
   7-26-every-route-on-solar-industries-is-tried-before-the-epic-closes: done
   7-28-a-bots-clicks-keep-working: done
-  7-29-the-search-offers-only-what-a-body-can-do-and-all-of-it: backlog
+  7-29-the-search-offers-only-what-a-body-can-do-and-all-of-it: review
   7-25-bots-land-sprint-jumps-on-one-block-landings: backlog
   7-30-bots-make-the-hops-they-come-to-in-a-turn: backlog
   7-27-the-walker-reads-from-top-to-bottom: backlog

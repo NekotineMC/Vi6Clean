@@ -722,7 +722,8 @@ class Vi6SpawnEntranceIT {
 	 *
 	 * <p>
 	 * Camion only with fall damage on: deeper drops give it a way in without the
-	 * leap. The thief then loses half a heart on landing.
+	 * leap. The thief then loses half a heart on landing. Jardin only with its
+	 * walked way in {@link Vi6PaceUpIT#sprintedIn closed}.
 	 */
 	private enum LeapIn {
 		JARDIN("Jardin", false, new Cell(191, 9, 104), new Cell(192, 9, 108), new Cell(192, 9, 112)),
@@ -776,7 +777,7 @@ class Vi6SpawnEntranceIT {
 							crossing.landing, crossing.down, crossing.leapt()));
 					log(in + " thief gets in at a leap: " + crossed);
 					assertCarriesOn(in, crossed, crossed + ", " + seen + ", " + searches);
-				});
+				}, Vi6PaceUpIT::sprintedIn);
 			});
 			assertCleanLog(capture);
 		}
