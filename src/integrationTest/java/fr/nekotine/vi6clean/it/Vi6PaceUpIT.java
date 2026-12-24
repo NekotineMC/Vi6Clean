@@ -1031,6 +1031,8 @@ class Vi6PaceUpIT {
 				assertTrue(PaperServer.onMain(() -> rest.getBlock().getType().name().endsWith("GLASS_PANE")),
 						"no glass pane at " + rest.toVector() + ": the test-bundle map changed");
 				Vi6TestHooks.place(guard.player(), rest);
+				assertEquals(cell(rest), PaperServer.onMain(() -> cell(guard.player().getLocation())),
+						"the guard is not in the pane's cell");
 				food(guard.player(), FULL_FOOD);
 				roam(guard, START, PANE_AREA, Vi6PaceUpIT::watchOnly, walk -> {
 					var seen = walk.await(live -> live.arrivedAt(START) != null, WALK_TIMEOUT_TICKS);
