@@ -69,9 +69,9 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * ignores a thief hidden from it, and searches a lost thief where it last saw
  * it. Story 7.5: the hit is tested on a thief standing still, and a guard
  * catches a thief walking away. Story 7.6: the guard's walker is at its fastest
- * pace while it fights or searches, and walks again once it roams. Story 7.7: a
- * searching guard walks to the floor below a thief lost mid-air, and drops a
- * thief it sees but cannot reach.
+ * pace while it fights or searches. Story 7.7: a searching guard walks to the
+ * floor below a thief lost mid-air, and drops a thief it sees but cannot reach.
+ * Story 7.11: the guard keeps its fastest pace once it roams again.
  */
 class Vi6ChaseIT {
 
@@ -841,7 +841,7 @@ class Vi6ChaseIT {
 				assertTrue(stuck[0] >= ChaseBrain.UNREACHABLE_TICKS - 2,
 						"dropped after only " + stuck[0] + " stuck ticks: " + trace);
 				assertTrue(atDrop[0].startsWith("sight true"), "at the drop: " + atDrop[0]);
-				assertTrue(atDrop[0].contains("pace " + Pace.WALK), "at the drop: " + atDrop[0]);
+				assertTrue(atDrop[0].contains("pace " + Pace.FASTEST), "at the drop: " + atDrop[0]);
 				assertFalse(atDrop[0].endsWith("goal null"), "the guard does not roam: " + atDrop[0]);
 				assertNull(reengaged[0], "the guard re-engaged within the ignore time");
 				var thiefAt = PaperServer.onMain(() -> thiefPlayer.getLocation());
@@ -897,7 +897,8 @@ class Vi6ChaseIT {
 			PaperServer.awaitUntil(() -> chase.target() == null, DISENGAGE_TICKS);
 			PaperServer.awaitUntil(() -> chase.roaming().goalsPicked() > picksBefore, DISENGAGE_TICKS);
 			PaperServer.onMain(() -> {
-				assertEquals(Pace.WALK, chase.roaming().walker(fight.round().guard()).getPace(), "pace once roaming");
+				assertEquals(Pace.FASTEST, chase.roaming().walker(fight.round().guard()).getPace(),
+						"pace once roaming");
 				assertTrue(thief.getGameMode() == GameMode.SPECTATOR || inMapWrapper(thief).hasLeft(),
 						"the thief is still in play");
 				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseInMap.class), "the round ended");
@@ -947,7 +948,8 @@ class Vi6ChaseIT {
 			PaperServer.onMain(() -> {
 				assertEquals(InMapState.INSIDE, inMapWrapper(thief.player()).getState(), "thief state");
 				assertNotNull(chase.roaming().goal(), "the guard does not roam again");
-				assertEquals(Pace.WALK, chase.roaming().walker(fight.round().guard()).getPace(), "pace once roaming");
+				assertEquals(Pace.FASTEST, chase.roaming().walker(fight.round().guard()).getPace(),
+						"pace once roaming");
 				return null;
 			});
 			assertCleanLog(capture);

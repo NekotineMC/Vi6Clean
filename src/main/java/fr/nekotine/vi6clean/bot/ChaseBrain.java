@@ -69,9 +69,9 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * with a fresh goal from the same tick, when the target dies, turns spectator,
  * has left, quits or is no longer a thief, when it stays out of range or sight
  * for {@link #LOSE_TICKS} ticks in a row, when the guard is no longer in play,
- * and when the brain is {@link #halt halted} (e.g. the phase ends); its walker
- * is set back to {@link Pace#WALK}. A bot out of play only delegates to its
- * roaming brain.
+ * and when the brain is {@link #halt halted} (e.g. the phase ends). It roams at
+ * {@link Pace#FASTEST} too ({@link RoamingBrain}); halted, its walker is back
+ * at {@link Pace#WALK}. A bot out of play only delegates to its roaming brain.
  *
  * <p>
  * A guard that sees its target but cannot reach it (on top of a pillar, say)
@@ -116,7 +116,7 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * picks a fresh goal the same tick. While it flees, its walker moves at
  * {@link Pace#FASTEST}, set before the first flee walk; a body that cannot
  * sprint (an asthmatic thief out of food) walks, as the walker falls back. A
- * bot that only roams, leaving thief included, walks, unless a thief's goal is
+ * thief that only roams, a leaving one included, walks, unless its goal is
  * reached only at {@link Pace#FASTEST} ({@link RoamingBrain}). A thief never
  * attacks and never writes hands; an {@link InMapState#ENTERING entering} thief
  * only roams.
@@ -600,12 +600,13 @@ public class ChaseBrain implements BotBrain {
 	}
 
 	/**
-	 * Stops fighting, if fighting: the walker stops and walks again, roaming picks
-	 * a new goal.
+	 * Stops fighting, if fighting: the walker stops, roaming picks a new goal and
+	 * sets its pace.
 	 */
 	private void disengage(Bot bot) {
 		if (melee != null) {
 			melee.disengage();
+			// For a guard turned thief in a fight: a thief's walks start at this pace
 			roaming.walker(bot).setPace(Pace.WALK);
 		}
 		melee = null;

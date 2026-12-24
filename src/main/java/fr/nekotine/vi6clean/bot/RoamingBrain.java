@@ -75,15 +75,15 @@ import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
  * are two or more. With no area, the bot idles.
  *
  * <p>
- * Every walk starts at {@link Pace#WALK}. When a thief's path, going in,
- * roaming or leaving, does not reach its goal and its body can sprint, the
- * brain searches the same goal once more, at {@link Pace#FASTEST}
- * ({@link PaceUp}). The thief follows its partial path meanwhile, and waits at
- * its end for the answer. If that search reaches the goal, the thief goes there
- * at {@link Pace#FASTEST}, also past the entrance it gets in by, and is back at
- * {@link Pace#WALK} when that walk ends, whatever ends it. Otherwise it picks a
- * new goal (or the next exit) at the end of its partial path. A guard never
- * paces up here.
+ * A guard walks and searches at {@link Pace#FASTEST}. Every walk of a thief
+ * starts at {@link Pace#WALK}. When its path, going in, roaming or leaving,
+ * does not reach its goal and its body can sprint, the brain searches the same
+ * goal once more, at {@link Pace#FASTEST} ({@link PaceUp}). The thief follows
+ * its partial path meanwhile, and waits at its end for the answer. If that
+ * search reaches the goal, the thief goes there at {@link Pace#FASTEST}, also
+ * past the entrance it gets in by, and is back at {@link Pace#WALK} when that
+ * walk ends, whatever ends it. Otherwise it picks a new goal (or the next exit)
+ * at the end of its partial path.
  *
  * <p>
  * Areas and exit spots are computed once per round, a round being one
@@ -247,6 +247,9 @@ public class RoamingBrain implements BotBrain {
 			goal = next;
 			goalMode = mode;
 			goalsPicked++;
+			if (mode == Mode.GUARD) {
+				walker.setPace(Pace.FASTEST);
+			}
 			walkTo(walker, next, rule(mode, map));
 		}
 		status = mode == Mode.GUARD ? walker.tick() : tickThief(bot, walker);
