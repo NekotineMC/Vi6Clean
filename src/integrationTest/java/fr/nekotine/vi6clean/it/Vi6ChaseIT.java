@@ -523,6 +523,9 @@ class Vi6ChaseIT {
 			int[] apart = {0};
 			var offPace = new String[1];
 			double[] closest = {Double.POSITIVE_INFINITY};
+			// On the last tick the thief was still searched for: this thread may wake up
+			// after the guard gave it up
+			double[] fromLive = {0};
 			var watcher = watch(() -> {
 				var seen = chase.lastSeen();
 				if (!chase.targetLost() || seen == null) {
@@ -531,6 +534,7 @@ class Vi6ChaseIT {
 				if (chase.roaming().walker(guard).getPace() != Pace.FASTEST && offPace[0] == null) {
 					offPace[0] = chase.roaming().walker(guard).getPace() + " at tick " + Bukkit.getCurrentTick();
 				}
+				fromLive[0] = seen.distance(thiefPlayer.getLocation());
 				var at = guardPlayer.getLocation();
 				closest[0] = Math.min(closest[0], Math.hypot(seen.getX() - at.getX(), seen.getZ() - at.getZ()));
 				if (Math.hypot(seen.getX() - at.getX(), seen.getZ() - at.getZ()) < 2) {
@@ -565,13 +569,7 @@ class Vi6ChaseIT {
 					"only " + apart[0] + " ticks looking at the last seen point, away from the thief");
 			// The controller's last goal is a block from the thief, toward its exit
 			assertTrue(closest[0] <= 2.5, "the guard never reached where it saw the thief, closest " + closest[0]);
-			PaperServer.onMain(() -> {
-				var seen = chase.lastSeen();
-				assertNotNull(seen, "the guard gave its target up");
-				assertTrue(seen.distance(thiefPlayer.getLocation()) >= 2,
-						"the last seen point follows the thief: " + seen.toVector());
-				return null;
-			});
+			assertTrue(fromLive[0] >= 2, "the last seen point follows the thief, " + fromLive[0] + " from it");
 			assertCleanLog(capture);
 		}
 	}
