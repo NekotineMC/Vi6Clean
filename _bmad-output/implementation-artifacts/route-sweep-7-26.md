@@ -163,3 +163,17 @@ Cause D is fixed: none of its failures is left and no line is new. Two hops onto
 | Fell a block, went on | 7 | 2 |
 | Failed | 8 | 3 |
 | Lines in the known list | 122 | 112 |
+
+## After the roof gap was closed (2026-12-24)
+
+The operator closed the gap at `101 18 154` with barriers at `102 18..19 154`: it was a mistake in the map. `test-bundle/` has the same map since; a block by block comparison finds no other difference.
+
+- Couloir is reached from no area now, at either pace. The 50 areas that had a way went over that gap, and fell.
+- `188 10 96 -> 188 10 99` (`FASTEST`) is back in the list: one route there takes another line, presses 0.13 earlier, falls one block and goes on, as its neighbour `189 10 96 -> 189 10 99` does.
+
+| | 7.30 | Now |
+|---|---|---|
+| Pairs not reached, of 45,320 | 4,875 | 4,925 |
+| Special moves, each side counted | 743 | 737 |
+| Fell a block, went on | 2 | 3 |
+| Failed | 3 | 2 |
