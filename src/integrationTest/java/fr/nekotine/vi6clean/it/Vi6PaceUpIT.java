@@ -74,7 +74,8 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * map, with the real brain, walker and finder: a goal only a sprint jump
  * reaches is walked to at {@link Pace#FASTEST} and {@link Pace#WALK} comes back
  * at the end of the leg; a goal reached at a walk, a goal no pace reaches, or a
- * body with no stamina never paces up; nor does a guard.
+ * body with no stamina never paces up. Story 7.11: a roaming guard is at
+ * {@link Pace#FASTEST} from the start.
  *
  * <p>
  * The tests only place bodies, aim the brain's random source ({@link Aim}), set
@@ -979,26 +980,28 @@ class Vi6PaceUpIT {
 		}
 	}
 
-	/** Guards never pace up while roaming: that is for thieves alone. */
 	@Test
-	void aGuardDoesNotPaceUpToAGoalOnlyASprintJumpReaches() throws Exception {
+	void aRoamingGuardIsAtFastestFromTheStart() throws Exception {
 		try (var capture = new LogCapture()) {
 			var guard = guardAt(START);
 			holding(List.of(START, SPRINT_GOAL), () -> {
 				assertReach(guard, SPRINT_GOAL, GUARD, false, true);
 				food(guard.player(), FULL_FOOD);
 				PaperServer.onMain(() -> {
-					assertTrue(guard.body().canSprint(), "the guard cannot sprint: it would not pace up anyway");
+					assertTrue(guard.body().canSprint(), "the guard cannot sprint: it would only walk");
 					return null;
 				});
 				roam(guard, SPRINT_GOAL, START, Vi6PaceUpIT::watchOnly, walk -> {
-					var seen = walk.await(live -> !live.gaveUpOn(SPRINT_GOAL).isEmpty(), WALK_TIMEOUT_TICKS);
-					assertNeverPacedUp(seen, seen.legs());
-					assertEquals(List.of(), seen.searches().stream().filter(s -> s.pace() != Pace.WALK).toList(),
-							() -> "a guard searched at another pace than WALK: " + seen);
-					assertFalse(seen.gaveUpOn(SPRINT_GOAL).isEmpty(),
-							() -> "the guard did not walk a partial path toward " + SPRINT_GOAL
-									+ " to its end, then go on to another goal: " + seen);
+					var seen = walk.await(live -> live.arrivedAt(SPRINT_GOAL) != null, WALK_TIMEOUT_TICKS);
+					var arrived = seen.arrivedAt(SPRINT_GOAL);
+					assertNotNull(arrived, () -> "the guard never reached " + SPRINT_GOAL + ": " + seen);
+					assertTrue(arrived.sprinted, () -> "it arrived without sprinting: " + seen);
+					for (var leg : seen.legs()) {
+						assertEquals(Pace.FASTEST, leg.firstPace,
+								() -> "the pace at the start of " + leg + ": " + seen);
+					}
+					assertEquals(List.of(), seen.searches().stream().filter(s -> s.pace() != Pace.FASTEST).toList(),
+							() -> "a guard searched at another pace than FASTEST: " + seen);
 				});
 			});
 			assertCleanLog(capture);
