@@ -188,7 +188,7 @@ Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and d
 **FRs covered:** FR9, FR10, FR11 (amended)
 
 ### Epic 8: Bots are ready for real players and future adopters
-Bots say in chat when they cannot play or play degraded. 1-3 bots complete a 2v2 in front of real players on the dev server, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots.
+Bots say in chat when they cannot play or play degraded. 1-3 bots complete a 2v2 in front of real players on the dev server, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It starts by measuring which jumps sneaking makes possible.
 **FRs covered:** none new; this epic delivers the closing success-signal demo and the adopter-guide requirement.
 
 ## Epic 1: Any Nekotine plugin can spawn, drive and remove a bot
@@ -2036,6 +2036,36 @@ So that Epic 8's 2v2 with real players starts from bots that sprint, reach the e
 ## Epic 8: Bots are ready for real players and future adopters
 
 The closing epic. Bots tell players in chat when they cannot play, or play degraded. Bots fill a real 2v2 next to friends, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It runs after Epics 1-7 are done.
+
+### Story 8.4: Which jumps sneaking makes possible
+
+**Implements:** FR10, FR11 (amended), NFR10
+
+Runs first in Epic 8 (human decision 2026-12-24).
+
+As a Vi6 player,
+I want to know which jumps a sneaking body makes that a standing one does not,
+So that bots learn the ones that matter, and are not sent to jumps they cannot make.
+
+**Acceptance Criteria:**
+
+**Given** a body that sneaks in the air, 1.5 blocks high instead of 1.8
+**When** straight and diagonal hops are measured on a server (level, half a block and one block up and down, landings with 1.5 to 2.5 blocks of room, sneak pressed before the leap or in the air)
+**Then** a table says which hops only a sneaking body lands, which it lands more often, and what sneaking costs in speed and reach
+
+**Given** the jumps the search refuses or bots miss on Solar Industries for want of headroom
+**When** they are listed from the route sweep and checked against that table
+**Then** the note says which of them sneaking opens, and which goals or exits that would add
+
+**Given** those results
+**When** they are written up
+**Then** the human decides whether bots learn to sneak in the air, in this story or a later one, or not at all
+
+**Given** a hop from a slab onto a floor half a block higher whose ceiling is over the landing only, as `100 18 154 -> 102 18 154` was
+**When** A* judges it
+**Then** it compares the floors' real heights, not the cells' levels, and offers the hop only to a body that lands it; the test course is built in `bots-test-host`, since the place is closed on the map
+
+**Origin:** human observation 2026-12-24. At `100 18 154` on Solar Industries the operator made the leap every time by sneaking, and could not reproduce it standing. A standing body needs its feet between 18.0 and 18.2 at the landing's edge, under a barrier at `102 20 154`, and no tick of the jump is there. The gap itself was a mistake in the map and was closed the same day.
 
 ### Story 8.3: Bots say in chat when they cannot play, or play degraded
 
