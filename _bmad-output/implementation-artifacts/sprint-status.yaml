@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 24-12-2026 12:07
+last_updated: 24-12-2026 15:30
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -120,8 +120,8 @@ development_status:
   7-11-the-unattended-run-shows-the-movement-gains: done
   epic-7-retrospective: done
 
-  epic-8: backlog
-  8-4-which-jumps-sneaking-makes-possible: backlog
+  epic-8: in-progress
+  8-4-which-jumps-sneaking-makes-possible: review
   8-3-bots-say-in-chat-when-they-cannot-play-or-play-degraded: backlog
   8-1-bots-fill-a-2v2-in-front-of-real-players: backlog
   8-5-the-path-search-reads-from-top-to-bottom: backlog
@@ -287,7 +287,7 @@ action_items:
       the same way and share the press point and the sprint-jump room; test a line
       past a carpet on tripwire (F2)"
     owner: "dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-7-retro-2026-12-24.md"
   - id: "epic-7-retro-item-21-correct-what-astarpathfinder-s-javadoc-a"
     epic: 7

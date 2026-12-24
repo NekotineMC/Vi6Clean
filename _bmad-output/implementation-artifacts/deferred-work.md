@@ -269,7 +269,7 @@
   evidence: Story 7.11, 2026-12-24, medium, older than the story, once in 47 games on the dev server (`dev-server-check-7-11.md`, fault 2). A thief fled to the Jardin exit 11 s after it got in and was hit there: from z 100.7 to 94.5, past an exit box one block thick. `InMapPhasePlayerWrapper.updateMapLeaveBlocker` closes the exits with blocks only a client sees, which a bot has not, and `Vi6PhaseInMap.onPlayerMove` only refuses a move that ends in the box. `Vi6PathRules.thiefInside` then closes every way back in. Settle by refusing a move that crosses the box, or by letting such a thief back in, with a test that knocks a bot at the Jardin hole. Before Epic 8, or with Story 8.3, which has a blocked bot say so. Human decision 2026-12-24: not an issue for now, since a human client has the barrier blocks that stop it.
 - source_spec: `_bmad-output/implementation-artifacts/epic-7-retro-2026-12-24.md`
   summary: A straight line of the walker may pass under a carpet over tripwire that the search goes around.
-  evidence: Epic 7 retro F2, by reading, medium if it happens on a map. Story 7.29 put the carpet rule in `SnapshotView.reading`; `PathWalker` reads `BlockModel` directly, and `PathLine.check` sees both blocks as open. No walked route of the last sweep passes `124..126 10 184`. Scheduled as an Epic 7 retro action item, with Story 8.4. Scheduled 2026-12-24 in Story 8.4.
+  evidence: Epic 7 retro F2, by reading, medium if it happens on a map. Story 7.29 put the carpet rule in `SnapshotView.reading`; `PathWalker` reads `BlockModel` directly, and `PathLine.check` sees both blocks as open. No walked route of the last sweep passes `124..126 10 184`. Scheduled as an Epic 7 retro action item, with Story 8.4. Scheduled 2026-12-24 in Story 8.4. Closed 2026-12-24 by Story 8.4: `BlockModel.read(BlockView, ...)` holds the rule for both, `PathWalkerIT.carpetsOverTripwireBetweenTheCornersAreWalkedRound`.
 - source_spec: `_bmad-output/implementation-artifacts/epic-7-retro-2026-12-24.md`
   summary: Bodies of half size (the `minifier` rune) are not in the route sweep.
   evidence: Epic 7 retro F6. The rune is random, so any game may have such a thief, with a step height of 0.55 instead of 1.1. `dev-server-check-7-26.md` lists it as not covered. The games of Story 7.11 had some, with no stuck bot. Watch it in Story 8.1.
@@ -302,3 +302,21 @@
     - Story 7.25: A diagonal hop from a take-off half a block below the run-up is not pressed at some strides, and the body walks off.
     - Story 7.25: A hop onto a one-block landing is not braked when a post, a flower pot or one corner block lies past it, though the body may slide past those.
     - Story 7.30: At `WALK` the search refuses a (2,1) diagonal hop onto a far leaf panel that the walker now always lands.
+- source_spec: `_bmad-output/implementation-artifacts/spec-8-4-which-jumps-sneaking-makes-possible.md`
+  summary: A level hop of 3 in a tunnel 2.5 high is offered at a sprint, and some strides fall short.
+  evidence: Story 8.4, 2026-12-24, medium if it happens on a map, older than the story. `LandingCeilingIT` skips it: 2 starts of 9 fall. The press at 0.52 to 0.56 past the take-off's centre is the last on the block, and the capped arc comes down 5 mm to 5 cm short. `ParkourReach.REACH` leaves no margin there. No such hop fails in the route sweep of Solar Industries. Refuse it, or press later.
+- source_spec: `_bmad-output/implementation-artifacts/spec-8-4-which-jumps-sneaking-makes-possible.md`
+  summary: A bot is slowed by sneaking one tick earlier than a client.
+  evidence: Story 8.4, 2026-12-24, low. The client sets `crouching` in `LocalPlayer.aiStep` before it reads the keys of the tick, so its input is slowed from the tick after the press; `BotPlayer.simulate` slows it on the press. The 1.5-block box comes at the right tick. Matters only for a sneak pressed on the very tick of a jump, which costs a bot some 0.4 block of reach more than a player. Fix it with the sneaking leaps, if bots learn them.
+- source_spec: `_bmad-output/implementation-artifacts/spec-8-4-which-jumps-sneaking-makes-possible.md`
+  summary: Level hops under a ceiling over the landing only are offered less than a body lands.
+  evidence: Story 8.4 review, 2026-12-24, low, older than the story. With 2 blocks of room over the landing, `parkourLanding` and `diagonalHop` take the landing's ceiling for the whole arc's: an apex of 0.2, which reaches one gap block. A standing body lands 3,0, 4,0, 2,2, 3,1 and 3,2 there 5 times of 5 (`sneaking-jumps-8-4-table.md`). It needs a reach law for an arc stopped at the landing's edge. Giving those hops a sneaking body's height opened no pair on Solar Industries.
+- source_spec: `_bmad-output/implementation-artifacts/spec-8-4-which-jumps-sneaking-makes-possible.md`
+  summary: No test has a carpeted panel or scaffolding beside a leaf's plate or a post in front of the walker.
+  evidence: Story 8.4 review, 2026-12-24, low. `PathWalker.WORLD_CLEARANCE.footprint` gives such a block its full area, as `SnapshotView` does; the shared reading is tested on both sides, the area only on the search's.
+- source_spec: `_bmad-output/implementation-artifacts/spec-8-4-which-jumps-sneaking-makes-possible.md`
+  summary: A level hop under one ceiling onto a landing under a lower one may be offered and missed.
+  evidence: Story 8.4 review, 2026-12-24, by reading, medium if it happens on a map. With 2.5 blocks of room over the flight and 2 over the landing, the falling feet are at 0.24 then below the floor, and none fits under 0.2. `ParkourReach.comesDownUnder` judges only landings higher than the take-off. No hop of the route sweep fails so.
+- source_spec: `_bmad-output/implementation-artifacts/spec-8-4-which-jumps-sneaking-makes-possible.md`
+  summary: A leap off a ladder or a vine onto stairs is judged by their lowest top.
+  evidence: Story 8.4 review, 2026-12-24, by reading, low, older than the story. `AStarSearch.climbExitCharge` takes `grid.low`, where every other hop takes the highest top. No such leap on Solar Industries.
