@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 12-24-2026 11:47
+last_updated: 24-12-2026 11:53
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -85,7 +85,7 @@ development_status:
   6-5-thief-bots-flee-guards: done
   epic-6-retrospective: done
 
-  epic-7: in-progress
+  epic-7: done
   7-1-the-walker-can-sprint-and-a-bot-keeps-sprinting-after-a-hit: done
   7-2-diagonal-step-ups-and-drops-octile-paths: done
   7-3-the-walker-can-move-as-fast-as-it-can: done
@@ -124,6 +124,7 @@ development_status:
   8-4-which-jumps-sneaking-makes-possible: backlog
   8-3-bots-say-in-chat-when-they-cannot-play-or-play-degraded: backlog
   8-1-bots-fill-a-2v2-in-front-of-real-players: backlog
+  8-5-the-path-search-reads-from-top-to-bottom: backlog
   8-2-the-adopter-guide-matches-the-shipped-bots-api: backlog
   epic-8-retrospective: optional
 action_items:
@@ -301,7 +302,7 @@ action_items:
       D and E of the retrospective, E becoming one entry on movement limits with no
       known map case"
     owner: "sm"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-7-retro-2026-12-24.md"
   - id: "epic-7-retro-item-23-settle-a-finding-that-says-a-test-may-pa"
     epic: 7
@@ -323,5 +324,5 @@ action_items:
       asks for them: AStarSearch reads top to bottom, its answers compared for every
       pair of the route sweep in one run"
     owner: "sm"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-7-retro-2026-12-24.md"

@@ -2065,6 +2065,12 @@ So that bots learn the ones that matter, and are not sent to jumps they cannot m
 **When** A* judges it
 **Then** it compares the floors' real heights, not the cells' levels, and offers the hop only to a body that lands it; the test course is built in `bots-test-host`, since the place is closed on the map
 
+**Given** a straight line of the walker beside a carpet over tripwire
+**When** the walker checks it
+**Then** it reads carpets, landing tops, the press point and the sprint-jump's room as the search does, and does not pass under the carpet (Epic 7 retrospective, F2)
+
+**Runs after** `epic-7-retro-item-18` (a failed assertion in `onMain` fails its test).
+
 **Origin:** human observation 2026-12-24. At `100 18 154` on Solar Industries the operator made the leap every time by sneaking, and could not reproduce it standing. A standing body needs its feet between 18.0 and 18.2 at the landing's edge, under a barrier at `102 20 154`, and no tick of the jump is there. The gap itself was a mistake in the map and was closed the same day.
 
 ### Story 8.3: Bots say in chat when they cannot play, or play degraded
@@ -2099,6 +2105,10 @@ So that I know when a bot is not in an optimal environment, instead of wondering
 **When** the round runs
 **Then** the thief posts the blocked message and the degraded message, neither names the exit or entrance, and a roaming bot with only recoverable failures posts nothing, on 3 consecutive runs (NFR10)
 
+**Given** `epic-3-retro-item-5`, a few missing assertions in `Vi6PhaseMachineBotIT`
+**When** this story completes
+**Then** they are in place and the item is closed
+
 **Deferred work closed:** the chat report entry (human request 2026-12-13).
 
 ### Story 8.1: Bots fill a 2v2 in front of real players
@@ -2126,6 +2136,40 @@ So that a round can be played whenever not enough people are online.
 **Given** these checks need real players
 **When** they are run
 **Then** the outcome, player feedback and any tuning changes are summarized in a Markdown note, and the SPEC success signal is marked as met for Vi6 (with the second-minigame part deferred, per the scope decisions)
+
+**Given** the watch list of the Epic 7 retrospective (question 3, B) and `epic-4-retro-item-8` (`/bot run` with one human online)
+**When** the rounds are played
+**Then** the note says what was seen of each, and the action item is closed
+
+**Runs after** `epic-7-retro-item-19` (a guard gives up on a thief it cannot reach).
+
+### Story 8.5: The path search reads from top to bottom
+
+**Implements:** FR10 (no behaviour change)
+
+As a maintainer,
+I want to follow how the search judges each move in one place,
+So that a fix to one move does not need the whole class in mind.
+
+**Acceptance Criteria:**
+
+**Given** `AStarSearch` and the code style in `AGENTS.md`
+**When** it is reorganised
+**Then** each kind of move is judged in one method that reads top to bottom, single-use helpers that don't meet the style rule are inlined, and comments that repeat the code are gone; measured values and the reasons behind surprising choices keep theirs
+
+**Given** every pair of the route sweep
+**When** it is searched before and after the change
+**Then** the answers are the same, points, moves and expanded nodes, in one run on the final code
+
+**Given** the unit and integration suites
+**When** they run after the change
+**Then** they are green with no expectation changed, in one run on the final code
+
+**Non-goals:** any fix or new move; new classes or interfaces for the moves.
+
+**Runs after** Story 8.1, or before sneaking leaps are built if Story 8.4 asks for them.
+
+**Origin:** human decision 2026-12-24 (Epic 7 retrospective, question 2).
 
 ### Story 8.2: The adopter guide matches the shipped bots API
 
