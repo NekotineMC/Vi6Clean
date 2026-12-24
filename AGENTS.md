@@ -71,4 +71,5 @@ PaperMC plugin for "Voleur Industriel 6" — thieves infiltrate a factory to ste
 - `ParkourReachIT` (about 4 minutes) in NekotineCore only runs with `-Pnekotine.measureJumps`. Run it once when `PathWalker`, the path search, bot physics or the Paper version changes.
 - New or changed test classes run 3 times in a row, those classes only (`--tests '*ClassIT'`). While working, run only the classes a change touches.
 - A failure is never dismissed by a green rerun: run it alone and explain it, or record it in Vi6Clean's `_bmad-output/implementation-artifacts/deferred-work.md`.
+- A finding which says a test may pass or fail wrongly is settled when it is found, never deferred.
 - Once per epic, in its last story, everything runs 3 times in a row, the full sweep and `ParkourReachIT` included. This replaces "3 runs in a row" in the criteria of single stories, new or changed test classes aside.
