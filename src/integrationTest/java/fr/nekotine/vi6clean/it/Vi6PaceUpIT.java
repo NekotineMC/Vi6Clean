@@ -75,7 +75,7 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  * reaches is walked to at {@link Pace#FASTEST} and {@link Pace#WALK} comes back
  * at the end of the leg; a goal reached at a walk, a goal no pace reaches, or a
  * body with no stamina never paces up. Story 7.11: a roaming guard is at
- * {@link Pace#FASTEST} from the start.
+ * {@link Pace#FASTEST} all the time.
  *
  * <p>
  * The tests only place bodies, aim the brain's random source ({@link Aim}), set
@@ -100,6 +100,9 @@ class Vi6PaceUpIT {
 
 	/** An area reached at a walk. */
 	private static final Cell WALK_GOAL = new Cell(126, 16, 105);
+
+	/** An area with a glass pane on its north side. */
+	private static final Cell PANE_AREA = new Cell(113, 12, 186);
 
 	/** An area no pace reaches. */
 	private static final Cell NO_GOAL = new Cell(141, 9, 147);
@@ -885,6 +888,12 @@ class Vi6PaceUpIT {
 		}
 	}
 
+	private static void assertAtFastest(Walk walk) {
+		if (walk.current() != null) {
+			assertEquals(Pace.FASTEST, walk.brain.walker(walk.bot).getPace(), "pace of a roaming guard");
+		}
+	}
+
 	private static void watchOnly(Walk walk) {
 		// The legs say it all
 	}
@@ -981,7 +990,7 @@ class Vi6PaceUpIT {
 	}
 
 	@Test
-	void aRoamingGuardIsAtFastestFromTheStart() throws Exception {
+	void aRoamingGuardIsAlwaysAtFastest() throws Exception {
 		try (var capture = new LogCapture()) {
 			var guard = guardAt(START);
 			holding(List.of(START, SPRINT_GOAL), () -> {
@@ -991,17 +1000,60 @@ class Vi6PaceUpIT {
 					assertTrue(guard.body().canSprint(), "the guard cannot sprint: it would only walk");
 					return null;
 				});
-				roam(guard, SPRINT_GOAL, START, Vi6PaceUpIT::watchOnly, walk -> {
+				roam(guard, SPRINT_GOAL, START, Vi6PaceUpIT::assertAtFastest, walk -> {
 					var seen = walk.await(live -> live.arrivedAt(SPRINT_GOAL) != null, WALK_TIMEOUT_TICKS);
 					var arrived = seen.arrivedAt(SPRINT_GOAL);
 					assertNotNull(arrived, () -> "the guard never reached " + SPRINT_GOAL + ": " + seen);
 					assertTrue(arrived.sprinted, () -> "it arrived without sprinting: " + seen);
-					for (var leg : seen.legs()) {
-						assertEquals(Pace.FASTEST, leg.firstPace,
-								() -> "the pace at the start of " + leg + ": " + seen);
-					}
 					assertEquals(List.of(), seen.searches().stream().filter(s -> s.pace() != Pace.FASTEST).toList(),
 							() -> "a guard searched at another pace than FASTEST: " + seen);
+					PaperServer.onMain(() -> {
+						vi6Bots().setBrain(guard, null);
+						assertEquals(Pace.WALK, walk.brain.walker(guard).getPace(), "the pace once halted");
+						return null;
+					});
+				});
+			});
+			assertCleanLog(capture);
+		}
+	}
+
+	/**
+	 * Seen on the dev server: a guard that sprints to this area coasts back over
+	 * the edge of the cell of the glass pane behind it.
+	 */
+	@Test
+	void aGuardAtRestInTheCellOfAPaneWalksOn() throws Exception {
+		try (var capture = new LogCapture()) {
+			var guard = guardAt(PANE_AREA);
+			holding(List.of(PANE_AREA, START), () -> {
+				var rest = PaperServer.onMain(() -> new Location(game().getWorld(), 113.44, 12, 185.96));
+				assertTrue(PaperServer.onMain(() -> rest.getBlock().getType().name().endsWith("GLASS_PANE")),
+						"no glass pane at " + rest.toVector() + ": the test-bundle map changed");
+				Vi6TestHooks.place(guard.player(), rest);
+				food(guard.player(), FULL_FOOD);
+				roam(guard, START, PANE_AREA, Vi6PaceUpIT::watchOnly, walk -> {
+					var seen = walk.await(live -> live.arrivedAt(START) != null, WALK_TIMEOUT_TICKS);
+					assertNotNull(seen.arrivedAt(START), () -> "the guard never reached " + START + ": " + seen);
+				});
+			});
+			assertCleanLog(capture);
+		}
+	}
+
+	@Test
+	void aRoamingGuardGivesUpAGoalNoPaceReaches() throws Exception {
+		try (var capture = new LogCapture()) {
+			var guard = guardAt(START);
+			holding(List.of(START, NO_GOAL), () -> {
+				assertReach(guard, NO_GOAL, GUARD, false, false);
+				food(guard.player(), FULL_FOOD);
+				roam(guard, NO_GOAL, START, Vi6PaceUpIT::assertAtFastest, walk -> {
+					Predicate<Seen> gaveUp = live -> live.to(NO_GOAL).stream().anyMatch(
+							l -> l.partialEnd != null && l.status == WalkStatus.STUCK && live.after(l) != null);
+					var seen = walk.await(gaveUp, WALK_TIMEOUT_TICKS);
+					assertTrue(gaveUp.test(seen), () -> "the guard did not walk a partial path toward " + NO_GOAL
+							+ " to its end, then go on to another goal: " + seen);
 				});
 			});
 			assertCleanLog(capture);

@@ -600,12 +600,13 @@ public class ChaseBrain implements BotBrain {
 	}
 
 	/**
-	 * Stops fighting, if fighting: the walker stops and walks again, roaming picks
-	 * a new goal.
+	 * Stops fighting, if fighting: the walker stops, roaming picks a new goal and
+	 * sets its pace.
 	 */
 	private void disengage(Bot bot) {
 		if (melee != null) {
 			melee.disengage();
+			// For a guard turned thief in a fight: a thief's walks start at this pace
 			roaming.walker(bot).setPace(Pace.WALK);
 		}
 		melee = null;
