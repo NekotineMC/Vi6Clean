@@ -2071,13 +2071,15 @@ So that bots learn the ones that matter, and are not sent to jumps they cannot m
 
 **Runs after** `epic-7-retro-item-18` (a failed assertion in `onMain` fails its test).
 
+**Decision (human, 2026-12-24):** bots do not learn to sneak in the air for now. It opens no goal or exit on Solar Industries (`sneaking-jumps-8-4.md`). To look at again with a new map, or when the human asks.
+
 **Origin:** human observation 2026-12-24. At `100 18 154` on Solar Industries the operator made the leap every time by sneaking, and could not reproduce it standing. A standing body needs its feet between 18.0 and 18.2 at the landing's edge, under a barrier at `102 20 154`, and no tick of the jump is there. The gap itself was a mistake in the map and was closed the same day.
 
 ### Story 8.3: Bots say in chat when they cannot play, or play degraded
 
 **Implements:** FR9, FR18 (brain side), AD-11, AD-12, NFR10
 
-Runs before Story 8.1, so the real players of that round hear from a bot that is stuck or degraded.
+Runs after `epic-7-retro-item-19` and before Story 8.1, so the real players of that round hear from a bot that is stuck or degraded.
 
 As a Vi6 player,
 I want a bot to tell me in chat when it cannot play, or plays worse than it should,
@@ -2111,6 +2113,60 @@ So that I know when a bot is not in an optimal environment, instead of wondering
 
 **Deferred work closed:** the chat report entry (human request 2026-12-13).
 
+### Story 8.5: The path search reads from top to bottom
+
+**Implements:** FR10 (no behaviour change)
+
+As a maintainer,
+I want to follow how the search judges each move in one place,
+So that a fix to one move does not need the whole class in mind.
+
+**Acceptance Criteria:**
+
+**Given** `AStarSearch` and the code style in `AGENTS.md`
+**When** it is reorganised
+**Then** each kind of move is judged in one method that reads top to bottom, single-use helpers that don't meet the style rule are inlined, and comments that repeat the code are gone; measured values and the reasons behind surprising choices keep theirs
+
+**Given** every pair of the route sweep
+**When** it is searched before and after the change
+**Then** the answers are the same, points, moves and expanded nodes, in one run on the final code
+
+**Given** the unit and integration suites
+**When** they run after the change
+**Then** they are green with no expectation changed, in one run on the final code
+
+**Non-goals:** any fix or new move; new classes or interfaces for the moves.
+
+**Runs after** Story 8.3 and before Story 8.2 (human decision 2026-12-24).
+
+**Origin:** human decision 2026-12-24 (Epic 7 retrospective, question 2).
+
+### Story 8.2: The adopter guide matches the shipped bots API
+
+**Implements:** FR15, adopter-guide requirement (Additional Requirements: Documentation)
+
+As a future Nekotine minigame developer,
+I want an adopter guide written from the real API,
+So that I can add bots to my game without reading the Vi6 code.
+
+**Acceptance Criteria:**
+
+**Given** `bots-adopter-guide.md` was written from the design before any code existed
+**When** it is rewritten
+**Then** every type, method and package it names exists in the shipped `core` and `bots` code, and every code example compiles against it (checked by copying it into `bots-test-host` or a scratch test)
+
+**Given** the guide
+**When** a reader follows it
+**Then** it covers the setup (submodule, `includeBuild`, shading, Paper plugin), the roster lifecycle and wipe flags, the per-bot tick event, the controls, the control port and control priority, the pathfinder, walker and melee policies, failure handling, the self-test, and testing with `bots-test-host`
+
+**Given** the guide
+**When** it describes Vi6
+**Then** Vi6 appears only as an example (commands, brains, one-sided PvP policies), never as a requirement
+
+**Given** the deferred follow-ups recorded for after the bots work (the `ClientTrackModule` fixes, per-tool tests)
+**When** this story completes
+**Then** the story's completion notes list them as ready to start, so the user can launch them
+
 ### Story 8.1: Bots fill a 2v2 in front of real players
 
 **Implements:** FR1, FR5, FR9, FR12, NFR11 (SPEC success signal for Vi6)
@@ -2141,58 +2197,4 @@ So that a round can be played whenever not enough people are online.
 **When** the rounds are played
 **Then** the note says what was seen of each, and the action item is closed
 
-**Runs after** `epic-7-retro-item-19` (a guard gives up on a thief it cannot reach).
-
-### Story 8.5: The path search reads from top to bottom
-
-**Implements:** FR10 (no behaviour change)
-
-As a maintainer,
-I want to follow how the search judges each move in one place,
-So that a fix to one move does not need the whole class in mind.
-
-**Acceptance Criteria:**
-
-**Given** `AStarSearch` and the code style in `AGENTS.md`
-**When** it is reorganised
-**Then** each kind of move is judged in one method that reads top to bottom, single-use helpers that don't meet the style rule are inlined, and comments that repeat the code are gone; measured values and the reasons behind surprising choices keep theirs
-
-**Given** every pair of the route sweep
-**When** it is searched before and after the change
-**Then** the answers are the same, points, moves and expanded nodes, in one run on the final code
-
-**Given** the unit and integration suites
-**When** they run after the change
-**Then** they are green with no expectation changed, in one run on the final code
-
-**Non-goals:** any fix or new move; new classes or interfaces for the moves.
-
-**Runs after** Story 8.1, or before sneaking leaps are built if Story 8.4 asks for them.
-
-**Origin:** human decision 2026-12-24 (Epic 7 retrospective, question 2).
-
-### Story 8.2: The adopter guide matches the shipped bots API
-
-**Implements:** FR15, adopter-guide requirement (Additional Requirements: Documentation)
-
-As a future Nekotine minigame developer,
-I want an adopter guide written from the real API,
-So that I can add bots to my game without reading the Vi6 code.
-
-**Acceptance Criteria:**
-
-**Given** `bots-adopter-guide.md` was written from the design before any code existed
-**When** it is rewritten
-**Then** every type, method and package it names exists in the shipped `core` and `bots` code, and every code example compiles against it (checked by copying it into `bots-test-host` or a scratch test)
-
-**Given** the guide
-**When** a reader follows it
-**Then** it covers the setup (submodule, `includeBuild`, shading, Paper plugin), the roster lifecycle and wipe flags, the per-bot tick event, the controls, the control port and control priority, the pathfinder, walker and melee policies, failure handling, the self-test, and testing with `bots-test-host`
-
-**Given** the guide
-**When** it describes Vi6
-**Then** Vi6 appears only as an example (commands, brains, one-sided PvP policies), never as a requirement
-
-**Given** the deferred follow-ups recorded for after the bots work (the `ClientTrackModule` fixes, per-tool tests)
-**When** this story completes
-**Then** the story's completion notes list them as ready to start, so the user can launch them
+**Runs last** in the epic, after Story 8.2 (human decision 2026-12-24).

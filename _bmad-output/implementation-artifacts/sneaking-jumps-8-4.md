@@ -1,6 +1,6 @@
 # Which jumps sneaking makes possible (Story 8.4)
 
-2026-12-24. For the human's decision: do bots learn to sneak in the air?
+2026-12-24. The question: do bots learn to sneak in the air? **Decided the same day by the human: not for now, as recommended.**
 
 **Recommendation: no, not for Solar Industries.** Sneaking lands jumps a standing body cannot, but none of them leads anywhere new on this map. Every goal and exit bots miss today stays missed.
 
