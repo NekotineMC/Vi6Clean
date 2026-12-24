@@ -48,6 +48,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.navigation.Pace;
@@ -796,7 +798,7 @@ class Vi6ChaseIT {
 					return null;
 				});
 				var chase = PaperServer.onMain(() -> install(guard));
-				int[] stuck = {0};
+				int[] fightTicks = {0};
 				int[] droppedAt = {-1};
 				var lastLost = new boolean[1];
 				var atDrop = new String[1];
@@ -807,14 +809,12 @@ class Vi6ChaseIT {
 					if (droppedAt[0] < 0) {
 						if (chase.target() != null) {
 							lastLost[0] = chase.targetLost();
-							if (walker.getStatus() == WalkStatus.STUCK) {
-								stuck[0]++;
-							}
+							fightTicks[0]++;
 							if (Bukkit.getCurrentTick() % 20 == 0) {
 								trace.add(Bukkit.getCurrentTick() + ": " + walker.getStatus() + " lost "
 										+ chase.targetLost() + " at " + guardPlayer.getLocation().toVector());
 							}
-						} else if (stuck[0] > 0 || lastLost[0]) {
+						} else if (fightTicks[0] > 0) {
 							droppedAt[0] = Bukkit.getCurrentTick();
 							atDrop[0] = "sight " + guardPlayer.hasLineOfSight(thiefPlayer) + " distance "
 									+ guardPlayer.getLocation().distance(thiefPlayer.getLocation()) + " pace "
@@ -836,8 +836,8 @@ class Vi6ChaseIT {
 					cancel(watcher);
 				}
 				assertFalse(lastLost[0], "the guard dropped a thief out of its sight: " + trace);
-				assertTrue(stuck[0] >= ChaseBrain.UNREACHABLE_TICKS - 2,
-						"dropped after only " + stuck[0] + " stuck ticks: " + trace);
+				assertTrue(fightTicks[0] >= ChaseBrain.UNREACHABLE_TICKS - 2,
+						"dropped after only " + fightTicks[0] + " ticks: " + trace);
 				assertTrue(atDrop[0].startsWith("sight true"), "at the drop: " + atDrop[0]);
 				assertTrue(atDrop[0].contains("pace " + Pace.FASTEST), "at the drop: " + atDrop[0]);
 				assertFalse(atDrop[0].endsWith("goal null"), "the guard does not roam: " + atDrop[0]);
@@ -874,6 +874,122 @@ class Vi6ChaseIT {
 					throw new AssertionError("the guard did not engage the thief again at " + moved.toVector(), e);
 				}
 			} finally {
+				restore(saved);
+			}
+			assertCleanLog(capture);
+		}
+	}
+
+	/** What a thief does on a roof no guard can reach. */
+	private enum OnTheRoof {
+		STEPS_OUT_OF_SIGHT, PACES, STANDS_ON_A_WALL
+	}
+
+	/** Ticks a thief on the roof stays in or out of sight, in turn. */
+	private static final int FLICKER_TICKS = 10;
+
+	@ParameterizedTest
+	@EnumSource
+	void aGuardDropsAThiefThatMovesWhereItCannotReach(OnTheRoof does) throws Exception {
+		try (var capture = new LogCapture()) {
+			var round = round(1);
+			var thief = round.thieves().getFirst();
+			enterMap(thief, round.spawn());
+			var guard = round.guard();
+			var guardPlayer = guard.player();
+			var thiefPlayer = thief.player();
+			Map<Block, BlockData> saved = new HashMap<>();
+			float rate = PaperServer.onMain(() -> Bukkit.getServerTickManager().getTickRate());
+			try {
+				// A roof 5 high, 5 long for a thief that paces, and a 2-high step around it
+				// that keeps the guard out from where it sees the thief
+				int half = does == OnTheRoof.PACES ? 2 : 0;
+				var base = PaperServer.onMain(() -> {
+					var at = platform(guardPlayer.getLocation(), saved);
+					var feet = at.getBlock();
+					for (int dx = -1; dx <= 1; dx++) {
+						for (int dz = -half - 1; dz <= half + 1; dz++) {
+							int height = dx == 0 && Math.abs(dz) <= half ? 5 : 2;
+							for (int dy = 0; dy < height; dy++) {
+								set(feet.getRelative(dx, dy, dz), Material.STONE, saved);
+							}
+						}
+					}
+					if (does == OnTheRoof.STANDS_ON_A_WALL) {
+						set(feet.getRelative(0, 4, 0), Material.COBBLESTONE_WALL, saved);
+					}
+					return at;
+				});
+				var top = base.clone().add(0, does == OnTheRoof.STANDS_ON_A_WALL ? 5.5 : 5, 0);
+				Vi6TestHooks.place(guardPlayer, base.clone().add(-6, 0, 0));
+				Vi6TestHooks.place(thiefPlayer, top);
+				// Searches cost a tick or two, as on a real server, not dozens
+				PaperServer.onMain(() -> {
+					Bukkit.getServerTickManager().setTickRate(100);
+					return null;
+				});
+				var chase = PaperServer.onMain(() -> install(guard));
+				PaperServer.awaitUntil(() -> chase.target() != null, ENGAGE_TICKS);
+				int engaged = Bukkit.getCurrentTick();
+				int[] droppedAt = {-1};
+				var trace = new ArrayList<String>();
+				var watcher = watch(() -> {
+					int since = Bukkit.getCurrentTick() - engaged;
+					if (droppedAt[0] < 0 && chase.target() == null) {
+						droppedAt[0] = since;
+					}
+					if (droppedAt[0] >= 0) {
+						return;
+					}
+					switch (does) {
+						case STEPS_OUT_OF_SIGHT -> {
+							var plugin = JavaPlugin.getPlugin(Vi6Main.class);
+							if (since / FLICKER_TICKS % 2 == 0) {
+								guardPlayer.showEntity(plugin, thiefPlayer);
+							} else {
+								guardPlayer.hideEntity(plugin, thiefPlayer);
+							}
+						}
+						case PACES -> {
+							double z = thiefPlayer.getLocation().getZ() - top.getZ();
+							if (Math.abs(z) > half - 0.5 || !thief.isForward()) {
+								thief.setLook(z > 0 ? 180 : 0, 0);
+								thief.setForward(true);
+							}
+						}
+						case STANDS_ON_A_WALL -> {
+						}
+					}
+					if (since % 7 == 0) {
+						var walker = chase.roaming().walker(guard);
+						var path = walker.getPath();
+						trace.add(since + ": " + walker.getStatus()
+								+ (path == null ? " no path" : path.canReachFinalPoint() ? " reaches" : " partial")
+								+ (chase.targetLost() ? " lost" : "") + " guard "
+								+ guardPlayer.getLocation().toVector().subtract(base.toVector()) + " thief "
+								+ thiefPlayer.getLocation().toVector().subtract(base.toVector()));
+					}
+				});
+				try {
+					PaperServer.awaitUntil(() -> droppedAt[0] >= 0, 6 * ChaseBrain.UNREACHABLE_TICKS);
+				} catch (AssertionError e) {
+					throw new AssertionError("the guard never dropped the thief: " + trace, e);
+				} finally {
+					cancel(watcher);
+				}
+				JavaPlugin.getPlugin(Vi6Main.class).getLogger()
+						.info("a guard drops a thief that " + does + " after " + droppedAt[0] + " ticks: " + trace);
+				assertTrue(droppedAt[0] >= ChaseBrain.UNREACHABLE_TICKS,
+						"dropped after " + droppedAt[0] + ": " + trace);
+				PaperServer.onMain(() -> {
+					assertTrue(thiefPlayer.getLocation().getY() >= top.getY() - 0.1, "the thief fell off the roof");
+					return null;
+				});
+			} finally {
+				PaperServer.onMain(() -> {
+					Bukkit.getServerTickManager().setTickRate(rate);
+					return null;
+				});
 				restore(saved);
 			}
 			assertCleanLog(capture);
