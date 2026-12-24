@@ -102,7 +102,8 @@ class Vi6FleeIT {
 	 * where the guard hits the thief after losing sight of it, in 11 of 11 runs
 	 * (191 to 203 ticks, 41 to 66 of them lost); from 16, the Story 7.6 spot (167.5
 	 * 9 152.5) among them, the thief outruns it for 600 ticks, and from the other
-	 * 40 the guard hits it within 37 ticks, never losing sight.
+	 * 40 the guard hits it within 37 ticks, never losing sight. Story 7.11, the
+	 * race at 20 TPS: 12 of 12 runs, 228 to 231 ticks, 127 of them lost.
 	 */
 	private static final Vector WALL_FLEE_SPOT = new Vector(168.5, 9, 151.5);
 
@@ -789,7 +790,13 @@ class Vi6FleeIT {
 			PaperServer.awaitUntil(() -> thiefChase.fleeing() && thiefChase.roaming().walker(thief).getPath() != null,
 					PATH_TICKS);
 			Vi6TestHooks.place(thiefPlayer, spot);
-			var guardChase = PaperServer.onMain(() -> install(guard));
+			float rate = PaperServer.onMain(() -> Bukkit.getServerTickManager().getTickRate());
+			// Both bots search again as they run: at the harness's rate each search
+			// costs many ticks, and which bot waits longer decided the race
+			var guardChase = PaperServer.onMain(() -> {
+				Bukkit.getServerTickManager().setTickRate(20);
+				return install(guard);
+			});
 			var fled = new boolean[1];
 			int[] lostTicks = {0};
 			var sprinted = new boolean[1];
@@ -822,6 +829,7 @@ class Vi6FleeIT {
 						"the guard never hit the thief: " + hits.hits + " " + String.join(" | ", trace), e);
 			} finally {
 				PaperServer.onMain(() -> {
+					Bukkit.getServerTickManager().setTickRate(rate);
 					HandlerList.unregisterAll(hits);
 					return null;
 				});

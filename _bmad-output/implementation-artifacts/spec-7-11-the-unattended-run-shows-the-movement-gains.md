@@ -25,8 +25,8 @@ context: []
 ### Tasks
 
 - [x] A guard with no target moves at `FASTEST`; tests and README follow.
-- [ ] 4-bot and 6-bot games on the dev server; the Hangar crate (154 9 111) and the end rod (106 10 175) again.
-- [ ] `dev-server-check-7-11.md`, compared with `dev-server-check-7-26.md`.
+- [x] 4-bot and 6-bot games on the dev server; the Hangar crate (154 9 111) and the end rod (106 10 175) again.
+- [x] `dev-server-check-7-11.md`, compared with `dev-server-check-7-26.md`.
 - [ ] Everything 3 times in a row on the final code, the soak test, the full sweep (identical reports) and `ParkourReachIT` included.
 
 The NekotineCore branch starts from the merge commit of its PR 48 (Story 7.27), whose content is the same as the commit pinned before.
@@ -35,9 +35,9 @@ The NekotineCore branch starts from the merge commit of its PR 48 (Story 7.27), 
 
 Tasks, from `deferred-work.md`:
 
-- [ ] Story 6.3, the Hangar crate at 154 9 111: check on the dev server, then close or retarget. `dev-server-check-7-26.md` saw it fixed with a guard that chases; what is new is a guard that also roams at `FASTEST`.
-- [ ] Story 7.26, the leap `100 18 154 -> 102 18 154` towards Couloir: say whether a game shows it. The fix or refusal is decided at the retrospective.
-- [ ] Story 7.30, the ledge at `112 14 142` near the Camion exit: say whether a game shows it.
+- [x] Story 6.3, the Hangar crate at 154 9 111: closed. `dev-server-check-7-26.md` saw it fixed with a guard that chases; what is new is a guard that also roams at `FASTEST`.
+- [x] Story 7.26, the leap `100 18 154 -> 102 18 154` towards Couloir: say whether a game shows it: none did. The fix or refusal is decided at the retrospective.
+- [x] Story 7.30, the ledge at `112 14 142` near the Camion exit: 14 crossings, no fall.
 
 Looked for in the games, not fixed here: 7.7 (the two entries on the count of a guard that cannot reach its thief), 7.16 (a leaving thief that cycles exits; bots that stand still while a search runs), 7.26 (routes out of the search box; areas nobody can walk to), 7.13 (exceptions of FAWE when a bot joins).
 
@@ -72,3 +72,30 @@ The first 6-bot run on the dev server (24 games) showed it twice, in games 9 and
 - **This story brings it out.** The coast is about 0.2 at a walk, and until now only a guard in a chase sprinted. So it is fixed here, though the fault in the search is older.
 - **Fix, in NekotineCore.** `AStarSearch.search` starts again from the floor beside the body, the one its box stands on, when no move at all leaves its own cell. Every other search runs once and answers as before, one whose body is already nearest an unreachable goal included. The coast itself is unchanged and its entry stays open.
 - **Tests, red on the old search:** `AStarSearchTest.aBodyWhoseCentreRestsInAPanesCellStartsOnTheFloorBesideIt` (with `aBodyAlreadyNearestAnUnreachableGoalStaysInItsOwnCell` for the searches left alone), and on the real map `Vi6PaceUpIT.aGuardAtRestInTheCellOfAPaneWalksOn`.
+
+### A test that failed one time in four
+
+`Vi6FleeIT.aGuardCatchesAThiefFleeingBehindAWall` failed in the first of the final runs, on a machine with nothing else to do but the idle dev server. Repeated alone 20 times it failed 5 times with this story's guard and 4 times with the old one: 2 of the 9 with no hit at all, 7 with a hit before the wall hid the thief. Load, the cause noted so far, is not it. At 1000 TPS a search costs many ticks, and which bot waits longer decides the race. The race now runs at 20 TPS, a real server's pace, and the rate is put back after it: 12 of 12, the hit after 228 to 231 ticks, 127 of them out of sight. The series of final runs was started again from the first run.
+
+## Review Triage Log
+
+Two reviewers (blind hunter), 2026-12-24: one on the guard's pace, one on the fix for the pane.
+
+| Finding | Verdict | Evidence and outcome |
+|---|---|---|
+| Pace: `disengage` has a stale Javadoc, and its reset to `WALK` no reason | low | True. Fixed, reason added |
+| Pace: the guard test checks one goal only | false | `arrivedAt` asks for a leg after the arrival, so two legs are seen |
+| Pace: the pace is read at the start of a leg only | low | True. Checked on every tick now |
+| Pace: a guard toward a goal no pace reaches is no longer tested | medium | True. `aRoamingGuardGivesUpAGoalNoPaceReaches` added |
+| Pace: a roaming guard's return to `WALK` once halted is not tested | low | True. Added |
+| Pace: the spec lacks the end rod, the runs and the suites, cites no 7.26 result, does not explain the gitlink or the `FASTEST` shapes | low | True. Added |
+| Pace: README sentences hard to parse | low | True. Reworded |
+| Pane: the retry also fires for a body already nearest an unreachable goal, which doubles the dearest searches and may change their answer | high | True, three findings with one cause. It now fires only when the search expanded the start alone. Pinned by a test that fails on the first version |
+| Pane: the first search's node count is dropped | low | One or two nodes, now that it fires for a sealed start only. Not worth code |
+| Pane: the rule is not asked about the cell beside | low | The body's box is already on that floor, and starts with no floor do the same. Refusing it would leave the body stuck |
+| Pane: the cell beside may be sealed too | low | Needs two closed panes at a corner; no such place was met. Not fixed |
+| Pane: a goal in such a cell is not reached | low | True. Deferred |
+| Pane: Javadoc of `search`, and the 7.23 entry on the coast, are out of date | low | True. Both updated |
+| Pane: the map test does not check that the guard stands in the pane's cell | medium | True. Checked now. The coast itself is seen on the dev server, not in a test |
+| Pane: no test of a guard turned thief in a fight | low | True, older than the story: teams do not change during a round |
+| Pane: README contradicts itself on fleeing thieves | low | True. Reworded |
