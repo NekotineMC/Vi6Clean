@@ -2,7 +2,7 @@
 title: 'The walker reads from top to bottom'
 type: 'refactor'
 created: '2026-12-23'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context: []
@@ -49,6 +49,36 @@ Private methods still called once, and why:
 Values that may differ, each explained and none seen in a run:
 
 - The heading along a plate nailed beside a straight gap's row is reckoned from the direction itself, not from `(x + 1) - x`: at most the last bit of a float.
+
+### Size of `PathWalker.java`
+
+| | Before | After |
+|---|---|---|
+| Lines | 4,854 | 3,033 |
+| Comment lines | 2,184 | 867 |
+| Methods, nested types included | 165 | 104 |
+| Private methods called once | 58 | 11 |
+| Longest methods | `drive` 211, `aimPosts` 162, `walk` 149, `aimLeaves` 97 | `readTrack` 331, `tick` 221, `runUp` 175, `fly` 95 |
+
+### Results, 2026-12-24
+
+| Old against new | Compared | Differences |
+|---|---|---|
+| Full sweep traces, before and after the review fixes | 368 routes, 92,573 ticks | none, byte for byte |
+| Lockstep, NekotineCore's integration suite with `ParkourReachIT` (before the review fixes) | 608,764 calls | none |
+| Lockstep, Vi6Clean's integration suite (final `PathWalker`) | 76,031 calls | none |
+| Lockstep, unit suite (each step, and final) | 2,379 calls | none |
+
+In lockstep, one unit test that counts block reads fails, since two walkers read twice; it passes on the real class. `Vi6FleeIT.aGuardCatchesAThiefFleeingBehindAWall` failed in the lockstep run, with a second server running and no difference between the walkers: its known failure under load. It passes in the final run.
+
+Once on the final code, merged with `bot`:
+
+- `gradlew build` green in both repositories.
+- Vi6Clean: the whole integration suite with the full sweep green, 211 tests; 4,875 pairs not reached and the 112 known lines unchanged.
+- NekotineCore: the whole integration suite green, 288 tests, `ParkourReachIT` included.
+- `Vi6RouteSweepIT`, the only test class whose code changed: green in 3 runs, same traces.
+
+No test expectation changed. No bug was found.
 
 ## Review Triage Log
 
