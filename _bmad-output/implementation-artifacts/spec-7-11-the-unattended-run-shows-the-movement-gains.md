@@ -2,7 +2,7 @@
 title: 'The unattended run shows the movement gains'
 type: 'feature'
 created: '2026-12-24'
-status: 'in-progress'
+status: 'done'
 route: 'oneshot'
 review_loop_iteration: 0
 context: []
@@ -27,7 +27,7 @@ context: []
 - [x] A guard with no target moves at `FASTEST`; tests and README follow.
 - [x] 4-bot and 6-bot games on the dev server; the Hangar crate (154 9 111) and the end rod (106 10 175) again.
 - [x] `dev-server-check-7-11.md`, compared with `dev-server-check-7-26.md`.
-- [ ] Everything 3 times in a row on the final code, the soak test, the full sweep (identical reports) and `ParkourReachIT` included.
+- [x] Everything 3 times in a row on the final code, the soak test, the full sweep (identical reports) and `ParkourReachIT` included.
 
 The NekotineCore branch starts from the merge commit of its PR 48 (Story 7.27), whose content is the same as the commit pinned before.
 
@@ -76,6 +76,19 @@ The first 6-bot run on the dev server (24 games) showed it twice, in games 9 and
 ### A test that failed one time in four
 
 `Vi6FleeIT.aGuardCatchesAThiefFleeingBehindAWall` failed in the first of the final runs, on a machine with nothing else to do but the idle dev server. Repeated alone 20 times it failed 5 times with this story's guard and 4 times with the old one: 2 of the 9 with no hit at all, 7 with a hit before the wall hid the thief. Load, the cause noted so far, is not it. At 1000 TPS a search costs many ticks, and which bot waits longer decides the race. The race now runs at 20 TPS, a real server's pace, and the rate is put back after it: 12 of 12, the hit after 228 to 231 ticks, 127 of them out of sight. The series of final runs was started again from the first run.
+
+### Final runs, 2026-12-24
+
+Three rounds in a row on the final code, one test server at a time. A first series was cut by a computer shutdown in its first round, with no failure; this one started from zero.
+
+| Each of the 3 rounds | Result |
+|---|---|
+| Vi6Clean `gradlew build` | green |
+| Vi6Clean `integrationTest` with the full sweep, soak test included | 213 tests, all green |
+| NekotineCore `gradlew build` | green |
+| NekotineCore `integrationTest` with `ParkourReachIT` | 288 tests, all green |
+
+The sweep's reports are the same byte for byte in the three rounds, the traces of each tick included, and equal to the known list: 4,875 pairs of 45,320 not reached, 743 moves, 112 known lines.
 
 ## Review Triage Log
 
