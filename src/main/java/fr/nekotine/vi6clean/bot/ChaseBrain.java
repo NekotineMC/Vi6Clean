@@ -75,20 +75,18 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  *
  * <p>
  * A guard that sees its target but cannot reach it (on top of a pillar, say)
- * drops it: after {@link #UNREACHABLE_TICKS} fight ticks in a row with the
- * target in range and sight, the body unable to hit it (by the
- * {@link MeleeController}'s rule: the target's box farther than the body's
- * entity reach minus {@value MeleeController#REACH_MARGIN} block from its eye,
- * or out of its line of sight) and the walker status, after its tick,
- * {@link WalkStatus#STUCK}, it disengages as above and does not pick that thief
- * for the {@link #IGNORE_TICKS} ticks after the drop, while it roams; it may
- * pick another. The count holds, neither growing nor reset, on a tick where the
- * body cannot hit and the walker waits for a path ({@link WalkStatus#WALKING}
- * with no path yet, as the controller restarts a stuck walker every
- * {@value MeleeController#RETRY_TICKS} ticks), and starts again on any other
- * tick: one where the body can hit, and one out of sight, as a target lost from
- * sight is given up only after {@link #LOSE_TICKS}. {@link #halt} forgets the
- * ignored thief.
+ * drops it: after {@link #UNREACHABLE_TICKS} fight ticks with the target in
+ * range and sight, the body unable to hit it (by the {@link MeleeController}'s
+ * rule: the target's box farther than the body's entity reach minus
+ * {@value MeleeController#REACH_MARGIN} block from its eye, or out of its line
+ * of sight) and no way to it (the walker {@link WalkStatus#STUCK}, or walking a
+ * path that ends short of its goal), it disengages as above and does not pick
+ * that thief for the {@link #IGNORE_TICKS} ticks after the drop, while it
+ * roams; it may pick another. The count starts again on a tick where the body
+ * can hit or walks a path that gets there. It holds, neither growing nor reset,
+ * while the walker waits for a path and while the target is out of range or
+ * sight, so a thief that paces on a roof or steps in and out of sight is
+ * dropped too. {@link #halt} forgets the ignored thief.
  *
  * <p>
  * A thief in play (on the thief team, not in spectator mode, in the game's
@@ -146,10 +144,7 @@ public class ChaseBrain implements BotBrain {
 	 */
 	public static final int CLEAR_TICKS = 60;
 
-	/**
-	 * Fight ticks in a row a guard sees its target while its walker is stuck before
-	 * it drops that target.
-	 */
+	/** Fight ticks a guard sees its target with no way to it before it drops it. */
 	public static final int UNREACHABLE_TICKS = 100;
 
 	/** Ticks a guard does not pick a thief it dropped as unreachable. */
@@ -192,10 +187,7 @@ public class ChaseBrain implements BotBrain {
 	/** Whether the searching guard was sent to {@link #lastSeen} itself. */
 	private boolean walkedToSeen;
 
-	/**
-	 * In-sight fight ticks in a row the walker was stuck and the body could not
-	 * hit.
-	 */
+	/** In-sight fight ticks since the body could last hit or had a way there. */
 	private int unreachableTicks;
 
 	/** The thief dropped as unreachable, not picked, or {@code null}. */
@@ -300,12 +292,12 @@ public class ChaseBrain implements BotBrain {
 			if (controller.isEngaged()) {
 				var walker = roaming.walker(bot);
 				var status = walker.tick();
-				if (canHit(bot, current)) {
+				var path = walker.getPath();
+				boolean onItsWay = status != WalkStatus.STUCK && path != null && path.canReachFinalPoint();
+				if (canHit(bot, current) || onItsWay) {
 					unreachableTicks = 0;
-				} else if (status == WalkStatus.STUCK) {
+				} else if (status == WalkStatus.STUCK || path != null) {
 					unreachableTicks++;
-				} else if (status != WalkStatus.WALKING || walker.getPath() != null) {
-					unreachableTicks = 0;
 				}
 				if (unreachableTicks < UNREACHABLE_TICKS) {
 					return;
@@ -334,7 +326,6 @@ public class ChaseBrain implements BotBrain {
 		var seen = Objects.requireNonNull(lastSeen, "lastSeen");
 		var walker = roaming.walker(bot);
 		searching = true;
-		unreachableTicks = 0;
 		// Re-goaling a walking guard on every sight flicker loses ground in a chase
 		if (!walkedToSeen && walker.getStatus() != WalkStatus.WALKING) {
 			walkedToSeen = true;
