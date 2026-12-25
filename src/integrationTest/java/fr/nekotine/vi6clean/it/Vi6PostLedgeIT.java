@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 import fr.nekotine.core.bot.Bot;
-import fr.nekotine.core.bot.BotTickEvent;
 import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathRule;
@@ -35,8 +34,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Wall;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -133,7 +130,7 @@ class Vi6PostLedgeIT {
 	}
 
 	/** Ticks the walker from the bot's tick event and records where it stands. */
-	private static final class Walk implements Listener {
+	private static final class Walk extends BotDriver {
 
 		final Bot bot;
 		final PathWalker walker;
@@ -154,9 +151,9 @@ class Vi6PostLedgeIT {
 			this.walker = new PathWalker(bot.body());
 		}
 
-		@EventHandler
-		public void onTick(BotTickEvent event) {
-			if (event.getBot() != bot) {
+		@Override
+		protected void tick(Bot ticked) {
+			if (ticked != bot) {
 				return;
 			}
 			var at = bot.player().getLocation();
@@ -173,6 +170,10 @@ class Vi6PostLedgeIT {
 					planned.add(point.getBlockX() + " " + point.getBlockY() + " " + point.getBlockZ());
 				}
 			}
+		}
+
+		boolean done() {
+			return failed() || status != WalkStatus.WALKING;
 		}
 
 		@EventHandler
@@ -226,7 +227,7 @@ class Vi6PostLedgeIT {
 					});
 					var running = walk;
 					try {
-						PaperServer.awaitUntil(() -> running.status != WalkStatus.WALKING, WALK_TICKS);
+						PaperServer.awaitUntil(running::done, WALK_TICKS);
 					} catch (AssertionError e) {
 						var at = PaperServer.onMain(() -> bot.player().getLocation());
 						throw new AssertionError("the bot never finished walking the Camion ledge from "
@@ -293,7 +294,7 @@ class Vi6PostLedgeIT {
 					var w = walk;
 					PaperServer.onMain(() -> {
 						if (w != null) {
-							HandlerList.unregisterAll(w);
+							BotDriver.stop(List.of(w));
 							w.walker.stop();
 						}
 						return null;

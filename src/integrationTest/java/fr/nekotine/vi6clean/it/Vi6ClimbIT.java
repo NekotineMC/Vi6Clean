@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 import fr.nekotine.core.bot.Bot;
-import fr.nekotine.core.bot.BotTickEvent;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.navigation.HintedPathResult;
 import fr.nekotine.core.navigation.Pace;
@@ -48,8 +47,6 @@ import org.bukkit.block.data.type.Scaffolding;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -431,7 +428,7 @@ class Vi6ClimbIT {
 	}
 
 	/** Ticks the walker from the bot's tick event and records what it followed. */
-	private static final class Walk implements Listener {
+	private static final class Walk extends BotDriver {
 
 		final Bot bot;
 		final PathWalker walker;
@@ -467,9 +464,9 @@ class Vi6ClimbIT {
 			this.walker = new PathWalker(bot.body());
 		}
 
-		@EventHandler
-		public void onTick(BotTickEvent event) {
-			if (event.getBot() != bot) {
+		@Override
+		protected void tick(Bot ticked) {
+			if (ticked != bot) {
 				return;
 			}
 			var at = bot.player().getLocation();
@@ -499,6 +496,10 @@ class Vi6ClimbIT {
 					}
 				}
 			}
+		}
+
+		boolean done() {
+			return failed() || status != WalkStatus.WALKING;
 		}
 
 		@EventHandler
@@ -641,7 +642,7 @@ class Vi6ClimbIT {
 					}
 					var running = walk;
 					try {
-						PaperServer.awaitUntil(() -> running.status != WalkStatus.WALKING, WALK_TICKS);
+						PaperServer.awaitUntil(running::done, WALK_TICKS);
 					} catch (AssertionError e) {
 						var at = PaperServer.onMain(() -> bot.player().getLocation());
 						entities = PaperServer.onMain(() -> route.region.entities(game().getWorld(), 1));
@@ -724,7 +725,7 @@ class Vi6ClimbIT {
 					var w = walk;
 					PaperServer.onMain(() -> {
 						if (w != null) {
-							HandlerList.unregisterAll(w);
+							BotDriver.stop(List.of(w));
 							w.walker.stop();
 						}
 						return null;

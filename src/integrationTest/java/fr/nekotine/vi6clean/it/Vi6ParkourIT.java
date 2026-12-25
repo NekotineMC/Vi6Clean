@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 import fr.nekotine.core.bot.Bot;
-import fr.nekotine.core.bot.BotTickEvent;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.navigation.HintedPathResult;
 import fr.nekotine.core.navigation.Pace;
@@ -49,8 +48,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.AfterEach;
@@ -205,7 +202,7 @@ class Vi6ParkourIT {
 	}
 
 	/** Ticks the walker from the bot's tick event and records what it followed. */
-	private static final class Walk implements Listener {
+	private static final class Walk extends BotDriver {
 
 		final Bot bot;
 		final PathWalker walker;
@@ -226,9 +223,9 @@ class Vi6ParkourIT {
 			this.walker = new PathWalker(bot.body());
 		}
 
-		@EventHandler
-		public void onTick(BotTickEvent event) {
-			if (event.getBot() != bot) {
+		@Override
+		protected void tick(Bot ticked) {
+			if (ticked != bot) {
 				return;
 			}
 			var at = bot.player().getLocation();
@@ -254,6 +251,10 @@ class Vi6ParkourIT {
 					}
 				}
 			}
+		}
+
+		boolean done() {
+			return failed() || status != WalkStatus.WALKING;
 		}
 
 		@EventHandler
@@ -356,10 +357,10 @@ class Vi6ParkourIT {
 						return w;
 					});
 					try {
-						PaperServer.awaitUntil(() -> walk.status != WalkStatus.WALKING, WALK_TICKS);
+						PaperServer.awaitUntil(walk::done, WALK_TICKS);
 					} finally {
 						PaperServer.onMain(() -> {
-							HandlerList.unregisterAll(walk);
+							BotDriver.stop(List.of(walk));
 							walk.walker.stop();
 							return null;
 						});
@@ -596,7 +597,7 @@ class Vi6ParkourIT {
 						return w;
 					});
 					try {
-						PaperServer.awaitUntil(() -> walk.status != WalkStatus.WALKING, WALK_TICKS);
+						PaperServer.awaitUntil(walk::done, WALK_TICKS);
 					} catch (AssertionError e) {
 						var at = PaperServer.onMain(() -> bot.player().getLocation());
 						throw new AssertionError("the bot never finished leg " + i + " " + route.legs().get(i) + " of "
@@ -604,7 +605,7 @@ class Vi6ParkourIT {
 								+ region, e);
 					} finally {
 						PaperServer.onMain(() -> {
-							HandlerList.unregisterAll(walk);
+							BotDriver.stop(List.of(walk));
 							walk.walker.stop();
 							return null;
 						});

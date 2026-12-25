@@ -25,8 +25,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.AfterEach;
@@ -36,7 +34,6 @@ import org.junit.jupiter.api.Test;
 import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 
 import fr.nekotine.core.bot.Bot;
-import fr.nekotine.core.bot.BotTickEvent;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathWalker;
@@ -70,7 +67,7 @@ class Vi6ForcefieldWalkIT {
 	}
 
 	/** Ticks a guard's walker from its tick event and records the walk. */
-	private static final class Walk implements Listener {
+	private static final class Walk extends BotDriver {
 
 		final Bot guard;
 		final PathWalker walker;
@@ -92,9 +89,9 @@ class Vi6ForcefieldWalkIT {
 			this.gateMax = gateMax;
 		}
 
-		@EventHandler
-		public void onTick(BotTickEvent event) {
-			if (event.getBot() != guard) {
+		@Override
+		protected void tick(Bot ticked) {
+			if (ticked != guard) {
 				return;
 			}
 			var next = walker.tick();
@@ -108,6 +105,10 @@ class Vi6ForcefieldWalkIT {
 			var at = guard.player().getLocation().toVector();
 			inGate |= at.isInAABB(gateMin, gateMax);
 			opened |= field.stream().allMatch(cell -> cell.getType() == Material.AIR);
+		}
+
+		boolean done() {
+			return failed() || status != WalkStatus.WALKING;
 		}
 
 		@EventHandler
@@ -186,7 +187,7 @@ class Vi6ForcefieldWalkIT {
 					return w;
 				});
 				var running = walk;
-				PaperServer.awaitUntil(() -> running.status != WalkStatus.WALKING, WALK_TICKS);
+				PaperServer.awaitUntil(running::done, WALK_TICKS);
 				var at = PaperServer.onMain(() -> guard.player().getLocation());
 				assertEquals(WalkStatus.ARRIVED, running.status,
 						"the walk across " + gate.name() + " from " + from.toVector() + " to " + to.toVector()
@@ -201,13 +202,13 @@ class Vi6ForcefieldWalkIT {
 			} finally {
 				var w = walk;
 				PaperServer.onMain(() -> {
-					if (w != null) {
-						HandlerList.unregisterAll(w);
-						w.walker.stop();
-					}
 					handler.removeField(gate.name());
 					saved.forEach((cell, data) -> cell.setBlockData(data, false));
 					release(held);
+					if (w != null) {
+						BotDriver.stop(List.of(w));
+						w.walker.stop();
+					}
 					return null;
 				});
 			}
