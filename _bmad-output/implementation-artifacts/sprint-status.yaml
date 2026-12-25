@@ -140,8 +140,8 @@ development_status:
   9-8-the-movement-physics-have-their-own-package: backlog
   9-9-the-guard-and-the-thief-have-their-own-brains: done
   9-10-the-roaming-brain-names-what-it-is-doing: done
-  9-11-the-bots-module-holds-no-test-switch-and-checks-its-reflection: in-progress
-  9-12-physics-measurements-run-only-on-request: in-progress
+  9-11-the-bots-module-holds-no-test-switch-and-checks-its-reflection: review
+  9-12-physics-measurements-run-only-on-request: review
   9-13-a-bots-keys-are-one-record: backlog
   9-14-the-bodys-size-and-the-heading-formula-have-one-source: backlog
   epic-9-retrospective: optional
