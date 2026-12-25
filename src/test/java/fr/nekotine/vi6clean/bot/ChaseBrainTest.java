@@ -17,13 +17,13 @@ class ChaseBrainTest {
 
 	/** The spot of an exit box's own cell: a thief leaves on the step into it. */
 	private static RoamAreas.ExitSpot inBox(double x, double y, double z) {
-		return new RoamAreas.ExitSpot(loc(x, y, z), null);
+		return new RoamAreas.ExitSpot("exit", loc(x, y, z), null);
 	}
 
 	/** A fallback spot outside the box, walked on through {@code through}. */
 	private static RoamAreas.ExitSpot fallback(double x, double y, double z, double throughX, double throughY,
 			double throughZ) {
-		return new RoamAreas.ExitSpot(loc(x, y, z), loc(throughX, throughY, throughZ));
+		return new RoamAreas.ExitSpot("exit", loc(x, y, z), loc(throughX, throughY, throughZ));
 	}
 
 	private static Location loc(double x, double y, double z) {

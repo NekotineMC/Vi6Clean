@@ -63,7 +63,7 @@ One bot serves both. It is our own fake player, built once in NekotineCore so ot
   - The body is written from scratch. [rs4t/egors-fakeplayer](https://github.com/rs4t/egors-fakeplayer) and other fake-player plugins are references only: no fork, no dependency.
   - Their direct `gameMode`/`setSelectedSlot`/`setShiftKeyDown` calls and Carpet features (chunk loading, auto-eat, follow, restart persistence) are not reproduced.
   - Any snippet copied verbatim keeps its MIT notice.
-- **Real handlers only.** Every input reaches the game through a real `ServerGamePacketListenerImpl.handleX` call with a real serverbound packet. That includes the commands a bot sends. There is no fabricated Bukkit event, no direct game-mode call, and no bot branch in game logic.
+- **Real handlers only.** Every input reaches the game through a real `ServerGamePacketListenerImpl.handleX` call with a real serverbound packet. That includes the commands and the chat messages a bot sends. There is no fabricated Bukkit event, no direct game-mode call, and no bot branch in game logic.
 - **Packets enter through the channel pipeline.** Every bot packet is written inbound into the fake connection's channel rather than handed straight to `handleX`. ProtocolLib inbound listeners (`ClientTrackModule`) therefore see bot packets exactly as they see human ones.
 - **The body confirms what a client confirms.**
   - One teleport ack per received position id, latest only, on the next tick, and never from inside `send()`. A matching id with nothing pending disconnects the bot.
@@ -107,7 +107,7 @@ One bot serves both. It is our own fake player, built once in NekotineCore so ot
 - **F3 path debug rendering.**
 - **Skins, crafted names, or passing as human.**
 - **Player-facing bot management UX.** Commands only.
-- **Chat sent by bots.**
+- **Conversation in chat.** Bots neither read nor answer chat. They speak only to say that they cannot play, or that they play degraded (amended 2026-12-25 with Story 8.3: the user asked for it on 2026-12-13, after thief bots stood still for a whole round and nothing told the players why).
 - **Difficulty tiers or bot-vs-bot matchmaking.**
 - **Anti-cheat compatibility.** The server is friends-only; cheating is not a concern.
 - **Machine-learning data generation.**
