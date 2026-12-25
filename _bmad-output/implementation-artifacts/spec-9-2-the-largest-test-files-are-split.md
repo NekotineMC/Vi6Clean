@@ -26,3 +26,52 @@ context: []
 - The list of test names (method and row) before and after is the same set, class names aside, all green.
 - A script shows that every line of the old unit test files is in one of the new ones, and that the new ones add only package, import, class and visibility lines. What it finds beyond that is listed here.
 - For the hop runner: the walks, tick by tick, are the same before and after on a temporary trace.
+
+## What was done
+
+### Unit tests
+
+A script moved whole members (Javadoc, annotations, body) and kept their order.
+
+| Class | Lines | Tests | Holds |
+|---|---|---|---|
+| `PathWalkerFixture` | 761 | | Fake world, body and finder, `Path`, `Hinted`, helpers several subjects use |
+| `PathWalkerTest` | about 2,100 | 101 | Cursor, paces, gap jumps, lines, partial floors, sneaking, drops and rewalks |
+| `PathWalkerClimbTest` | 743 | 35 | Ladders, vines, scaffolding |
+| `PathWalkerPostTest` | 978 | 42 | Posts, leaf edges |
+| `PathWalkerHopTest` | 2,392 | 92 | Hops and missed leaps, with the `Parkour` fixture and all its 67 uses |
+| `PathWalkerWaterTest` | 1,422 | 55 | Water, strays, breath |
+| `AStarSearchFixture` | 587 | | `Grid`, `Point`, searches, costs and checks several subjects use |
+| `AStarSearchTest` | about 1,750 | 84 | Walks, steps, drops, gap jumps, the search's bounds, deep drops |
+| `AStarSearchPostTest` | 544 | 32 | Posts |
+| `AStarSearchClimbTest` | 809 | 38 | Ladders, vines, scaffolding |
+| `AStarSearchHopTest` | 2,487 | 82 | Hops and the plates they use |
+| `AStarSearchWaterTest` | 723 | 32 | Water |
+
+The fixtures are abstract classes the tests extend, so no call changed.
+
+Item [79](../refactors/79-split-the-large-tests.md) says where the old lines went. Item [49](../refactors/49-walker-tests-with-real-moves.md) gives the test of each of its 67 lines, and item [76](../refactors/76-pin-the-hop-records.md) the tests of its own.
+
+### Hop runner
+
+`HopRunner` spawns the bodies, clears and searches a course, and walks it from the nine starts. Each test builds its courses, gives its starts and judges its walks. The three tests lose about 340 lines; the runner has 228.
+
+## Proofs
+
+| Proof | Result |
+|---|---|
+| Test names of `:core:test`, before and after, class names aside | the same 638, all green |
+| Every line of the two old files, by script | all there but for the departures below |
+| The same, word by word, line breaks aside | gone: 111 `private`, one class name. Added: class headers and two Javadocs |
+| Trace of the three hop classes: path, status, and exact position and view on each tick. 2,376 walks, 123,046 lines | old against old, and old against new twice: identical |
+| Failure messages, with the lowest height allowed raised by 9 so that every walk fails | the same text in the 9 tests, 2,358 walks |
+| `landing-ceiling/offered.txt` | unchanged |
+
+## Departures
+
+- `Point` is a record: its fields are private to its file. 25 lines outside the fixture read `p.x()` where they read `p.x`.
+- Spotless joined or broke again the lines this made shorter or longer: six declarations and one assertion.
+- `SOME_BLOCK` takes the class loader of `AStarSearchFixture`, not of `AStarSearchTest`.
+- Each fixture has a Javadoc of one sentence.
+- Four tests on hops left their section for the hop classes, so that their fixtures stay there: `aHopOffAClippedLeafPlateSeamsFromThePlateStill`, `aHopBrakingForAPlateInWaterKeepsItsBrake`, `aParkourLandingPastTheCursorIsNotTakenForAStray` and `noGapJumpTakesOffFromAClimbCell`.
+- The Javadoc of `AStarSearchTest` still lists the stories of subjects that moved: comments are not rewritten here.
