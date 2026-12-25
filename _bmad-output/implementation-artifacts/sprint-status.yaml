@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 25-12-2026 16:23
+last_updated: 25-12-2026 17:08
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -132,7 +132,7 @@ development_status:
   epic-9: in-progress
   9-1-the-bot-tests-fail-when-they-should: done
   9-2-the-largest-test-files-are-split: done
-  9-3-path-prices-are-tested-once: review
+  9-3-path-prices-are-tested-once: done
   9-4-the-path-carries-the-geometry-of-its-moves: in-progress
   9-5-the-walker-follows-a-list-of-points: backlog
   9-6-plain-paths-are-read-in-one-place: backlog
