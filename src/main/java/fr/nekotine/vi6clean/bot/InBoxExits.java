@@ -13,7 +13,7 @@ import fr.nekotine.vi6clean.map.Vi6Map;
  * exit spots} in an exit box's own cell. Exits with only a fallback spot are
  * left out, as exits with no spot are. Read once per map, when first needed.
  */
-final class InBoxExits {
+public final class InBoxExits {
 
 	/** The map whose spots are kept, or {@code null}. */
 	private @Nullable Vi6Map map;
@@ -21,7 +21,7 @@ final class InBoxExits {
 	private List<RoamAreas.ExitSpot> spots = List.of();
 
 	/** @return the in-box exit spots of {@code map}, by exit name */
-	List<RoamAreas.ExitSpot> spots(Vi6Map map, World world) {
+	public List<RoamAreas.ExitSpot> spots(Vi6Map map, World world) {
 		if (this.map != map) {
 			spots = inBoxSpots(RoamAreas.exitSpots(map, world));
 			this.map = map;

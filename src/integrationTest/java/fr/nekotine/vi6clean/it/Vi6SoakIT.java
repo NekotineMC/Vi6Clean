@@ -5,6 +5,7 @@ import static fr.nekotine.vi6clean.it.Vi6TestHooks.LONG_GAME_TIMEOUT_TICKS;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.LONG_LOST_DURATION;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.currentMap;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.dispatch;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.everyTick;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.gameEndedLines;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.savedFiles;
@@ -12,6 +13,7 @@ import static fr.nekotine.vi6clean.it.Vi6TestHooks.shortTimersWithoutKoths;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,16 +25,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scoreboard.Score;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -125,6 +129,7 @@ class Vi6SoakIT {
 			var firstFiles = new ArrayList<Path>();
 			var second = new GameRecord();
 			var secondStart = new ArrayList<String>();
+			var plugin = Ioc.resolve(JavaPlugin.class);
 			everyTick(() -> {
 				if (game().getPhaseMachine().getPhase(Vi6PhaseLobby.class) == null) {
 					return false;
@@ -135,7 +140,16 @@ class Vi6SoakIT {
 				assertTrue(firstFiles.stream().anyMatch(Files::exists), "no bot file saved before the second run");
 				assertCleanLog(capture);
 				capture.clear();
-				secondStart.addAll(dispatch("bot run 6 " + SECOND_SEED));
+				var names = firstBots.stream().map(Bot::name).toList();
+				names.forEach(name -> assertNotEquals(List.of(), onScoreboard(name), name + " is on no scoreboard"));
+				var firstJoin = new FirstJoin(names);
+				Bukkit.getPluginManager().registerEvents(firstJoin, plugin);
+				try {
+					secondStart.addAll(dispatch("bot run 6 " + SECOND_SEED));
+				} finally {
+					HandlerList.unregisterAll(firstJoin);
+				}
+				assertEquals(List.of(), firstJoin.left, "on the scoreboard, of the first run, as the second one joins");
 				// Checked in the same tick: the new bots have saved nothing yet
 				for (var file : firstFiles) {
 					assertFalse(Files.exists(file), "bot file left: " + file);
@@ -158,10 +172,6 @@ class Vi6SoakIT {
 					assertFalse(firstPlayers.stream().anyMatch(p -> p == player),
 							player.getName() + " of the first run is online");
 				}
-				var online = Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
-				var stale = game().getScoreboard().getEntries().stream()
-						.filter(e -> e.startsWith("Bot_") && !online.contains(e)).toList();
-				assertEquals(List.of(), stale, "scoreboard entries of bots gone");
 				return null;
 			});
 			second.awaitEnd(capture);
@@ -172,51 +182,39 @@ class Vi6SoakIT {
 	}
 
 	/**
-	 * Runs {@code condition} on the main thread every tick, from the next one,
-	 * until it returns {@code true}; fails after {@code timeoutTicks} ticks or with
-	 * what the condition threw. Unlike {@link PaperServer#awaitUntil}, which sleeps
-	 * between checks, it sees every tick's state.
-	 * <p>
-	 * Each check schedules the next as a new task: a task due in a tick runs after
-	 * the older ones, so a check sees what the game's own timers changed in that
-	 * tick before the bots tick. A repeating task, older than those timers, would
-	 * miss a lobby the looping run leaves on the next bot tick.
+	 * What the game's scoreboard holds of {@code names}, read as the first player
+	 * joins: the bots of a new run take the names of the last one's.
 	 */
-	private static void everyTick(Callable<Boolean> condition, int timeoutTicks) throws Exception {
-		var done = new CompletableFuture<Void>();
-		var plugin = Ioc.resolve(JavaPlugin.class);
-		var check = new Runnable() {
+	private static final class FirstJoin implements Listener {
 
-			private int ticks;
+		private final List<String> names;
 
-			@Override
-			public void run() {
-				try {
-					if (condition.call()) {
-						done.complete(null);
-					} else if (++ticks >= timeoutTicks) {
-						done.completeExceptionally(new AssertionError("not met within " + timeoutTicks + " ticks"));
-					} else {
-						Bukkit.getScheduler().runTaskLater(plugin, this, 1);
-					}
-				} catch (Throwable t) {
-					done.completeExceptionally(t);
-				}
-			}
-		};
-		Bukkit.getScheduler().runTask(plugin, check);
-		try {
-			// Wall-clock guard in case the server stops ticking
-			done.get(timeoutTicks * 500L, TimeUnit.MILLISECONDS);
-		} catch (ExecutionException e) {
-			if (e.getCause() instanceof Exception cause) {
-				throw cause;
-			}
-			if (e.getCause() instanceof Error cause) {
-				throw cause;
-			}
-			throw e;
+		/** {@code null} until a player joins. */
+		private @Nullable List<String> left;
+
+		FirstJoin(List<String> names) {
+			this.names = names;
 		}
+
+		@EventHandler(priority = EventPriority.LOWEST)
+		public void onJoin(PlayerJoinEvent event) {
+			if (left == null) {
+				left = names.stream().flatMap(name -> onScoreboard(name).stream()).toList();
+			}
+		}
+	}
+
+	/** @return the scores and the team of {@code name}; main thread only */
+	private static List<String> onScoreboard(String name) {
+		var scoreboard = game().getScoreboard();
+		var found = new ArrayList<String>();
+		scoreboard.getScores(name).stream().filter(Score::isScoreSet)
+				.forEach(score -> found.add(name + " has a score in " + score.getObjective().getName()));
+		var team = scoreboard.getEntryTeam(name);
+		if (team != null) {
+			found.add(name + " is in team " + team.getName());
+		}
+		return found;
 	}
 
 	private static void assertStarted(LogCapture capture, List<String> out, int count, long seed) {

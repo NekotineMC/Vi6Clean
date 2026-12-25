@@ -7,13 +7,13 @@ import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6Fights.NEAR;
 import static fr.nekotine.vi6clean.it.Vi6Fights.blocked;
 import static fr.nekotine.vi6clean.it.Vi6Fights.cancel;
+import static fr.nekotine.vi6clean.it.Vi6Fights.exitSpots;
 import static fr.nekotine.vi6clean.it.Vi6Fights.guardAnchor;
 import static fr.nekotine.vi6clean.it.Vi6Fights.install;
 import static fr.nekotine.vi6clean.it.Vi6Fights.nearestExit;
 import static fr.nekotine.vi6clean.it.Vi6Fights.placeBeyondRange;
 import static fr.nekotine.vi6clean.it.Vi6Fights.placeThief;
 import static fr.nekotine.vi6clean.it.Vi6Fights.round;
-import static fr.nekotine.vi6clean.it.Vi6Fights.spotOf;
 import static fr.nekotine.vi6clean.it.Vi6Fights.spots;
 import static fr.nekotine.vi6clean.it.Vi6Fights.watch;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
@@ -109,8 +109,11 @@ class Vi6ChaseIT {
 	 */
 	private static final double LOOK_SLACK = 15;
 
-	/** Where a thief out of reach must be, from the guard, in blocks. */
-	private static final double FAR = GuardBrain.ENGAGE_RANGE + 13;
+	/**
+	 * How far from the guard a lost thief must be, in blocks: out of range even if
+	 * the guard ran straight at it, under 0.4 block a tick, until it gives up.
+	 */
+	private static final double FAR = GuardBrain.ENGAGE_RANGE + GuardBrain.LOSE_TICKS * 0.4;
 
 	@BeforeEach
 	@AfterEach
@@ -257,11 +260,12 @@ class Vi6ChaseIT {
 	}
 
 	@Test
-	void theSameSeedPicksTheSameOfTwoThieves() throws Exception {
-		var first = pickOfTwo(42);
+	void theSeedPicksOneOfTwoThieves() throws Exception {
+		assertEquals("Hook_3", pickOfTwo(42), "seed 42");
 		Vi6TestHooks.reset();
-		var second = pickOfTwo(42);
-		assertEquals(first, second, "the guard picked another thief with the same seed");
+		assertEquals("Hook_3", pickOfTwo(42), "seed 42 again");
+		Vi6TestHooks.reset();
+		assertEquals("Hook_2", pickOfTwo(-1), "seed -1");
 	}
 
 	/** @return the name of the thief the guard engaged among two in its sight */
@@ -329,24 +333,22 @@ class Vi6ChaseIT {
 			var thief = fight.thief().player();
 			var first = PaperServer.onMain(() -> {
 				var exit = nearestExit(thief.getLocation());
-				assertEquals(spotOf(exit), chase.guard().retreat(), "retreat point, nearest exit " + exit);
+				assertEquals(exit.location(), chase.guard().retreat(), "retreat point, nearest exit " + exit.exit());
 				return exit;
 			});
 			// Near another exit, out of every exit box: the thief stays inside
 			var moveTo = PaperServer.onMain(() -> {
-				var names = new ArrayList<>(map().getExits().keySet());
-				names.sort(Comparator.naturalOrder());
-				for (var name : names) {
-					if (name.equals(first)) {
+				for (var exit : exitSpots()) {
+					if (exit.equals(first)) {
 						continue;
 					}
-					for (var spot : spots(spotOf(name), 1.5, 6)) {
-						if (name.equals(nearestExit(spot))) {
+					for (var spot : spots(exit.location(), 1.5, 6)) {
+						if (exit.equals(nearestExit(spot))) {
 							return spot;
 						}
 					}
 				}
-				throw new IllegalStateException("no spot near an exit other than " + first);
+				throw new IllegalStateException("no spot near an exit other than " + first.exit());
 			});
 			Vi6TestHooks.place(thief, moveTo);
 			// The retreat follows the thief only in sight: a guard that lost it searches
@@ -359,8 +361,8 @@ class Vi6ChaseIT {
 				assertFalse(inMapWrapper(thief).hasLeft(), "the thief left");
 				return nearestExit(thief.getLocation());
 			});
-			assertFalse(first.equals(second), "the thief is still nearest " + first);
-			PaperServer.awaitUntil(() -> spotOf(second).equals(chase.guard().retreat()), DISENGAGE_TICKS);
+			assertFalse(first.equals(second), "the thief is still nearest " + first.exit());
+			PaperServer.awaitUntil(() -> second.location().equals(chase.guard().retreat()), DISENGAGE_TICKS);
 			assertCleanLog(capture);
 		}
 	}
@@ -372,7 +374,7 @@ class Vi6ChaseIT {
 			var thief = round.thieves().getFirst();
 			enterMap(thief, round.spawn());
 			placeBeyondRange(round.guard(), thief);
-			var chase = chaseWith(round.guard());
+			selectOtherSlot(round.guard());
 			var guardPlayer = round.guard().player();
 			var thiefPlayer = thief.player();
 			// The guard roams meanwhile: it may come within range, and engage only then
@@ -380,17 +382,22 @@ class Vi6ChaseIT {
 			int[] farTicks = {0};
 			var wasEngaged = new boolean[1];
 			var engaged = new String[1];
-			var watcher = watch(() -> {
-				boolean now = chase.guard().target() != null;
-				boolean starts = now && !wasEngaged[0];
-				wasEngaged[0] = now;
-				if (guardPlayer.getLocation().distance(thiefPlayer.getLocation()) <= GuardBrain.ENGAGE_RANGE + 0.5) {
-					return;
-				}
-				farTicks[0]++;
-				if (starts && engaged[0] == null) {
-					engaged[0] = "engaged at tick " + Bukkit.getCurrentTick() + " beyond range";
-				}
+			// Watched from the brain's first tick on
+			var watcher = PaperServer.onMain(() -> {
+				var chase = install(round.guard());
+				return watch(() -> {
+					boolean now = chase.guard().target() != null;
+					boolean starts = now && !wasEngaged[0];
+					wasEngaged[0] = now;
+					if (guardPlayer.getLocation().distance(thiefPlayer.getLocation()) <= GuardBrain.ENGAGE_RANGE
+							+ 0.5) {
+						return;
+					}
+					farTicks[0]++;
+					if (starts && engaged[0] == null) {
+						engaged[0] = "engaged at tick " + Bukkit.getCurrentTick() + " beyond range";
+					}
+				});
 			});
 			try {
 				PaperServer.awaitTicks(IGNORE_TICKS);
@@ -412,22 +419,27 @@ class Vi6ChaseIT {
 			placeThief(round.guard(), thief,
 					PaperServer.onMain(() -> spots(guardAnchor(round), 3, GuardBrain.ENGAGE_RANGE - 2)), false,
 					List.of());
-			var chase = chaseWith(round.guard());
+			selectOtherSlot(round.guard());
 			var guardPlayer = round.guard().player();
 			var thiefPlayer = thief.player();
 			// The guard roams meanwhile: it may come into sight, and engage only then
 			var sightSeen = new boolean[1];
 			int[] blindTicks = {0};
 			var engaged = new String[1];
-			var watcher = watch(() -> {
-				sightSeen[0] |= guardPlayer.hasLineOfSight(thiefPlayer);
-				if (chase.guard().target() != null) {
-					if (!sightSeen[0] && engaged[0] == null) {
-						engaged[0] = "engaged at tick " + Bukkit.getCurrentTick() + " with the thief never in sight";
+			// Watched from the brain's first tick on
+			var watcher = PaperServer.onMain(() -> {
+				var chase = install(round.guard());
+				return watch(() -> {
+					sightSeen[0] |= guardPlayer.hasLineOfSight(thiefPlayer);
+					if (chase.guard().target() != null) {
+						if (!sightSeen[0] && engaged[0] == null) {
+							engaged[0] = "engaged at tick " + Bukkit.getCurrentTick()
+									+ " with the thief never in sight";
+						}
+					} else if (!sightSeen[0]) {
+						blindTicks[0]++;
 					}
-				} else if (!sightSeen[0]) {
-					blindTicks[0]++;
-				}
+				});
 			});
 			try {
 				PaperServer.awaitTicks(IGNORE_TICKS);
@@ -1030,17 +1042,6 @@ class Vi6ChaseIT {
 			var fight = fight(0);
 			var chase = fight.chase();
 			var thief = fight.thief();
-			var far = PaperServer.onMain(() -> {
-				var from = fight.round().guard().player().getLocation();
-				var candidates = new ArrayList<Location>();
-				candidates.addAll(Vi6TestHooks.guardSpawns());
-				map().getArtefacts().values()
-						.forEach(a -> candidates.add(Vi6MapSpots.standableSpot(a.getBoundingBox(), null)));
-				var farthest = candidates.stream().max(Comparator.comparingDouble(l -> l.distance(from))).orElseThrow();
-				assertTrue(farthest.distance(from) >= FAR,
-						"no spot " + FAR + " blocks from the guard, farthest " + farthest.distance(from));
-				return farthest;
-			});
 			int[] lostAt = {-1};
 			int[] droppedAt = {-1};
 			var watcher = watch(() -> {
@@ -1050,7 +1051,16 @@ class Vi6ChaseIT {
 			});
 			try {
 				PaperServer.onMain(() -> {
-					assertTrue(thief.player().teleport(far), "teleport refused");
+					var from = fight.round().guard().player().getLocation();
+					var candidates = new ArrayList<Location>();
+					candidates.addAll(Vi6TestHooks.guardSpawns());
+					map().getArtefacts().values()
+							.forEach(a -> candidates.add(Vi6MapSpots.standableSpot(a.getBoundingBox(), null)));
+					var farthest = candidates.stream().max(Comparator.comparingDouble(l -> l.distance(from)))
+							.orElseThrow();
+					assertTrue(farthest.distance(from) >= FAR,
+							"no spot " + FAR + " blocks from the guard, farthest " + farthest.distance(from));
+					assertTrue(thief.player().teleport(farthest), "teleport refused");
 					lostAt[0] = Bukkit.getCurrentTick();
 					return null;
 				});

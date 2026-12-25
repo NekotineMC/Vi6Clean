@@ -25,7 +25,7 @@ import fr.nekotine.vi6clean.map.koth.Koth;
 /**
  * The map areas roaming bots walk between, and the pick of the next one.
  */
-final class RoamAreas {
+public final class RoamAreas {
 
 	private RoamAreas() {
 	}
@@ -95,7 +95,7 @@ final class RoamAreas {
 	 * name; exits with no spot are skipped. {@code null} collections and entries
 	 * count as none. Main thread only.
 	 */
-	static List<ExitSpot> exitSpots(Vi6Map map, World world) {
+	public static List<ExitSpot> exitSpots(Vi6Map map, World world) {
 		var spots = new ArrayList<ExitSpot>();
 		var exits = map.getExits();
 		if (exits != null) {
@@ -116,7 +116,7 @@ final class RoamAreas {
 	 * spot is outside the box (a {@link #exitFallback fallback}), {@code null} when
 	 * the spot is one of the box's own cells.
 	 */
-	record ExitSpot(String exit, Location location, @Nullable Location through) {
+	public record ExitSpot(String exit, Location location, @Nullable Location through) {
 	}
 
 	/**

@@ -16,7 +16,6 @@ import java.util.function.Consumer;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -33,7 +32,9 @@ import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
 import fr.nekotine.vi6clean.bot.GuardBrain;
+import fr.nekotine.vi6clean.bot.InBoxExits;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
+import fr.nekotine.vi6clean.bot.RoamAreas;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.configuration.InfiltrationPhaseConfig;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
@@ -214,64 +215,26 @@ final class Vi6Fights {
 	}
 
 	/**
-	 * @return the standable spot of {@code box}, as {@code RoamAreas.standableSpot}
-	 *         finds it, or {@code null} without one; main thread only
+	 * @return the exit spots a chase brain fights and flees by, by exit name; main
+	 *         thread only
 	 */
-	static @Nullable Location exitSpot(World world, BoundingBox box) {
-		var centre = box.getCenter();
-		var columns = new ArrayList<int[]>();
-		for (int x = (int) Math.floor(box.getMinX()); x < box.getMaxX(); x++) {
-			for (int z = (int) Math.floor(box.getMinZ()); z < box.getMaxZ(); z++) {
-				double cx = x + 0.5;
-				double cz = z + 0.5;
-				if (cx >= box.getMinX() && cx < box.getMaxX() && cz >= box.getMinZ() && cz < box.getMaxZ()) {
-					columns.add(new int[]{x, z});
-				}
-			}
-		}
-		columns.sort(Comparator
-				.comparingDouble(
-						(int[] c) -> Math.pow(c[0] + 0.5 - centre.getX(), 2) + Math.pow(c[1] + 0.5 - centre.getZ(), 2))
-				.thenComparingInt(c -> c[0]).thenComparingInt(c -> c[1]));
-		for (var column : columns) {
-			for (int y = (int) Math.ceil(box.getMinY()); y < box.getMaxY(); y++) {
-				var feet = world.getBlockAt(column[0], y, column[1]);
-				if (feet.getRelative(BlockFace.DOWN).getType().isSolid() && Vi6MapSpots.passable(feet)
-						&& Vi6MapSpots.passable(feet.getRelative(BlockFace.UP))) {
-					return new Location(world, column[0] + 0.5, y, column[1] + 0.5);
-				}
-			}
-		}
-		return null;
+	static List<RoamAreas.ExitSpot> exitSpots() {
+		return new InBoxExits().spots(map(), game().getWorld());
 	}
 
 	/**
-	 * @return the name of the exit whose spot is nearest {@code from}, ties by
-	 *         name, among the exits with a spot; main thread only
+	 * @return the exit spot nearest {@code from}, ties by exit name; main thread
+	 *         only
 	 */
-	static String nearestExit(Location from) {
-		var world = game().getWorld();
-		String nearest = null;
-		double best = Double.POSITIVE_INFINITY;
-		var names = new ArrayList<>(map().getExits().keySet());
-		names.sort(Comparator.naturalOrder());
-		for (var name : names) {
-			var spot = exitSpot(world, map().getExits().get(name));
-			if (spot == null) {
-				continue;
-			}
-			double d = spot.distanceSquared(from);
-			if (d < best) {
-				best = d;
-				nearest = name;
-			}
-		}
-		return Objects.requireNonNull(nearest, "the map has no exit");
+	static RoamAreas.ExitSpot nearestExit(Location from) {
+		return exitSpots().stream().min(Comparator.comparingDouble(s -> s.location().distanceSquared(from)))
+				.orElseThrow(() -> new IllegalStateException("the map has no exit"));
 	}
 
-	/** @return the standable spot of the exit {@code exit}; main thread only */
+	/** @return the spot of the exit {@code exit}; main thread only */
 	static Location spotOf(String exit) {
-		return Objects.requireNonNull(exitSpot(game().getWorld(), map().getExits().get(exit)), "no spot in " + exit);
+		return exitSpots().stream().filter(s -> s.exit().equals(exit)).findFirst()
+				.orElseThrow(() -> new IllegalStateException("no spot in " + exit)).location();
 	}
 
 	/**

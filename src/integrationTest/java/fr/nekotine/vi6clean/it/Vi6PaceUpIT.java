@@ -58,6 +58,7 @@ import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.BotBrain;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
+import fr.nekotine.vi6clean.bot.RoamAreas;
 import fr.nekotine.vi6clean.bot.RoamingBrain;
 import fr.nekotine.vi6clean.bot.Vi6PathRules;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
@@ -203,34 +204,21 @@ class Vi6PaceUpIT {
 		return new Cell(at.getBlockX(), at.getBlockY(), at.getBlockZ());
 	}
 
-	/** Calls a package-private static method of {@code RoamAreas}. */
-	private static List<?> roamAreas(String method) {
-		try {
-			var type = Vi6PathRules.class.getClassLoader().loadClass("fr.nekotine.vi6clean.bot.RoamAreas");
-			var call = type.getDeclaredMethod(method, Vi6Map.class, World.class);
-			call.setAccessible(true);
-			return (List<?>) call.invoke(null, map(), game().getWorld());
-		} catch (ReflectiveOperationException e) {
-			throw new IllegalStateException("RoamAreas." + method + " is not callable", e);
-		}
-	}
-
 	/** @return the goals a roaming brain draws from, in order; main thread only */
 	static List<Cell> areas() {
-		return roamAreas("areas").stream().map(area -> cell((Location) area)).toList();
+		try {
+			var areas = RoamAreas.class.getDeclaredMethod("areas", Vi6Map.class, World.class);
+			areas.setAccessible(true);
+			return ((List<?>) areas.invoke(null, map(), game().getWorld())).stream().map(area -> cell((Location) area))
+					.toList();
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException("RoamAreas.areas is not callable", e);
+		}
 	}
 
 	/** @return where a leaving thief walks, one per exit; main thread only */
 	static List<Cell> exitSpots() {
-		return roamAreas("exitSpots").stream().map(spot -> {
-			try {
-				var location = spot.getClass().getDeclaredMethod("location");
-				location.setAccessible(true);
-				return cell((Location) location.invoke(spot));
-			} catch (ReflectiveOperationException e) {
-				throw new IllegalStateException("ExitSpot.location is not callable", e);
-			}
-		}).toList();
+		return RoamAreas.exitSpots(map(), game().getWorld()).stream().map(spot -> cell(spot.location())).toList();
 	}
 
 	/**

@@ -1,5 +1,6 @@
 package fr.nekotine.vi6clean.it;
 
+import static fr.nekotine.vi6clean.it.InstantFinder.instantFinder;
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.passable;
@@ -13,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 import fr.nekotine.core.bot.Bot;
-import fr.nekotine.core.bot.BotTickEvent;
 import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathRule;
@@ -35,8 +35,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Wall;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -105,17 +103,11 @@ class Vi6PostLedgeIT {
 	private static final int MARGIN = AStarPathFinder.DEFAULT_MARGIN;
 
 	/**
-	 * Ticks the walk may take, path searches included: 15 blocks of ledge, plus the
-	 * span of each async search at the harness's 1000 TPS (a walker waiting for a
-	 * path gives up on its own after {@link PathWalker#DEFAULT_STUCK_TICKS}). Well
-	 * under the 300 s lost timer
+	 * Ticks the walk may take: 15 blocks of ledge. Well under the 300 s lost timer
 	 * {@link Vi6Fights#round(int, java.util.function.Consumer)} sets, so the round
 	 * cannot end on it mid-walk.
 	 */
 	private static final int WALK_TICKS = 1200;
-
-	/** Ticks the A* probe may take to land: its search is async, like a walk's. */
-	private static final int PROBE_TICKS = 600;
 
 	@BeforeEach
 	@AfterEach
@@ -133,7 +125,7 @@ class Vi6PostLedgeIT {
 	}
 
 	/** Ticks the walker from the bot's tick event and records where it stands. */
-	private static final class Walk implements Listener {
+	private static final class Walk extends BotDriver {
 
 		final Bot bot;
 		final PathWalker walker;
@@ -154,9 +146,9 @@ class Vi6PostLedgeIT {
 			this.walker = new PathWalker(bot.body());
 		}
 
-		@EventHandler
-		public void onTick(BotTickEvent event) {
-			if (event.getBot() != bot) {
+		@Override
+		protected void tick(Bot ticked) {
+			if (ticked != bot) {
 				return;
 			}
 			var at = bot.player().getLocation();
@@ -173,6 +165,10 @@ class Vi6PostLedgeIT {
 					planned.add(point.getBlockX() + " " + point.getBlockY() + " " + point.getBlockZ());
 				}
 			}
+		}
+
+		boolean done() {
+			return failed() || status != WalkStatus.WALKING;
 		}
 
 		@EventHandler
@@ -199,8 +195,7 @@ class Vi6PostLedgeIT {
 			var round = Vi6Fights.round(1);
 			var bot = round.guard();
 			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
-			PathFinder finder = PaperServer.onMain(() -> new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class),
-					MARGIN, AStarPathFinder.DEFAULT_NODE_BUDGET));
+			var finder = instantFinder(MARGIN);
 			// A search reads an unloaded chunk as impassable: hold the ledge's chunks
 			var held = PaperServer.onMain(
 					() -> hold(ledge(PROBE_X, LEDGE_Y, LEDGE_Z), ledge(EAST_LIMIT_X, LEDGE_Y, LEDGE_Z), MARGIN));
@@ -226,7 +221,7 @@ class Vi6PostLedgeIT {
 					});
 					var running = walk;
 					try {
-						PaperServer.awaitUntil(() -> running.status != WalkStatus.WALKING, WALK_TICKS);
+						PaperServer.awaitUntil(running::done, WALK_TICKS);
 					} catch (AssertionError e) {
 						var at = PaperServer.onMain(() -> bot.player().getLocation());
 						throw new AssertionError("the bot never finished walking the Camion ledge from "
@@ -293,7 +288,7 @@ class Vi6PostLedgeIT {
 					var w = walk;
 					PaperServer.onMain(() -> {
 						if (w != null) {
-							HandlerList.unregisterAll(w);
+							BotDriver.stop(List.of(w));
 							w.walker.stop();
 						}
 						return null;
@@ -364,11 +359,8 @@ class Vi6PostLedgeIT {
 			return new Entry(standable, "the first standable cell east of the x " + EAST_POST_X + " column");
 		}
 		// No cell to stand on east of the column: ask the search how far east it comes
-		var probe = PaperServer.onMain(() -> finder.find(ledge(PROBE_X, LEDGE_Y, LEDGE_Z),
-				ledge(EAST_LIMIT_X, LEDGE_Y, LEDGE_Z), PathRule.ANY, Pace.FASTEST));
-		// The finder completes its future on the main thread: wait it out in ticks
-		PaperServer.awaitUntil(probe::isDone, PROBE_TICKS);
-		var path = probe.join();
+		var path = PaperServer.onMain(() -> finder.find(ledge(PROBE_X, LEDGE_Y, LEDGE_Z),
+				ledge(EAST_LIMIT_X, LEDGE_Y, LEDGE_Z), PathRule.ANY, Pace.FASTEST).join());
 		var reached = furthestEast(path);
 		assertNotNull(reached,
 				"the Camion ledge has no east entry: no standable cell east of the x " + EAST_POST_X
@@ -380,7 +372,7 @@ class Vi6PostLedgeIT {
 
 	/**
 	 * @return whether a body stands at {@code feet}: solid below, room for feet and
-	 *         head, as {@link Vi6Fights#exitSpot} finds its spots
+	 *         head
 	 */
 	private static boolean standable(Block feet) {
 		return feet.getRelative(BlockFace.DOWN).getType().isSolid() && passable(feet)

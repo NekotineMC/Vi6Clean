@@ -1,5 +1,6 @@
 package fr.nekotine.vi6clean.it;
 
+import static fr.nekotine.vi6clean.it.InstantFinder.instantFinder;
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.passable;
@@ -13,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 import fr.nekotine.core.bot.Bot;
-import fr.nekotine.core.bot.BotTickEvent;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.navigation.HintedPathResult;
 import fr.nekotine.core.navigation.Pace;
@@ -37,7 +37,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import org.bukkit.Bukkit;
@@ -49,8 +48,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.AfterEach;
@@ -205,7 +202,7 @@ class Vi6ParkourIT {
 	}
 
 	/** Ticks the walker from the bot's tick event and records what it followed. */
-	private static final class Walk implements Listener {
+	private static final class Walk extends BotDriver {
 
 		final Bot bot;
 		final PathWalker walker;
@@ -226,9 +223,9 @@ class Vi6ParkourIT {
 			this.walker = new PathWalker(bot.body());
 		}
 
-		@EventHandler
-		public void onTick(BotTickEvent event) {
-			if (event.getBot() != bot) {
+		@Override
+		protected void tick(Bot ticked) {
+			if (ticked != bot) {
 				return;
 			}
 			var at = bot.player().getLocation();
@@ -254,6 +251,10 @@ class Vi6ParkourIT {
 					}
 				}
 			}
+		}
+
+		boolean done() {
+			return failed() || status != WalkStatus.WALKING;
 		}
 
 		@EventHandler
@@ -331,7 +332,7 @@ class Vi6ParkourIT {
 			Pace pace, Vector along) throws Exception {
 		try (var capture = new LogCapture()) {
 			var bot = Vi6Fights.round(1).guard();
-			var finder = finder();
+			var finder = instantFinder(MARGIN);
 			var first = PaperServer.onMain(start::get);
 			var goal = PaperServer.onMain(() -> to.feet(game().getWorld()));
 			var held = PaperServer.onMain(() -> hold(first, goal, MARGIN));
@@ -342,8 +343,7 @@ class Vi6ParkourIT {
 					Vi6TestHooks.place(bot.player(), from);
 					PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
 					var path = PaperServer
-							.onMain(() -> finder.find(from, goal, rule.get(), pace, bot.body().getStepHeight()))
-							.get(20, TimeUnit.SECONDS);
+							.onMain(() -> finder.find(from, goal, rule.get(), pace, bot.body().getStepHeight()).join());
 					assertTrue(path.canReachFinalPoint(), "no way from " + from.toVector() + ": " + withMoves(path));
 					var walk = PaperServer.onMain(() -> {
 						Ioc.resolve(WrappingModule.class).getWrapper(bot.player(), InMapPhasePlayerWrapper.class)
@@ -356,10 +356,10 @@ class Vi6ParkourIT {
 						return w;
 					});
 					try {
-						PaperServer.awaitUntil(() -> walk.status != WalkStatus.WALKING, WALK_TICKS);
+						PaperServer.awaitUntil(walk::done, WALK_TICKS);
 					} finally {
 						PaperServer.onMain(() -> {
-							HandlerList.unregisterAll(walk);
+							BotDriver.stop(List.of(walk));
 							walk.walker.stop();
 							return null;
 						});
@@ -429,7 +429,7 @@ class Vi6ParkourIT {
 		try (var capture = new LogCapture()) {
 			var round = Vi6Fights.round(1);
 			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
-			var finder = finder();
+			var finder = instantFinder(MARGIN);
 			var held = PaperServer.onMain(() -> hold(SECRET_REGION.from().feet(game().getWorld()),
 					SECRET_REGION.to().feet(game().getWorld()), MARGIN));
 			try {
@@ -461,7 +461,7 @@ class Vi6ParkourIT {
 		try (var capture = new LogCapture()) {
 			var round = Vi6Fights.round(1);
 			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
-			var finder = finder();
+			var finder = instantFinder(MARGIN);
 			var held = PaperServer.onMain(() -> hold(SECRET_REGION.from().feet(game().getWorld()),
 					SECRET_REGION.to().feet(game().getWorld()), MARGIN));
 			try {
@@ -550,7 +550,7 @@ class Vi6ParkourIT {
 			}
 			var bot = round.guard();
 			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
-			var finder = finder();
+			var finder = instantFinder(MARGIN);
 			// The route's cells, the legs and the exit box checked on the main thread,
 			// where the live world is read and its chunks loaded.
 			var legGoals = new ArrayList<Location>();
@@ -596,7 +596,7 @@ class Vi6ParkourIT {
 						return w;
 					});
 					try {
-						PaperServer.awaitUntil(() -> walk.status != WalkStatus.WALKING, WALK_TICKS);
+						PaperServer.awaitUntil(walk::done, WALK_TICKS);
 					} catch (AssertionError e) {
 						var at = PaperServer.onMain(() -> bot.player().getLocation());
 						throw new AssertionError("the bot never finished leg " + i + " " + route.legs().get(i) + " of "
@@ -604,7 +604,7 @@ class Vi6ParkourIT {
 								+ region, e);
 					} finally {
 						PaperServer.onMain(() -> {
-							HandlerList.unregisterAll(walk);
+							BotDriver.stop(List.of(walk));
 							walk.walker.stop();
 							return null;
 						});
@@ -693,11 +693,6 @@ class Vi6ParkourIT {
 		return Vi6PathRules.thiefInside(map(), true);
 	}
 
-	private static PathFinder finder() throws Exception {
-		return PaperServer.onMain(() -> new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class), MARGIN,
-				AStarPathFinder.DEFAULT_NODE_BUDGET));
-	}
-
 	/**
 	 * One search at {@code pace} and {@code bot}'s step height under the thieves'
 	 * exit rule, its chunks held.
@@ -706,8 +701,7 @@ class Vi6ParkourIT {
 			throws Exception {
 		var held = PaperServer.onMain(() -> hold(from, to, MARGIN));
 		try {
-			return PaperServer.onMain(() -> finder.find(from, to, leaving(), pace, bot.body().getStepHeight())).get(20,
-					TimeUnit.SECONDS);
+			return PaperServer.onMain(() -> finder.find(from, to, leaving(), pace, bot.body().getStepHeight()).join());
 		} finally {
 			PaperServer.onMain(() -> {
 				release(held);

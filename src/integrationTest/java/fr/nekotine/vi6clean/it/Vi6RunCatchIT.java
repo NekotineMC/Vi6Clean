@@ -8,7 +8,6 @@ import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.GAME_TIMEOUT_TICKS;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.LONG_GAME_TIMEOUT_TICKS;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.LONG_LOST_DURATION;
-import static fr.nekotine.vi6clean.it.Vi6TestHooks.awaitPhase;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.gameEndedLines;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.run;
@@ -93,7 +92,7 @@ class Vi6RunCatchIT {
 			var out = run("bot run 4 " + SEED);
 			assertEquals(1, out.size(), "start output: " + out);
 			assertTrue(out.getFirst().startsWith("Run démarré: 4 bot(s)"), out.getFirst());
-			int infiltrationAt = awaitPhase(Vi6PhaseInfiltration.class, GAME_TIMEOUT_TICKS);
+			int infiltrationAt = capture.phaseStart(Vi6PhaseInfiltration.class, GAME_TIMEOUT_TICKS);
 
 			// The first guard and thief by name. Every bot is held idle while they are
 			// placed, and the others until the catch: only this guard may kill the thief

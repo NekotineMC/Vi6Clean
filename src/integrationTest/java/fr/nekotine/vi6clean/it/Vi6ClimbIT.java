@@ -1,10 +1,12 @@
 package fr.nekotine.vi6clean.it;
 
+import static fr.nekotine.vi6clean.it.InstantFinder.instantFinder;
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.passable;
 import static fr.nekotine.vi6clean.it.Vi6PathRulesIT.hold;
 import static fr.nekotine.vi6clean.it.Vi6PathRulesIT.release;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.everyTick;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -13,11 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 import fr.nekotine.core.bot.Bot;
-import fr.nekotine.core.bot.BotTickEvent;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.navigation.HintedPathResult;
 import fr.nekotine.core.navigation.Pace;
-import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathMove;
 import fr.nekotine.core.navigation.PathRule;
 import fr.nekotine.core.navigation.PathWalker;
@@ -31,7 +31,6 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 import io.papermc.paper.event.player.PlayerFailMoveEvent;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -48,8 +47,6 @@ import org.bukkit.block.data.type.Scaffolding;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -68,8 +65,9 @@ import org.junit.jupiter.api.Test;
  * <li>the Camion's vines, from the ledge's east entry {@code 119 14 142} (as
  * {@link Vi6PostLedgeIT}) or pressed into the vine at {@code 104 15 142}, out
  * onto {@code 103 16 143} and inside the Camion exit box to the spot
- * {@link #brainSpot} picks (the box is x 102..103 as a {@link BoundingBox}, so
- * column 103's centre sits outside it and only column 102 qualifies);</li>
+ * {@link Vi6Fights#spotOf} gives (the box is x 102..103 as a
+ * {@link BoundingBox}, so column 103's centre sits outside it and only column
+ * 102 qualifies);</li>
  * <li>the Hangar's two ladders: from the floor south of {@code 130 9 106}, up
  * that column to the wall top at {@code 130 14 105}, across the corner into
  * {@code 129 14 106} -- the second column's foot, hung over an open trapdoor on
@@ -170,13 +168,10 @@ class Vi6ClimbIT {
 	private static final int MARGIN = AStarPathFinder.DEFAULT_MARGIN;
 
 	/**
-	 * Ticks the walk may take, path searches included: the ledge's 15 blocks of
-	 * {@link Vi6PostLedgeIT}, plus the climb of a 4- to 5-block column at climbing
-	 * speed and the span of each async search at the harness's 1000 TPS (a walker
-	 * waiting for a path gives up on its own after
-	 * {@link PathWalker#DEFAULT_STUCK_TICKS}). Well under the 300 s lost timer
-	 * {@link Vi6Fights#round(int, java.util.function.Consumer)} sets, so the round
-	 * cannot end on it mid-walk.
+	 * Ticks the walk may take: the ledge's 15 blocks of {@link Vi6PostLedgeIT},
+	 * plus the climb of a 4- to 5-block column at climbing speed. Well under the
+	 * 300 s lost timer {@link Vi6Fights#round(int, java.util.function.Consumer)}
+	 * sets, so the round cannot end on it mid-walk.
 	 */
 	private static final int WALK_TICKS = 1800;
 
@@ -431,7 +426,7 @@ class Vi6ClimbIT {
 	}
 
 	/** Ticks the walker from the bot's tick event and records what it followed. */
-	private static final class Walk implements Listener {
+	private static final class Walk extends BotDriver {
 
 		final Bot bot;
 		final PathWalker walker;
@@ -467,9 +462,9 @@ class Vi6ClimbIT {
 			this.walker = new PathWalker(bot.body());
 		}
 
-		@EventHandler
-		public void onTick(BotTickEvent event) {
-			if (event.getBot() != bot) {
+		@Override
+		protected void tick(Bot ticked) {
+			if (ticked != bot) {
 				return;
 			}
 			var at = bot.player().getLocation();
@@ -499,6 +494,10 @@ class Vi6ClimbIT {
 					}
 				}
 			}
+		}
+
+		boolean done() {
+			return failed() || status != WalkStatus.WALKING;
 		}
 
 		@EventHandler
@@ -581,8 +580,7 @@ class Vi6ClimbIT {
 			var round = Vi6Fights.round(1);
 			var bot = round.guard();
 			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
-			PathFinder finder = PaperServer.onMain(() -> new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class),
-					MARGIN, AStarPathFinder.DEFAULT_NODE_BUDGET));
+			var finder = instantFinder(MARGIN);
 			var startAt = PaperServer.onMain(() -> route.start.feet(game().getWorld()));
 			// The route's cells, the goal and its box checked and logged before
 			// walking: checkRoute loads the world's own chunks, on the main thread.
@@ -594,18 +592,22 @@ class Vi6ClimbIT {
 			var held = PaperServer.onMain(() -> hold(startAt, goal, MARGIN));
 			try {
 				PathRule leaving = PaperServer.onMain(() -> Vi6PathRules.thiefInside(map(), true));
-				Walk walk = null;
+				var walk = new Walk[1];
 				try {
-					Vi6TestHooks.place(bot.player(), startAt);
-					if (!route.hanging) {
-						PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
-					}
-					// Where the bot stands, its health and the walk ordered in one
-					// main-thread step, so no tick lands the hanging body before the walk starts
+					// A hanging body slides: it walks a fixed number of server ticks after its
+					// teleport, before it lands
+					int settle = Vi6TestHooks.ACK_TICKS + (route.hanging ? 0 : Vi6MapSpots.SETTLE_TICKS);
+					int[] sincePlaced = {-1};
 					var started = new StartState[1];
 					var health = new double[1];
-					walk = PaperServer.onMain(() -> {
+					everyTick(() -> {
 						var player = bot.player();
+						if (++sincePlaced[0] == 0) {
+							assertTrue(player.teleport(startAt), "teleport refused");
+						}
+						if (sincePlaced[0] < settle) {
+							return false;
+						}
 						var at = player.getLocation();
 						started[0] = new StartState(at.getBlock().getType(), bot.body().isOnGround(), at.toVector());
 						// The route may end inside an exit box, and the map phase polices
@@ -630,8 +632,9 @@ class Vi6ClimbIT {
 						// cleanup of the finally block has nothing to take off otherwise. The
 						// main thread is held through this step, so no tick is missed.
 						Bukkit.getPluginManager().registerEvents(w, JavaPlugin.getPlugin(Vi6Main.class));
-						return w;
-					});
+						walk[0] = w;
+						return true;
+					}, settle + 1);
 					if (route.hanging) {
 						assertTrue(Tag.CLIMBABLE.isTagged(started[0].feet()),
 								"the bot's walk did not start pressed into a column at " + route.start + ": "
@@ -639,9 +642,9 @@ class Vi6ClimbIT {
 						assertFalse(started[0].onGround(),
 								"the bot had landed before its walk started at " + route.start + ": " + started[0]);
 					}
-					var running = walk;
+					var running = walk[0];
 					try {
-						PaperServer.awaitUntil(() -> running.status != WalkStatus.WALKING, WALK_TICKS);
+						PaperServer.awaitUntil(running::done, WALK_TICKS);
 					} catch (AssertionError e) {
 						var at = PaperServer.onMain(() -> bot.player().getLocation());
 						entities = PaperServer.onMain(() -> route.region.entities(game().getWorld(), 1));
@@ -721,10 +724,10 @@ class Vi6ClimbIT {
 					assertEquals(health[0], endHealth, 1e-3, "the bot's health changed walking " + route.label + ": "
 							+ health[0] + " at the start, " + endHealth + " at the end");
 				} finally {
-					var w = walk;
+					var w = walk[0];
 					PaperServer.onMain(() -> {
 						if (w != null) {
-							HandlerList.unregisterAll(w);
+							BotDriver.stop(List.of(w));
 							w.walker.stop();
 						}
 						return null;
@@ -774,53 +777,12 @@ class Vi6ClimbIT {
 		if (route.goal() == null) {
 			var box = map().getExits().get(CAMION);
 			assertNotNull(box, "the map has no " + CAMION + " exit: " + map().getExits().keySet());
-			var goal = brainSpot(box, world);
-			assertNotNull(goal, "the " + CAMION + " exit box " + box + " has no standable spot: the map moved");
+			var goal = Vi6Fights.spotOf(CAMION);
 			assertTrue(box.contains(goal.toVector()),
 					"the " + CAMION + " exit spot " + goal.toVector() + " is not inside its box " + box);
 			return goal;
 		}
 		return route.goal().feet(world);
-	}
-
-	/**
-	 * The exit spot {@code RoamAreas.standableSpot} picks, which the brain walks
-	 * to: the box's columns whose block centre is inside it, nearest the centre
-	 * first (then by x, then z), and in the first with one, the lowest standable
-	 * feet block of the box's height. Main thread only: reads the live world,
-	 * loading chunks.
-	 *
-	 * @return the spot's feet location, at its block centre, or {@code null} with
-	 *         none
-	 */
-	private static @Nullable Location brainSpot(BoundingBox box, World world) {
-		var centre = box.getCenter();
-		var columns = new ArrayList<int[]>();
-		for (int x = (int) Math.floor(box.getMinX()); x < box.getMaxX(); x++) {
-			for (int z = (int) Math.floor(box.getMinZ()); z < box.getMaxZ(); z++) {
-				double cx = x + 0.5;
-				double cz = z + 0.5;
-				if (cx >= box.getMinX() && cx < box.getMaxX() && cz >= box.getMinZ() && cz < box.getMaxZ()) {
-					columns.add(new int[]{x, z});
-				}
-			}
-		}
-		columns.sort(Comparator
-				.comparingDouble((int[] c) -> square(c[0] + 0.5 - centre.getX()) + square(c[1] + 0.5 - centre.getZ()))
-				.thenComparingInt(c -> c[0]).thenComparingInt(c -> c[1]));
-		for (var column : columns) {
-			for (int y = (int) Math.ceil(box.getMinY()); y < box.getMaxY(); y++) {
-				var feet = world.getBlockAt(column[0], y, column[1]);
-				if (standable(feet)) {
-					return new Location(world, column[0] + 0.5, y, column[1] + 0.5);
-				}
-			}
-		}
-		return null;
-	}
-
-	private static double square(double v) {
-		return v * v;
 	}
 
 	/**
@@ -840,8 +802,7 @@ class Vi6ClimbIT {
 	 *         reads the map: solid below, feet and head free, a climbable block
 	 *         over the head included. The rungs of a column rising from that floor
 	 *         are the case: a body fits among them, and {@link Block#isPassable()}
-	 *         calls a ladder solid. {@link #standable} is the game's own reading,
-	 *         the one {@link #brainSpot} mirrors, and stays untouched by this.
+	 *         calls a ladder solid. {@link #standable} takes none.
 	 */
 	private static boolean fits(Block feet) {
 		var head = feet.getRelative(BlockFace.UP);

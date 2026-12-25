@@ -1,7 +1,7 @@
 package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertAround;
-import static fr.nekotine.vi6clean.it.Vi6TestHooks.awaitPhase;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.everyTick;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -102,18 +102,21 @@ class Vi6PhaseDurationsIT {
 				return added;
 			}), "bot add not dispatched");
 
-			int preparationStart = awaitPhase(Vi6PhasePreparation.class, 200);
-			// The lost timer ends the round only with thieves in the map
-			PaperServer.onMain(() -> {
+			everyTick(() -> {
+				if (game().getPhaseMachine().getPhase(Vi6PhasePreparation.class) == null) {
+					return false;
+				}
+				// The lost timer ends the round only with thieves in the map
 				assertEquals(2, game().getThiefs().size(), "thieves at preparation");
 				assertEquals(2, game().getGuards().size(), "guards at preparation");
 				// Brains would ready up again in the next lobby and start a new round
 				var bots = Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
 				Ioc.resolve(BotRoster.class).list().forEach(bot -> bots.setBrain(bot, null));
-				return null;
-			});
-			int infiltrationStart = awaitPhase(Vi6PhaseInfiltration.class, 40 + 100);
-			int lobbyStart = awaitPhase(Vi6PhaseLobby.class, 60 + 10 + 100);
+				return true;
+			}, 200);
+			int preparationStart = capture.phaseStart(Vi6PhasePreparation.class, 0);
+			int infiltrationStart = capture.phaseStart(Vi6PhaseInfiltration.class, 40 + 100);
+			int lobbyStart = capture.phaseStart(Vi6PhaseLobby.class, 60 + 10 + 100);
 
 			assertAround(40, infiltrationStart - preparationStart, "preparation length");
 			assertAround(60 + 10, lobbyStart - infiltrationStart, "infiltration lost timer + end spectator time");
