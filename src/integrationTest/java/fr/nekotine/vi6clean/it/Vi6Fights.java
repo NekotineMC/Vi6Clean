@@ -32,6 +32,7 @@ import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
+import fr.nekotine.vi6clean.bot.GuardBrain;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.configuration.InfiltrationPhaseConfig;
@@ -293,7 +294,7 @@ final class Vi6Fights {
 			try {
 				placeThief(guard, thief,
 						PaperServer
-								.onMain(() -> spots(anchor, ChaseBrain.ENGAGE_RANGE + 2, ChaseBrain.ENGAGE_RANGE + 6)),
+								.onMain(() -> spots(anchor, GuardBrain.ENGAGE_RANGE + 2, GuardBrain.ENGAGE_RANGE + 6)),
 						true, List.of());
 				return;
 			} catch (IllegalStateException e) {

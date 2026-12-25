@@ -70,12 +70,12 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 
 /**
- * Story 7.21: a roaming thief paces up when walking finds no way. On the real
- * map, with the real brain, walker and finder: a goal only a sprint jump
- * reaches is walked to at {@link Pace#FASTEST} and {@link Pace#WALK} comes back
- * at the end of the leg; a goal reached at a walk, a goal no pace reaches, or a
- * body with no stamina never paces up. Story 7.11: a roaming guard is at
- * {@link Pace#FASTEST} all the time.
+ * A roaming thief paces up when walking finds no way. On the real map, with the
+ * real brain, walker and finder: a goal only a sprint jump reaches is walked to
+ * at {@link Pace#FASTEST} and {@link Pace#WALK} comes back at the end of the
+ * leg; a goal reached at a walk, a goal no pace reaches, or a body with no
+ * stamina never paces up. A roaming guard is at {@link Pace#FASTEST} all the
+ * time.
  *
  * <p>
  * The tests only place bodies, aim the brain's random source ({@link Aim}), set
@@ -382,8 +382,7 @@ class Vi6PaceUpIT {
 
 	/**
 	 * @return {@code rule}, less the grass before the Jardin's entrance, from which
-	 *         a thief steps up onto the trapdoors since Story 7.29: the leap onto
-	 *         them is left
+	 *         a thief steps up onto the trapdoors: the leap onto them is left
 	 */
 	static PathRule sprintedIn(PathRule rule) {
 		return new PathRule() {
@@ -1158,9 +1157,9 @@ class Vi6PaceUpIT {
 				int[] cutAt = {0};
 				walk(thief, SPRINT_GOAL, START, holdThen(cutAt, _ -> guard.teleport(inSightOf(player))), walk -> {
 					awaitCut(walk, cutAt);
-					var fled = walk.await(_ -> chase[0].fleeing(), LATE_TICKS);
+					var fled = walk.await(_ -> chase[0].thief().fleeing(), LATE_TICKS);
 					PaperServer.onMain(() -> {
-						assertTrue(chase[0].fleeing(), () -> "the thief does not flee the guard: " + fled);
+						assertTrue(chase[0].thief().fleeing(), () -> "the thief does not flee the guard: " + fled);
 						walk.aim.at(WALK_GOAL, SPRINT_GOAL);
 						return null;
 					});
@@ -1405,7 +1404,7 @@ class Vi6PaceUpIT {
 		leavesPacedUp(SPRINT_GOAL, Vi6PaceUpIT::exitSpots, Vi6TestHooks::fallDamage);
 	}
 
-	/** Story 7.29: up a panel's top, a ladder and through the window. */
+	/** Up a panel's top, a ladder and through the window. */
 	@Test
 	void aThiefLeavesByTheSecretariat() throws Exception {
 		assertEquals("Secretariat", leavesPacedUp(new Cell(191, 9, 147), () -> List.of(SECRETARIAT_EXIT), () -> {
@@ -1511,7 +1510,7 @@ class Vi6PaceUpIT {
 							guardAt[0] = inSightOf(player);
 							guard.teleport(guardAt[0]);
 						}
-					} else if (chase[0].fleeing()) {
+					} else if (chase[0].thief().fleeing()) {
 						if (pace != Pace.FASTEST && slowFlee[0] == null) {
 							slowFlee[0] = Bukkit.getCurrentTick() + ": " + pace;
 						}
