@@ -1,0 +1,114 @@
+# Bot branch refactors: brief for the orchestrator
+
+You coordinate the refactors of the bots' code, on the `bot` branch of Vi6Clean and NekotineCore. This file gives the order, the rules and what to hand to each worker. Each item has its own file with the details. The full list, older code included, is in [README.md](README.md).
+
+**Goal:** the same bots, in code that a person can read and other projects can reuse. No item here changes what a bot does.
+
+## Before anything else
+
+1. Read `AGENTS.md`, `NekotineCore/AGENTS.md`, and the item's own file.
+2. Check what is true now. This was written on 2026-12-25 at Vi6Clean `c45d154`, NekotineCore `8dc950c`. Look at `sprint-status.yaml`, the open pull requests and `git worktree list`.
+3. **Check that Epic 8 is `done`** in `sprint-status.yaml`. If it is not, stop: nothing here starts before that.
+4. Compare the item with the code again. Epic 8 changed it: Story 8.5 reorganised `AStarSearch`, and Story 8.2 rewrote the adopter guide. Correct the item's file before you write a spec.
+
+## Decisions already made
+
+Do not reopen these. If one blocks you, ask the human.
+
+- **All of this comes after Epic 8. Then 01 first, and 02 second** (2026-12-25).
+- **The test faults of lane T also wait for the end of Epic 8** (2026-12-25), although `AGENTS.md` normally settles such tests when found. They come first after it.
+- **NekotineCore is a library.** Do not remove an ability because Vi6Clean or Solar Industries does not use it. Item 04 is rejected for that reason.
+- **A walker follows any Paper `PathResult`,** with or without hints (architecture decision AD-6).
+- **One method per kind of move** in the walker and the search. No class or interface per move (Stories 7.27 and 8.5). The move *description* of item 01 is data, not behaviour, so it does not break this rule.
+- **These refactors run on `bot`** (2026-12-25). `bot` goes back to `main` after them, see [33](33-merge-bot-into-main.md).
+
+## The queue
+
+A lane is a set of files that only one worker edits at a time. Inside a lane, finish and merge an item before starting the next.
+
+### Lane T: the tests, before lane A
+
+The safety net has holes. Close them before you change the walker.
+
+| Order | Item | Start when | Done |
+|---|---|---|---|
+| 1 | [74](74-walk-tests-hide-exceptions.md) Walk tests stay green when the walker throws | Epic 8 done | [ ] |
+| 2 | [78](78-checks-that-can-be-skipped.md) Tests that can pass without checking anything | Same | [ ] |
+| 3 | [75](75-keep-alive-test.md) The keep-alive test, and [77](77-tests-that-depend-on-speed.md) tests that depend on speed | Same | [ ] |
+| 4 | [79](79-split-the-large-tests.md) Split the largest test files | 74, 77 and 78 merged | [ ] |
+| 5 | [80](80-search-prices-tested-twice.md) Search prices tested twice | 79 merged. Can also wait | [ ] |
+
+### Lane A: navigation in NekotineCore, strictly one after the other
+
+| Order | Item | Start when | Done |
+|---|---|---|---|
+| 1 | [01](01-path-carries-move-geometry.md) The path carries the geometry of its moves (with [76](76-pin-the-hop-records.md) first, and [49](49-walker-tests-with-real-moves.md)) | 74, 78 and 79 merged | [ ] |
+| 2 | [02](02-track-as-a-list-of-points.md) `Track` becomes a list of points | 01 merged | [ ] |
+| 3 | [03](03-plain-paths-read-in-one-place.md) Plain paths are read in one place | 02 merged | [ ] |
+| 4 | [10](10-one-search-entry-point.md) One way to start a search | 03 merged | [ ] |
+| 5 | [07](07-physics-package.md) Physics in its own package | 10 merged | [ ] |
+| 6 | [11](11-keys-for-this-tick.md) One "keys for this tick" record | 07 and lane B merged | [ ] |
+| 7 | [09](09-shared-body-constants.md) Shared body size and heading formula | 11 merged | [ ] |
+
+### Lane B: the brains in Vi6Clean, one after the other
+
+| Order | Item | Start when | Done |
+|---|---|---|---|
+| 1 | [13](13-split-chase-brain.md) Split `ChaseBrain` | Epic 8 done | [ ] |
+| 2 | [12](12-roaming-brain-states.md) `RoamingBrain` names its states | 13 merged | [ ] |
+
+Lane B may run beside lane A: they edit different files. The full checks of the two lanes never run at the same time.
+
+### Lane C: small jobs, in any order
+
+| Item | Start when | Done |
+|---|---|---|
+| [14](14-test-switch-in-bot-body.md) Test switch out of `BotBody` | Epic 8 done | [ ] |
+| [99](99-bots-unchecked-reflection.md) The self-test checks the reflective access | Epic 8 done | [ ] |
+| [50](50-measurements-on-request.md) Measurements only on request | Epic 8 done | [ ] |
+
+### Not in the queue
+
+- **Habits, for every worker:** [51](51-route-sweep-as-reference.md) and [52](52-test-names-and-helpers.md).
+- **Parked, needs the human:** [05](05-block-known-bad-moves.md), [06](06-cache-the-block-grid.md), [08](08-navigation-module.md).
+- **Covered by Story 8.5:** [53](53-astarsearch-comments.md) and [54](54-expand-by-standing-place.md). Look at what it left. If something remains, do it after 01, or close them.
+- **After the queue:** [33](33-merge-bot-into-main.md).
+- **Rejected:** [04](04-remove-unused-jumps-rejected.md).
+
+## For each item
+
+1. **Story.** The items have no story in `epics.md` yet. Suggest a new epic after Epic 8, with 01 and 02 as its first two stories, and show it to the human. Add the stories and their keys in `sprint-status.yaml` in the same commit.
+2. **Deferred work.** Search `deferred-work.md` for `PathWalker`, `AStarSearch` or the class you touch. List each hit in the spec as a task or an explicit non-goal.
+3. **Spec.** Short, from the item's file. The `bmad-build` skill fits. Settle the open questions the file names before any code.
+4. **Baseline.** For lane A, run the full route sweep on the code before the change and keep its reports, as [51](51-route-sweep-as-reference.md) explains. One baseline serves until something else changes how bots move.
+5. **Work** in a new worktree from `bot`, with a branch in NekotineCore as well when it changes. One worker edits. Commit in small steps that each leave the tests green.
+6. **Review** by an agent that did not write the code. Give it the item's file and the diff.
+7. **Full checks,** once, on the final code. `AGENTS.md`, "How often to run the tests", says which ones. Never run Gradle in two sessions at once.
+8. **Pull requests** into `bot`, NekotineCore first, then Vi6Clean with the new submodule commit. A human reviews them. Do not merge.
+9. **Close.** Tick the row here, update the status in the item's file and in [README.md](README.md), and write deferred findings to `deferred-work.md`.
+
+Use Opus for the agents that write or review code.
+
+## What to give a worker
+
+Copy this and fill in the item:
+
+> Do item NN of `_bmad-output/refactors/`. Read `AGENTS.md`, `NekotineCore/AGENTS.md`, `_bmad-output/refactors/NN-....md` and the story's spec. Behaviour must not change. Only edit the files the spec names. If you find a bug, write it down and leave it. Keep temporary files under the worktree's `build/`. When you finish, report the commits, the tests you ran with their results, and every place where you did not follow the spec.
+
+For item 01, add: do steps 0 (pin), 1 (carry) and 2 (compare) first, then stop and report the list of differences. The switch starts only when each difference has an answer.
+
+## Stop and ask the human when
+
+- a trace or a search answer changes and you cannot explain it;
+- the list of known failures of the route sweep would grow;
+- an expectation in an existing test would have to change, apart from the fixtures that 01 and 49 name;
+- an architecture decision needs new words: AD-6 for 01, AD-4 for 11, AD-1 for 08;
+- a public method of NekotineCore would disappear and the item's file does not say so;
+- another session is editing the same files.
+
+## Finished when
+
+- Lanes T, A, B and C are ticked.
+- The adopter guide matches the new API. Each item that changes the API (01, 07, 10 and 11) updates it in its own pull request.
+- The full sweep gives the same traces as the first baseline, or each difference is written down.
+- A person who has never seen the walker can explain, from the code alone, how a bot makes one jump.
