@@ -54,7 +54,7 @@ Non-goals, each a behaviour of its own: see the list in the implementation notes
 
 | Change planted | Test of `Vi6ChaseBrainIT` that fails | How |
 |---|---|---|
-| The reset of the guard's lost count deleted | `aGuardThatSeesItsThiefAgainCountsTheNextLossFromZero` | the thief still counts as lost after 185 ticks, though in sight |
+| The reset of the guard's lost count deleted | `aGuardThatSeesItsThiefAgainCountsTheNextLossFromZero` | the thief still counts as lost after 239 ticks, though in sight |
 | A bot turned thief does not end its guard side | `aGuardThatBecomesAThiefDropsItsTargetAndFlees` | it keeps its target |
 | A bot turned guard does not end its thief side | `aThiefThatBecomesAGuardStopsFleeingAndChases` | it is still fleeing |
 
@@ -66,3 +66,14 @@ Non-goals, each a behaviour of its own: see the list in the implementation notes
 
 - The spots' source is a class of its own, so `ChaseBrainTest`, which only tested them, is now `InBoxExitsTest`. Its expectations are the same.
 - `RoamingBrain` keeps the one comment that names a story: it was not touched (Story 9.10).
+
+### Review, 2026-12-25
+
+| Finding, all low | Verdict | Outcome |
+|---|---|---|
+| `Vi6ChaseBrainIT` depends on how fast the test thread wakes up | True. `PaperServer.awaitUntil` also fails after a stall without asking its condition again, so the 3 ticks to stop had the same fault | Every step and deadline runs on the server thread, in ticks; the test thread only waits for the end. The first loss counts from the test's own `hideEntity` |
+| Nothing says why `ChaseBrain.tick` calls `disengage` and not `halt` | True | One comment: the thief dropped as unreachable stays ignored |
+| The Javadoc of `GuardBrain` lost one reason to disengage | True | Added: no longer a guard in play, or halted |
+| Item 53 still counts three comments in `ChaseBrain` | True | Its status line says they are gone |
+
+After these fixes `Vi6ChaseBrainIT` is green 3 runs in a row, the third beside 12 busy loops, and each of the three planted changes, one at a time, fails its own test and no other.
