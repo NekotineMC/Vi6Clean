@@ -2,7 +2,7 @@
 title: 'Path prices are tested once'
 type: 'test'
 created: '2026-12-25'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -86,3 +86,7 @@ An independent review found every removed price still covered.
 | The Javadoc of `AStarSearchPriceTest` calls `DROP_TICKS` and `EXIT_STAND_TICKS` measures, and does not say "at every pace" | Wording | Fixed |
 | `DROP_TICKS` is pinned twice | Wording | Fixed: only `AStarSearchTest` pins it, and the new test points there |
 | Two badly wrapped comments in `PathFinderIT` | Wording | Fixed |
+
+## Full checks, once, on the final code
+
+2026-12-25. NekotineCore: `gradlew build` green, 643 unit tests; whole integration suite green, 303 tests with 9 skipped, the measurements, which run on request. Vi6Clean: `gradlew build` green, 122 unit tests; whole integration suite green, 228 tests with 1 skipped, the full route sweep, which runs on request.
