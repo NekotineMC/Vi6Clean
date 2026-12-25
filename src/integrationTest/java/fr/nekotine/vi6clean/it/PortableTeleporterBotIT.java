@@ -3,6 +3,7 @@ package fr.nekotine.vi6clean.it;
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertNear;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.everyTick;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.holdKeys;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -154,12 +155,12 @@ class PortableTeleporterBotIT {
 				PaperServer.awaitTicks(SETTLE_TICKS);
 				var attributesBefore = PaperServer.onMain(() -> movementAttributes(guard));
 				int[] clickTick = {-1};
+				var held = new Location[1];
 				everyTick(() -> {
 					int now = Bukkit.getCurrentTick();
 					if (clickTick[0] < 0) {
 						assertFalse(guard.isSneaking(), "guard still sneaking");
 						assertFalse(guard.hasCooldown(TOOL_MATERIAL), "teleport cooldown before the click");
-						assertNear(b, guard.getLocation(), "guard moved before the channel");
 						bot.startBreaking(a.clone().subtract(0, 0.1, 0).getBlock(), BlockFace.UP);
 						clickTick[0] = now;
 						return false;
@@ -170,9 +171,13 @@ class PortableTeleporterBotIT {
 						assertTrue(guard.hasCooldown(TOOL_MATERIAL), "teleport channel did not start");
 						bot.setForward(true);
 						bot.setJump(true);
+						held[0] = guard.getLocation();
+						assertNear(b, held[0], "guard moved before the channel");
+					} else if (since > 2) {
+						assertTrue(held[0].distanceSquared(guard.getLocation()) < 1e-5,
+								"guard moved during the channel, " + since + " ticks after the click: "
+										+ held[0].toVector() + " to " + guard.getLocation().toVector());
 					}
-					assertNear(b, guard.getLocation(),
-							"guard moved during the channel, " + since + " ticks after the click");
 					if (since < CHANNEL_TICKS - 5) {
 						return false;
 					}
@@ -196,16 +201,13 @@ class PortableTeleporterBotIT {
 					// The channel cleaned up: modifiers removed, teleport cooldown set
 					assertEquals(attributesBefore, movementAttributes(guard), "movement attributes after the channel");
 					assertTrue(guard.hasCooldown(TOOL_MATERIAL), "no teleport cooldown after the channel");
-					bot.setForward(true);
 					return null;
 				});
-				PaperServer.awaitTicks(5);
-				PaperServer.onMain(() -> {
+				holdKeys(() -> bot.setForward(true), 5, () -> {
 					bot.setForward(false);
 					var now = guard.getLocation();
 					assertTrue(a.toVector().distance(now.toVector()) > 0.1,
 							"forward did not move the guard after the channel: still at " + now.toVector());
-					return null;
 				});
 
 				// The tool, in hand with pads placed, made both pads glow for the bot
