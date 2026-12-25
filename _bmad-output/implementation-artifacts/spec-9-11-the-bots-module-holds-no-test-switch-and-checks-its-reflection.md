@@ -2,7 +2,7 @@
 title: 'The bots module holds no test switch and checks its reflection'
 type: 'refactor'
 created: '2026-12-25'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -77,3 +77,7 @@ An independent review found nothing blocking.
 | The proof of the renamed field misses a test | low | Fixed after breaking it again |
 
 After the review and the merge of Story 9.1's final commits: `BotSelfTestIT` (11) and `BotTickIT` (11), 3 runs in a row, green.
+
+## Full checks, once, on the final code
+
+Stories 9.11 and 9.12 together, 2026-12-25. NekotineCore: `gradlew build` green, 638 unit tests; whole integration suite with `-Pnekotine.measurePhysics` green, 303 tests, none skipped. Vi6Clean: `gradlew build` green, 122 unit tests; whole integration suite green, 228 tests with 1 skipped, the full route sweep, which runs on request.
