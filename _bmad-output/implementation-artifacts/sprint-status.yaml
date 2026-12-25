@@ -131,7 +131,7 @@ development_status:
   # Runs between Stories 8.5 and 8.2 (_bmad-output/refactors/bot-branch.md)
   epic-9: in-progress
   9-1-the-bot-tests-fail-when-they-should: done
-  9-2-the-largest-test-files-are-split: in-progress
+  9-2-the-largest-test-files-are-split: review
   9-3-path-prices-are-tested-once: backlog
   9-4-the-path-carries-the-geometry-of-its-moves: backlog
   9-5-the-walker-follows-a-list-of-points: backlog
