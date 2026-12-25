@@ -74,7 +74,7 @@ Once, without the load: `ParkourReachIT` and `SneakHopIT` with `-Pnekotine.measu
 ## What was done
 
 - **74.** `BotDriver`, one per repository, holds the rule. In NekotineCore: `PathWalkerIT.Walk` (also used by `SwimReachIT`), `HopInATurnIT.Drive` (also `LandingCeilingIT`), `OneBlockLandingIT.Drive`, `MeleeControllerIT.Fight`, and in `ParkourReachIT` the near, far, drop and upset drives. In Vi6Clean: the walks of `Vi6ClimbIT`, `Vi6ParkourIT`, `Vi6PostLedgeIT` and `Vi6ForcefieldWalkIT`. The listeners that press keys themselves use it too: `ParkourReachIT.LeafDrive` and `Drive`, `SneakHopIT.Drivers`, `BotMovementIT.Ticks`, `BotControlPortIT.Hook`.
-- In NekotineCore, `cleanUp` throws the error, so tests clear their blocks before it.
+- In NekotineCore, one `cleanUp` stops the listeners, removes the bots, clears the blocks, then throws the first error.
 - **78.** As planned. `landing-ceiling/offered.txt` holds the 60 courses offered of the 223 tried. `RoamAreas`, its `exitSpots` and `ExitSpot`, and `InBoxExits` are public. `Vi6FleeIT` and `Vi6ClimbIT` had copies of the old exit rule: they use the game's list too.
 - **75.** The server is made to ask at once.
 - **77.** `InstantFinder` and `holdKeys`, one per repository. Phase starts are read from the phase machine's log lines, stamped with their tick. `Vi6TestHooks.everyTick`, moved from `Vi6SoakIT`, runs steps that must stay in one window.
@@ -87,3 +87,32 @@ Once, without the load: `ParkourReachIT` and `SneakHopIT` with `-Pnekotine.measu
 - `HopInATurnIT`, `OneBlockLandingIT` and `LandingCeilingIT` keep `AStarPathFinder`. They wait for their paths before any body moves, up to 10 seconds, so a slow search changes nothing.
 - `aMovedGoalIsFollowedWithoutStopping` gets its paths 5 ticks late, counted by the server: at once, it would no longer show the bot walking on along its old path.
 - `PortableTeleporterBotIT` held keys from the test thread as well: it counts ticks on the server too.
+- `BotMovementIT.sprintingBot` presses its keys for 20 counted ticks and does not release them: the tests that call it need the bot sprinting. They only depend on speed if the test's thread stalls for some 250 ticks, when the bot reaches the runway's end.
+
+## Review of the Vi6Clean part
+
+| # | Finding | Verdict | Outcome |
+|---|---|---|---|
+| 1 | `PortableTeleporterBotIT` let the guard move 0.1 block during its channel | Right, medium | Each tick is compared with where it stood as the channel started, within the old 1e-5 |
+| 2 | `Vi6ClimbIT`: a stalled test thread lets the hanging body land before its walk | Right, medium | Teleport, ack and start of the walk are counted on the server thread |
+| 3 | Two chase tests watch the guard some ticks after its brain starts | Right | The watcher starts in the call that installs the brain |
+| 4 | `aGuardGivesUpAThiefLostForLoseTicks` measured the distance, then teleported later | Right | One main-thread call |
+| 5 | `Vi6PostLedgeIT` links to a method that is gone | Right | Removed |
+| 6 | Comments on `WALK_TICKS` still explain async searches | Right | Rewritten |
+| 7 | The teleporter's last hold runs from the test thread | Right | `holdKeys` |
+| 8 | Do the old exit rule and `InBoxExits` agree on today's map? | Checked with a throwaway test | The same spots for Camion, Hangar, Jardin, Livraison and Secretariat; neither has one for Couloir |
+
+## Review of the NekotineCore part
+
+| # | Finding | Verdict | Outcome |
+|---|---|---|---|
+| 1 | `MeleeControllerIT` compared searches and ticks read apart | Right, medium | Read in one main-thread call, twice |
+| 2 | WALKING checked, then the target left later | Right | One main-thread call |
+| 3 | The floor went while the bots still ticked, and a throw in `clear` skipped the clean up | Right | One shared `cleanUp`, in a fixed order. With a walker that throws, `MeleeControllerIT` fails 14 of 15 with that error and the last test stays green |
+| 4 | Holds of a fixed length in `BotMovementIT` | Right | `holdKeys`, but for the departure above |
+| 5 | Stale comments about searches landing | Right | Removed |
+| 6 | `PathWalkerIT.swimWalk`: the reason given is no longer true | Right | Rewritten |
+| 7 | `serverVelocityPushesTheBot` stops its driver inline | Right | Passed to `cleanUp` |
+| 8 | `retryWalk` unregisters twice | Right | Removed |
+
+After these fixes, under the same load, 3 runs in a row in each repository: NekotineCore 204 tests each (`ClimbableSlideIT` in, `SneakHopIT` and `SwimReachIT` out, as nothing in them changed since), Vi6Clean 118 tests each, all green.
