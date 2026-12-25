@@ -1,6 +1,6 @@
 # 77. Tests whose result depends on the speed of the machine
 
-- **Status:** Test fault. Ready after Story 8.5 (owner's decision 2026-12-25)
+- **Status:** Done 2026-12-25, Story 9.1
 - **Scope:** bot branch, both repositories, tests
 - **Effort:** medium. **Risk:** very low
 - **Depends on:** nothing
