@@ -159,7 +159,11 @@ None. There is no UX document, and player-facing bot UX is a non-goal (commands 
 
 ## Epic List
 
-### Epic 1: Any Nekotine plugin can spawn, drive and remove a bot
+#### Epic 9: The bots' code can be read and reused
+The same bots, in code a person can read from top to bottom and other projects can reuse. The tests are made trustworthy first. Then the path carries the geometry of its moves, the walker follows a list of points, and the brains, the controls and the search each lose a layer of guessing or repetition. No bot behaviour changes. It runs between Stories 8.5 and 8.2.
+**FRs covered:** none new; no behaviour changes.
+
+## Epic 1: Any Nekotine plugin can spawn, drive and remove a bot
 A plugin developer uses NekotineCore's API to spawn a real fake player, drive it with client-equivalent controls, and remove it cleanly, without writing any NMS code. The epic opens with the AD-1/AD-2 multi-module migration (`core`, `bots`, `bots-test-host`, paper-junit-server moved into NekotineCore, CommandAPI shading moved to Vi6). The migration has hard green-build gates: Vi6 `build` and `integrationTest` stay green, the jar holds exactly one `fr.nekotine.core`, and CommandAPI keeps its relocation. Next comes a walking-skeleton bot that only joins and leaves, then the controls, the tick event, the self-test and failure isolation. Library tests run from `bots-test-host`.
 **FRs covered:** FR4, FR8, FR15, FR16, FR17, FR18 (library side)
 
@@ -2200,3 +2204,261 @@ So that a round can be played whenever not enough people are online.
 **Then** the note says what was seen of each, and the action item is closed
 
 **Runs last** in the epic, after Story 8.2 (human decision 2026-12-24).
+
+## Epic 9: The bots' code can be read and reused
+
+The bot refactors of `_bmad-output/refactors/bot-branch.md`, one story per item or group of small items. It runs between Stories 8.5 and 8.2 (human decision 2026-12-25). The item's file is the detail of each story; the brief gives the rules.
+
+For every story: no bot behaviour changes, no test expectation changes except in the fixtures that items 01 and 49 name, and a bug found goes to `deferred-work.md`, except a test that may pass or fail wrongly, which is settled when it is found. A story that changes the public API lists the change in its spec, for Story 8.2.
+
+### Story 9.1: The bot tests fail when they should
+
+**Items:** [74](../refactors/74-walk-tests-hide-exceptions.md), [78](../refactors/78-checks-that-can-be-skipped.md), [75](../refactors/75-keep-alive-test.md), [77](../refactors/77-tests-that-depend-on-speed.md). **Runs after** Story 8.5.
+
+As a maintainer,
+I want the bot tests to fail when the bot is wrong, and only then,
+So that they can be trusted while the walker is rebuilt.
+
+**Acceptance Criteria:**
+
+**Given** a walk test whose walker throws on one tick
+**When** the walk ends
+**Then** the test fails with that error
+
+**Given** the four checks of item 78 that can be skipped or cannot fail
+**When** the behaviour each one guards is broken locally
+**Then** the test fails
+
+**Given** a bot that stops answering keep-alives
+**When** `BotLifecycleIT` and `BotTickIT` run
+**Then** both tests fail, without waiting for the real-time limit
+
+**Given** the tests of item 77
+**When** they run three times on a loaded machine
+**Then** they pass: tests that are not about searching get their path at once, and keys are held for a number of ticks counted on the server thread
+
+### Story 9.2: The largest test files are split
+
+**Items:** [79](../refactors/79-split-the-large-tests.md). **Runs after** Story 9.1.
+
+As a maintainer,
+I want the walker and search tests in files of one subject, with shared fakes,
+So that a change to hops shows as a change to hops.
+
+**Acceptance Criteria:**
+
+**Given** `PathWalkerTest`, `AStarSearchTest` and the three hop tests on a server
+**When** they are split
+**Then** only lines move: the same number of tests, all green, no expectation changed
+
+### Story 9.3: Path prices are tested once
+
+**Items:** [80](../refactors/80-search-prices-tested-twice.md). **Runs after** Story 9.2; it can also wait.
+
+As a maintainer,
+I want path prices checked in the unit tests only, written with their constants,
+So that a price change breaks one suite, and the test says what the number is.
+
+**Acceptance Criteria:**
+
+**Given** one price changed locally
+**When** both suites run
+**Then** only unit tests fail
+
+**Given** the price checks removed from `PathFinderIT`
+**When** they are compared with `AStarSearchTest`
+**Then** each lane is priced there
+
+### Story 9.4: The path carries the geometry of its moves
+
+**Items:** [76](../refactors/76-pin-the-hop-records.md), [01](../refactors/01-path-carries-move-geometry.md), [49](../refactors/49-walker-tests-with-real-moves.md). **Runs after** Story 9.2.
+
+As a maintainer,
+I want a path to say how each hop is made,
+So that the walker does not work out again what the search already knew.
+
+**Acceptance Criteria:**
+
+**Given** what a hop records today
+**When** item 76 is done
+**Then** unit tests pin the charge round a pillar, the charge beside a post and the apex under a ceiling, and walk a searched path without a server
+
+**Given** the search's description and the walker's own answer
+**When** they are compared for every hop of the full route sweep
+**Then** every difference is listed and settled with evidence before the walker switches
+
+**Given** a hinted path
+**When** the walker adopts it
+**Then** it does not read the blocks of the pillar, the ceiling or the landing's posts
+
+**Given** a plain Paper path
+**When** the walker follows it
+**Then** it does as before (AD-6)
+
+**Given** every pair of the sweep
+**When** it is searched and walked before and after
+**Then** the answers and the traces are the same, or each difference is explained
+
+### Story 9.5: The walker follows a list of points
+
+**Items:** [02](../refactors/02-track-as-a-list-of-points.md). **Runs after** Story 9.4.
+
+As a maintainer,
+I want one object to say what a point of the path is,
+So that a reader sees in one place what a point has and what it lacks.
+
+**Acceptance Criteria:**
+
+**Given** `Track` and its 22 parallel arrays
+**When** they become a list of points
+**Then** what belongs together is grouped, optional parts replace flags, and the types stay private in `PathWalker`
+
+**Given** the full sweep and the lockstep harness of Story 7.27
+**When** old and new are compared
+**Then** there is no difference
+
+### Story 9.6: Plain paths are read in one place
+
+**Items:** [03](../refactors/03-plain-paths-read-in-one-place.md). **Runs after** Story 9.5.
+
+As a maintainer,
+I want the guessing for plain paths in one place,
+So that the library's promise to follow any path has a visible cost.
+
+**Acceptance Criteria:**
+
+**Given** a plain and a hinted path
+**When** the walker adopts them
+**Then** both give the same points, and the rest of the walker does not know which it follows
+
+**Given** `aVanillaZombiePathIsWalked` and the plain rows of the walker tests
+**When** they run
+**Then** they are green and unchanged
+
+### Story 9.7: The search has one entry point
+
+**Items:** [10](../refactors/10-one-search-entry-point.md). **Runs after** Story 9.6.
+
+As a maintainer,
+I want one way to start a search,
+So that test defaults cannot be used by mistake in the library.
+
+**Acceptance Criteria:**
+
+**Given** the overloads of `AStarSearch.search`
+**When** the ones only tests call move to the tests
+**Then** the class keeps the one `AStarPathFinder` calls, and no expectation changes
+
+### Story 9.8: The movement physics have their own package
+
+**Items:** [07](../refactors/07-physics-package.md). **Runs after** Story 9.7.
+
+As a maintainer,
+I want what a body can do kept apart from A*,
+So that another pathfinder can reuse it.
+
+**Acceptance Criteria:**
+
+**Given** `BlockModel`, `ParkourReach` and `SwimReach`
+**When** they move
+**Then** nothing in `navigation` imports `navigation.astar`, and only what is needed becomes public
+
+### Story 9.9: The guard and the thief have their own brains
+
+**Items:** [13](../refactors/13-split-chase-brain.md). **Runs after** Story 8.5, beside the navigation stories.
+
+As a maintainer,
+I want one brain for chasing and one for fleeing,
+So that a change to how guards fight cannot break how thieves flee.
+
+**Acceptance Criteria:**
+
+**Given** `ChaseBrain`
+**When** it is split
+**Then** each brain has its own fields and Javadoc, and the choice by team stays small
+
+**Given** a bot that changes team between two rounds
+**When** the second round starts
+**Then** the brain of the old team is halted, and a test shows it
+
+### Story 9.10: The roaming brain names what it is doing
+
+**Items:** [12](../refactors/12-roaming-brain-states.md). **Runs after** Story 9.9.
+
+As a maintainer,
+I want the roaming brain's activities named,
+So that impossible mixes cannot be written.
+
+**Acceptance Criteria:**
+
+**Given** `RoamingBrain`
+**When** its activities become a private sealed type and one `switch`
+**Then** each keeps only its own data, and its tests are green with no expectation changed
+
+### Story 9.11: The bots module holds no test switch and checks its reflection
+
+**Items:** [14](../refactors/14-test-switch-in-bot-body.md), [99](../refactors/99-bots-unchecked-reflection.md). **Runs after** Story 9.1.
+
+As a maintainer,
+I want no way for shipped code to break itself, and a self-test that sees everything it relies on,
+So that a Minecraft update fails early and clearly.
+
+**Acceptance Criteria:**
+
+**Given** `failNextTick` and `injectFault`
+**When** the tests cause the same failures from outside
+**Then** both go, or the item is closed with the reason why no outside cause works
+
+**Given** a server whose `allPacketCounts` field has another name
+**When** the self-test runs
+**Then** it says so
+
+### Story 9.12: Physics measurements run only on request
+
+**Items:** [50](../refactors/50-measurements-on-request.md). **Runs after** Story 9.1.
+
+As a maintainer,
+I want measurements out of the normal run,
+So that the suite is shorter and shows its real tests.
+
+**Acceptance Criteria:**
+
+**Given** `SwimReachIT`
+**When** the suite runs without the switch
+**Then** only the rows that walk the shipped walker run; with the switch everything runs and passes
+
+### Story 9.13: A bot's keys are one record
+
+**Items:** [11](../refactors/11-keys-for-this-tick.md). **Runs after** Stories 9.8 and 9.10.
+
+As a maintainer,
+I want the movement keys of a tick in one record,
+So that nothing stays held by accident.
+
+**Acceptance Criteria:**
+
+**Given** the port, the arbiter and the body
+**When** a caller writes keys
+**Then** it writes all of them in one call, and a test shows that keys left out are released
+
+**Given** AD-4
+**When** the control surface changes
+**Then** the human agrees to its new words first, and they land in the same pull request
+
+### Story 9.14: The body's size and the heading formula have one source
+
+**Items:** [09](../refactors/09-shared-body-constants.md). **Runs after** Story 9.13. **Last in the epic**.
+
+As a maintainer,
+I want facts about a body written once,
+So that they cannot drift apart.
+
+**Acceptance Criteria:**
+
+**Given** the four copies of the half width and of the yaw formula
+**When** they use one source
+**Then** no trace of the sweep changes
+
+**Given** the last story of the epic
+**When** its code is final
+**Then** everything runs 3 times in a row, the full sweep and `ParkourReachIT` included
