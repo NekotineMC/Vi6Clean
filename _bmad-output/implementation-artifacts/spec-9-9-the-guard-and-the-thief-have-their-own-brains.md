@@ -65,7 +65,7 @@ Non-goals, each a behaviour of its own: see the list in the implementation notes
 ### Departures
 
 - The spots' source is a class of its own, so `ChaseBrainTest`, which only tested them, is now `InBoxExitsTest`. Its expectations are the same.
-- `RoamingBrain` keeps the one comment that names a story: it was not touched (Story 9.10).
+- `RoamingBrain` keeps the one comment that names a story: it was not touched. Closed 2026-12-25 by Story 9.10: the comment names no story any more.
 
 ### Review, 2026-12-25
 

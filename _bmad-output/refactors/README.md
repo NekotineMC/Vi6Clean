@@ -52,7 +52,7 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 | # | Refactor | Status | Effort |
 |---|---|---|---|
 | [11](11-keys-for-this-tick.md) | One "keys for this tick" record | Ready after 02, 12 and 13 | Medium |
-| [12](12-roaming-brain-states.md) | `RoamingBrain` names its states | Ready after 13 | Medium |
+| [12](12-roaming-brain-states.md) | `RoamingBrain` names its states | Done, Story 9.10 | Medium |
 | [13](13-split-chase-brain.md) | Split `ChaseBrain` into a guard and a thief brain | Done, Story 9.9 | Medium |
 | [14](14-test-switch-in-bot-body.md) | Take the test switch out of `BotBody` | Ready | Small |
 | [99](99-bots-unchecked-reflection.md) | The bots' only reflective access is not checked at start | Ready | Very small |
