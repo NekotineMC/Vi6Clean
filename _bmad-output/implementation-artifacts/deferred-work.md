@@ -117,7 +117,7 @@
   evidence: Review pass 1 (blind). Pre-existing copies; `Vi6TestHooks.run` now exists to replace them.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-a-soak-test-runs-4-bot-and-6-bot-games-to-a-result.md`
   summary: The soak test's "no stale `Bot_` scoreboard entry" check cannot fail for first-run bots, because the 6-bot run reuses `Bot_1`..`Bot_4` and all are online again when it runs.
-  evidence: Review pass 1 (edge-case, verification-gap). The check moved verbatim from `Vi6BotRunIT`, which had the same weakness. `Vi6TestHooksIT` already pins per-name scoreboard cleanup after `reset()`. A real check would record the first run's scores and teams per name and assert them reset before the new bots join.
+  evidence: Review pass 1 (edge-case, verification-gap). The check moved verbatim from `Vi6BotRunIT`, which had the same weakness. `Vi6TestHooksIT` already pins per-name scoreboard cleanup after `reset()`. A real check would record the first run's scores and teams per name and assert them reset before the new bots join. Closed 2026-12-25 by Story 9.1: what the scoreboard holds under the first run's names is read as the first bot of the second run joins.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-4-retro-1-make-a-stalled-run-visible.md`
   summary: Add a regression test for `Vi6GameReset.clearBots()` leaving the remaining lobby players unready, so a `/bot run` rollback cannot start a game for a ready human alone.
@@ -134,7 +134,7 @@
   evidence: Review (blind). The staged bundle says `override-config: true`, the in-memory default too, so the order only shows with `override-config: false` at boot. `Vi6ConfigIT.setupWithOverrideFalseKeepsServerValues` builds a handler after `setup()` by hand. A covering test needs a second server boot staged with `override-config: false`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
   summary: `Vi6ChaseIT.aGuardGivesUpAThiefLostForLoseTicks` may flake: the guard keeps pathing to the teleported thief and could regain sight before `LOSE_TICKS`, dropping it late.
-  evidence: Review (blind, edge-case), unverified medium; green on 4 full runs. Settle by asserting the far spot is out of sight and unreachable within `LOSE_TICKS` at walk speed, or by tracing the guard during the test.
+  evidence: Review (blind, edge-case), unverified medium; green on 4 full runs. Settle by asserting the far spot is out of sight and unreachable within `LOSE_TICKS` at walk speed, or by tracing the guard during the test. Closed 2026-12-25 by Story 9.1: the far spot is out of range for a guard running at it for all of `LOSE_TICKS`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-6-2-guard-bots-chase-thieves-and-thief-bots-flee.md`
   summary: No test pins that `ChaseBrain` gives up only after `LOSE_TICKS` ticks out of range or sight in a row (the counter reset when the thief is seen again).
   evidence: Review (verification gap), pre-verified: deleting `lostTicks = 0` in the in-sight branch keeps every test green. Needs a repeatable out-of-sight, back, out-again sequence on the test map. Closed 2026-12-25 by Story 9.9: `Vi6ChaseBrainIT.aGuardThatSeesItsThiefAgainCountsTheNextLossFromZero` hides the thief for 40 ticks, shows it until the guard sees it, and hides it again; the guard gives up after 60 ticks of the second loss. It fails with the reset deleted. The counter is now in `GuardBrain`.
