@@ -2,7 +2,7 @@
 title: 'The bot tests fail when they should'
 type: 'test'
 created: '2026-12-25'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -116,3 +116,13 @@ Once, without the load: `ParkourReachIT` and `SneakHopIT` with `-Pnekotine.measu
 | 8 | `retryWalk` unregisters twice | Right | Removed |
 
 After these fixes, under the same load, 3 runs in a row in each repository: NekotineCore 204 tests each (`ClimbableSlideIT` in, `SneakHopIT` and `SwimReachIT` out, as nothing in them changed since), Vi6Clean 118 tests each, all green.
+
+### Full checks, once, on the final code
+
+| Repository | Result |
+|---|---|
+| `paper-junit-server` | `gradlew build` green |
+| NekotineCore | `gradlew build` green, 638 unit tests; whole integration suite green, 299 tests, the jump and sneaking measurements included |
+| Vi6Clean | `gradlew build` green, 122 unit tests; whole integration suite green, 228 tests with 1 skipped, the full route sweep, which runs on request |
+
+The full sweep ran apart, before the review fixes, to keep its files as the baseline of the navigation stories: green, known failures unchanged.
