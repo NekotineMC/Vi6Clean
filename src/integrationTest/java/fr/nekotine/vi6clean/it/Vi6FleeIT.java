@@ -3,7 +3,7 @@ package fr.nekotine.vi6clean.it;
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6Fights.NEAR;
 import static fr.nekotine.vi6clean.it.Vi6Fights.cancel;
-import static fr.nekotine.vi6clean.it.Vi6Fights.exitSpot;
+import static fr.nekotine.vi6clean.it.Vi6Fights.exitSpots;
 import static fr.nekotine.vi6clean.it.Vi6Fights.guardAnchor;
 import static fr.nekotine.vi6clean.it.Vi6Fights.install;
 import static fr.nekotine.vi6clean.it.Vi6Fights.placeBeyondRange;
@@ -49,6 +49,7 @@ import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
+import fr.nekotine.vi6clean.bot.RoamAreas;
 import fr.nekotine.vi6clean.configuration.InfiltrationPhaseConfig;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
@@ -140,30 +141,12 @@ class Vi6FleeIT {
 			.delayBeforeEscape(Duration.ofSeconds(300));
 
 	/**
-	 * @return the standable spots of the map's exits, by exit name, as
-	 *         {@code RoamAreas.exitSpots} finds them; main thread only
-	 */
-	private static List<Location> exitSpots() {
-		var world = game().getWorld();
-		var spots = new ArrayList<Location>();
-		map().getExits().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e -> {
-			var spot = exitSpot(world, e.getValue());
-			if (spot != null) {
-				spots.add(spot);
-			}
-		});
-		return spots;
-	}
-
-	/**
-	 * @return the standable exit spots, nearest {@code from} first, ties by exit
-	 *         name
+	 * @return the exit spots, nearest {@code from} first, ties by exit name
 	 */
 	private static List<Location> nearestExitSpots(Location from) {
-		var spots = exitSpots();
+		var spots = exitSpots().stream().map(RoamAreas.ExitSpot::location)
+				.sorted(Comparator.comparingDouble(s -> s.distanceSquared(from))).toList();
 		assertFalse(spots.isEmpty(), "the map has no exit with a standable spot");
-		// Stable sort: equal distances keep the name order
-		spots.sort(Comparator.comparingDouble(s -> s.distanceSquared(from)));
 		return spots;
 	}
 

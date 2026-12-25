@@ -1,5 +1,6 @@
 package fr.nekotine.vi6clean.it;
 
+import static fr.nekotine.vi6clean.it.InstantFinder.instantFinder;
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.passable;
@@ -16,7 +17,6 @@ import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.navigation.HintedPathResult;
 import fr.nekotine.core.navigation.Pace;
-import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathMove;
 import fr.nekotine.core.navigation.PathRule;
 import fr.nekotine.core.navigation.PathWalker;
@@ -30,7 +30,6 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 import io.papermc.paper.event.player.PlayerFailMoveEvent;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -65,8 +64,9 @@ import org.junit.jupiter.api.Test;
  * <li>the Camion's vines, from the ledge's east entry {@code 119 14 142} (as
  * {@link Vi6PostLedgeIT}) or pressed into the vine at {@code 104 15 142}, out
  * onto {@code 103 16 143} and inside the Camion exit box to the spot
- * {@link #brainSpot} picks (the box is x 102..103 as a {@link BoundingBox}, so
- * column 103's centre sits outside it and only column 102 qualifies);</li>
+ * {@link Vi6Fights#spotOf} gives (the box is x 102..103 as a
+ * {@link BoundingBox}, so column 103's centre sits outside it and only column
+ * 102 qualifies);</li>
  * <li>the Hangar's two ladders: from the floor south of {@code 130 9 106}, up
  * that column to the wall top at {@code 130 14 105}, across the corner into
  * {@code 129 14 106} -- the second column's foot, hung over an open trapdoor on
@@ -582,8 +582,7 @@ class Vi6ClimbIT {
 			var round = Vi6Fights.round(1);
 			var bot = round.guard();
 			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
-			PathFinder finder = PaperServer.onMain(() -> new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class),
-					MARGIN, AStarPathFinder.DEFAULT_NODE_BUDGET));
+			var finder = instantFinder(MARGIN);
 			var startAt = PaperServer.onMain(() -> route.start.feet(game().getWorld()));
 			// The route's cells, the goal and its box checked and logged before
 			// walking: checkRoute loads the world's own chunks, on the main thread.
@@ -775,53 +774,12 @@ class Vi6ClimbIT {
 		if (route.goal() == null) {
 			var box = map().getExits().get(CAMION);
 			assertNotNull(box, "the map has no " + CAMION + " exit: " + map().getExits().keySet());
-			var goal = brainSpot(box, world);
-			assertNotNull(goal, "the " + CAMION + " exit box " + box + " has no standable spot: the map moved");
+			var goal = Vi6Fights.spotOf(CAMION);
 			assertTrue(box.contains(goal.toVector()),
 					"the " + CAMION + " exit spot " + goal.toVector() + " is not inside its box " + box);
 			return goal;
 		}
 		return route.goal().feet(world);
-	}
-
-	/**
-	 * The exit spot {@code RoamAreas.standableSpot} picks, which the brain walks
-	 * to: the box's columns whose block centre is inside it, nearest the centre
-	 * first (then by x, then z), and in the first with one, the lowest standable
-	 * feet block of the box's height. Main thread only: reads the live world,
-	 * loading chunks.
-	 *
-	 * @return the spot's feet location, at its block centre, or {@code null} with
-	 *         none
-	 */
-	private static @Nullable Location brainSpot(BoundingBox box, World world) {
-		var centre = box.getCenter();
-		var columns = new ArrayList<int[]>();
-		for (int x = (int) Math.floor(box.getMinX()); x < box.getMaxX(); x++) {
-			for (int z = (int) Math.floor(box.getMinZ()); z < box.getMaxZ(); z++) {
-				double cx = x + 0.5;
-				double cz = z + 0.5;
-				if (cx >= box.getMinX() && cx < box.getMaxX() && cz >= box.getMinZ() && cz < box.getMaxZ()) {
-					columns.add(new int[]{x, z});
-				}
-			}
-		}
-		columns.sort(Comparator
-				.comparingDouble((int[] c) -> square(c[0] + 0.5 - centre.getX()) + square(c[1] + 0.5 - centre.getZ()))
-				.thenComparingInt(c -> c[0]).thenComparingInt(c -> c[1]));
-		for (var column : columns) {
-			for (int y = (int) Math.ceil(box.getMinY()); y < box.getMaxY(); y++) {
-				var feet = world.getBlockAt(column[0], y, column[1]);
-				if (standable(feet)) {
-					return new Location(world, column[0] + 0.5, y, column[1] + 0.5);
-				}
-			}
-		}
-		return null;
-	}
-
-	private static double square(double v) {
-		return v * v;
 	}
 
 	/**
@@ -841,8 +799,7 @@ class Vi6ClimbIT {
 	 *         reads the map: solid below, feet and head free, a climbable block
 	 *         over the head included. The rungs of a column rising from that floor
 	 *         are the case: a body fits among them, and {@link Block#isPassable()}
-	 *         calls a ladder solid. {@link #standable} is the game's own reading,
-	 *         the one {@link #brainSpot} mirrors, and stays untouched by this.
+	 *         calls a ladder solid. {@link #standable} takes none.
 	 */
 	private static boolean fits(Block feet) {
 		var head = feet.getRelative(BlockFace.UP);
