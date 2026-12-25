@@ -110,6 +110,44 @@ public class RoamingBrain implements BotBrain {
 		GUARD, ENTERING, INSIDE
 	}
 
+	/** What the bot is doing. A guard and an entering thief only roam. */
+	private sealed interface Activity {
+	}
+
+	private record Roaming() implements Activity {
+	}
+
+	/**
+	 * Standing in the artefact's zone, the walker stopped, until it is captured.
+	 */
+	private record Stealing(Artefact artefact) implements Activity {
+	}
+
+	/**
+	 * Walking to an exit.
+	 *
+	 * @param order
+	 *            the exit spots, nearest first from where the thief set off
+	 */
+	private record Leaving(List<RoamAreas.ExitSpot> order, int index) implements Activity {
+
+		RoamAreas.ExitSpot spot() {
+			return order.get(index);
+		}
+
+		/** @return the walk to the exit after this one, cycling */
+		Leaving next() {
+			return new Leaving(order, (index + 1) % order.size());
+		}
+	}
+
+	/**
+	 * Walking on from a fallback spot through its box's face, forward held, the
+	 * walker stopped.
+	 */
+	private record Pushing(Leaving leaving, int ticksLeft) implements Activity {
+	}
+
 	/**
 	 * Ticks the body keeps walking on, forward held, from a fallback exit spot
 	 * through the exit box's face before the brain gives up and cycles to the next
@@ -144,6 +182,12 @@ public class RoamingBrain implements BotBrain {
 
 	private @Nullable List<Location> areas;
 
+	private Activity activity = new Roaming();
+
+	/**
+	 * Where the current walk, or the last one, goes. Kept while stealing: the thief
+	 * was on its way there.
+	 */
 	private @Nullable Location goal;
 
 	private @Nullable Mode goalMode;
@@ -167,25 +211,11 @@ public class RoamingBrain implements BotBrain {
 	/** Whether the bot said that it is blocked, and got nowhere since. */
 	private boolean blocked;
 
-	/** The artefact being stolen, the walker stopped, or {@code null}. */
-	private @Nullable Artefact stealing;
-
 	/** Artefacts given up on, skipped until the thief is out of their zone. */
 	private final Set<Artefact> skipped = new HashSet<>();
 
 	/** The exit spots of the round, by exit name; computed when first needed. */
 	private @Nullable List<RoamAreas.ExitSpot> exitSpots;
-
-	/** The exit spots, nearest first, while walking out, or {@code null}. */
-	private @Nullable List<RoamAreas.ExitSpot> leaveOrder;
-
-	private int exitIndex;
-
-	/**
-	 * Ticks left of walking on through a fallback spot's box face, 0 when not
-	 * walking on.
-	 */
-	private int pushTicks;
 
 	/**
 	 * @param random
@@ -270,14 +300,15 @@ public class RoamingBrain implements BotBrain {
 			}
 		}
 		// SECTION: the walk that ended last tick, if any
-		if (status == WalkStatus.ARRIVED && leaveOrder == null) {
+		var walkOut = walkOut();
+		if (status == WalkStatus.ARRIVED && walkOut == null) {
 			forgetFailures();
 		} else if (status == WalkStatus.STUCK && walker.getPath() != null && !blocked) {
 			// A walk with no path does not count: its search was too slow, or failed and
 			// was logged by the finder
 			failedWalks++;
-			var exit = leaveOrder == null ? null : leaveOrder.get(exitIndex);
-			int limit = exit == null ? BLOCKED_WALKS : Math.max(BLOCKED_WALKS, leaveOrder.size());
+			var exit = walkOut == null ? null : walkOut.spot();
+			int limit = walkOut == null ? BLOCKED_WALKS : Math.max(BLOCKED_WALKS, walkOut.order().size());
 			var vi6Bots = Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
 			var walk = "vers " + (exit == null ? goal.toVector() : "la sortie " + exit.exit()) + ", arrêté en "
 					+ player.getLocation().toVector();
@@ -291,11 +322,64 @@ public class RoamingBrain implements BotBrain {
 				vi6Bots.report(bot, EXITS_UNREACHABLE, "aucun chemin " + walk + ", essaie la suivante");
 			}
 		}
-		if (mode == Mode.INSIDE && thiefInside(bot, walker, player, wrapper, map, world, game)) {
+		if (mode != Mode.INSIDE) {
+			// A thief made a guard in mid-round keeps its activity: it takes it up again
+			// once back inside as a thief
+			roam(bot, mode, wrapper, map, game);
 			return;
 		}
+		// Before the activity, which may skip one more: that one stays skipped until a
+		// later tick finds the thief out of its zone
+		skipped.removeIf(a -> !a.getInsideCaptureZone().contains(player));
+		switch (activity) {
+			case Roaming _ -> roam(bot, mode, wrapper, map, game);
+			case Stealing(var artefact) -> steal(bot, artefact, wrapper, map, game);
+			case Leaving leaving -> leave(bot, leaving, map);
+			case Pushing pushing -> push(bot, pushing, map);
+		}
+	}
+
+	/**
+	 * Walks between the areas. A thief inside first steals the artefact it stands
+	 * by, or sets off for an exit once it has stolen and may leave.
+	 */
+	private void roam(Bot bot, Mode mode, InMapPhasePlayerWrapper wrapper, Vi6Map map, Vi6Game game) {
+		var walker = walker(bot);
+		var player = bot.player();
+		var world = game.getWorld();
+		if (mode == Mode.INSIDE) {
+			var infiltration = Ioc.resolve(WrappingModule.class)
+					.getWrapperOptional(player, InfiltrationPhasePlayerWrapper.class).orElse(null);
+			boolean hasStolen = infiltration != null && !infiltration.getStolenArtefacts().isEmpty();
+			if (hasStolen && wrapper.canLeaveMap()) {
+				if (exitSpots == null) {
+					exitSpots = RoamAreas.exitSpots(map, world);
+				}
+				if (!exitSpots.isEmpty()) {
+					var from = player.getLocation();
+					var order = new ArrayList<>(exitSpots);
+					// Stable sort: equal distances keep the name order
+					order.sort(Comparator.comparingDouble(spot -> spot.location().distanceSquared(from)));
+					failedWalks = 0;
+					walkToExit(walker, new Leaving(order, 0), map);
+					status = tickThief(bot, walker);
+					return;
+				}
+			} else if (!hasStolen && wrapper.canCaptureArtefact()) {
+				var artefact = stealable(player, map, game);
+				if (artefact != null) {
+					activity = new Stealing(artefact);
+					stopWalk(walker);
+					status = null;
+					return;
+				}
+			}
+		}
 		if (goal == null || status == WalkStatus.ARRIVED || status == WalkStatus.STUCK) {
-			var next = pickArea(map, world);
+			if (areas == null) {
+				areas = RoamAreas.areas(map, world);
+			}
+			var next = RoamAreas.pick(areas, goal, random);
 			if (next == null) {
 				idle(bot);
 				return;
@@ -309,6 +393,62 @@ public class RoamingBrain implements BotBrain {
 			walkTo(walker, next, rule(mode, map));
 		}
 		status = mode == Mode.GUARD ? walker.tick() : tickThief(bot, walker);
+	}
+
+	/** Stays until the artefact is captured, or gives it up; then roams. */
+	private void steal(Bot bot, Artefact artefact, InMapPhasePlayerWrapper wrapper, Vi6Map map, Vi6Game game) {
+		if (artefact.isCaptured()) {
+			forgetFailures();
+		} else if (!artefact.getInsideCaptureZone().contains(bot.player()) || !wrapper.canCaptureArtefact()
+				|| guardIn(artefact, game)) {
+			skipped.add(artefact);
+		} else {
+			return;
+		}
+		activity = new Roaming();
+		// As after an arrival at the artefact's area: roaming picks a new goal on this
+		// tick, never that area again when there are two or more
+		var box = artefact.getBoundingBox();
+		var spot = box == null ? null : RoamAreas.standableSpot(game.getWorld(), box);
+		if (spot != null) {
+			goal = spot;
+		}
+		status = WalkStatus.ARRIVED;
+		roam(bot, Mode.INSIDE, wrapper, map, game);
+	}
+
+	/** Walks to the exit, then on through it, or to the next one. */
+	private void leave(Bot bot, Leaving leaving, Vi6Map map) {
+		var walker = walker(bot);
+		var spot = leaving.spot();
+		if (status == WalkStatus.ARRIVED && spot.through() != null) {
+			// A fallback spot outside the box: walk on through the face it shares with the
+			// box, real keys only
+			stopWalk(walker);
+			bot.setHeading(headingTo(spot.location(), spot.through()));
+			bot.setForward(true);
+			activity = new Pushing(leaving, PUSH_THROUGH_TICKS);
+			status = null;
+			return;
+		}
+		if (status == WalkStatus.STUCK || status == WalkStatus.ARRIVED) {
+			// Arrived and still inside: that spot does not leave, try the next
+			walkToExit(walker, leaving.next(), map);
+		}
+		status = tickThief(bot, walker);
+	}
+
+	/**
+	 * Holds the keys: the game's move check ends the leave on the step into the
+	 * box, and the idle at the brain's next tick releases them.
+	 */
+	private void push(Bot bot, Pushing pushing, Vi6Map map) {
+		if (pushing.ticksLeft() > 1) {
+			activity = new Pushing(pushing.leaving(), pushing.ticksLeft() - 1);
+			return;
+		}
+		releasePush(bot);
+		walkToExit(walker(bot), pushing.leaving().next(), map);
 	}
 
 	private void forgetFailures() {
@@ -360,92 +500,6 @@ public class RoamingBrain implements BotBrain {
 		return WalkStatus.WALKING;
 	}
 
-	/**
-	 * Steals, gives up or walks out, for an inside thief.
-	 *
-	 * @return whether this tick is handled; {@code false} to roam
-	 */
-	private boolean thiefInside(Bot bot, PathWalker walker, Player player, InMapPhasePlayerWrapper wrapper, Vi6Map map,
-			World world, Vi6Game game) {
-		if (leaveOrder != null) {
-			if (pushTicks > 0) {
-				// Walking on through a fallback spot's box face, forward held: the
-				// game's move check ends the leave on the step into the box, and the
-				// idle at the brain's next tick releases the keys.
-				if (--pushTicks == 0) {
-					releasePush(bot);
-					nextExit(walker, map);
-				}
-				return true;
-			}
-			if (status == WalkStatus.STUCK || status == WalkStatus.ARRIVED) {
-				var spot = leaveOrder.get(exitIndex);
-				if (status == WalkStatus.ARRIVED && spot.through() != null) {
-					// A fallback spot outside the box: walk on through the face it
-					// shares with the box, real keys only (Story 7.16 C1)
-					stopWalk(walker);
-					bot.setHeading(headingTo(spot.location(), spot.through()));
-					bot.setForward(true);
-					pushTicks = PUSH_THROUGH_TICKS;
-					status = null;
-					return true;
-				}
-				// Arrived and still inside: that spot does not leave, try the next
-				nextExit(walker, map);
-			}
-			status = tickThief(bot, walker);
-			return true;
-		}
-		skipped.removeIf(a -> !a.getInsideCaptureZone().contains(player));
-		if (stealing != null) {
-			var artefact = stealing;
-			if (artefact.isCaptured()) {
-				stealing = null;
-				forgetFailures();
-				resumeRoaming(artefact, world);
-			} else if (!artefact.getInsideCaptureZone().contains(player) || !wrapper.canCaptureArtefact()
-					|| guardIn(artefact, game)) {
-				stealing = null;
-				skipped.add(artefact);
-				resumeRoaming(artefact, world);
-			} else {
-				return true;
-			}
-		}
-		var infiltration = Ioc.resolve(WrappingModule.class)
-				.getWrapperOptional(player, InfiltrationPhasePlayerWrapper.class).orElse(null);
-		if (infiltration != null && !infiltration.getStolenArtefacts().isEmpty()) {
-			if (wrapper.canLeaveMap() && startLeaving(walker, player, map, world)) {
-				status = tickThief(bot, walker);
-				return true;
-			}
-			return false;
-		}
-		if (wrapper.canCaptureArtefact()) {
-			var artefact = stealable(player, map, game);
-			if (artefact != null) {
-				stealing = artefact;
-				stopWalk(walker);
-				status = null;
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Has a new goal picked on this tick, as after an arrival at the artefact's
-	 * area: never that area again when there are two or more.
-	 */
-	private void resumeRoaming(Artefact artefact, World world) {
-		var box = artefact.getBoundingBox();
-		var spot = box == null ? null : RoamAreas.standableSpot(world, box);
-		if (spot != null) {
-			goal = spot;
-		}
-		status = WalkStatus.ARRIVED;
-	}
-
 	private @Nullable Artefact stealable(Player player, Vi6Map map, Vi6Game game) {
 		var artefacts = map.getArtefacts();
 		if (artefacts == null) {
@@ -461,31 +515,10 @@ public class RoamingBrain implements BotBrain {
 		return artefact.getInsideCaptureZone().stream().anyMatch(game.getGuards()::contains);
 	}
 
-	/**
-	 * Starts walking to the nearest exit spot.
-	 *
-	 * @return {@code false} when the map has no exit with a standable spot
-	 */
-	private boolean startLeaving(PathWalker walker, Player player, Vi6Map map, World world) {
-		if (exitSpots == null) {
-			exitSpots = RoamAreas.exitSpots(map, world);
-		}
-		if (exitSpots.isEmpty()) {
-			return false;
-		}
-		var from = player.getLocation();
-		var order = new ArrayList<>(exitSpots);
-		// Stable sort: equal distances keep the name order
-		order.sort(Comparator.comparingDouble(spot -> spot.location().distanceSquared(from)));
-		leaveOrder = order;
-		exitIndex = 0;
-		failedWalks = 0;
-		walkToExit(walker, map);
-		return true;
-	}
-
-	private void walkToExit(PathWalker walker, Vi6Map map) {
-		var spot = Objects.requireNonNull(leaveOrder).get(exitIndex).location();
+	/** Starts, or goes on to the next exit of, the walk out. */
+	private void walkToExit(PathWalker walker, Leaving leaving, Vi6Map map) {
+		activity = leaving;
+		var spot = leaving.spot().location();
 		// A fresh walk: walkTo while walking would keep the roaming rule's search
 		stopWalk(walker);
 		goal = spot;
@@ -495,15 +528,8 @@ public class RoamingBrain implements BotBrain {
 		walkTo(walker, spot, Vi6PathRules.thiefInside(map, true));
 	}
 
-	/** Cycles to the next exit spot and starts walking to it. */
-	private void nextExit(PathWalker walker, Vi6Map map) {
-		exitIndex = (exitIndex + 1) % Objects.requireNonNull(leaveOrder).size();
-		walkToExit(walker, map);
-	}
-
 	/** Releases the keys a walk-on through a fallback spot's face holds. */
 	private void releasePush(Bot bot) {
-		pushTicks = 0;
 		bot.setForward(false);
 		bot.setHeading(null);
 	}
@@ -516,13 +542,6 @@ public class RoamingBrain implements BotBrain {
 		var dx = to.getBlockX() - from.getBlockX();
 		var dz = to.getBlockZ() - from.getBlockZ();
 		return (float) Math.toDegrees(Math.atan2(-dx, dz));
-	}
-
-	private @Nullable Location pickArea(Vi6Map map, World world) {
-		if (areas == null) {
-			areas = RoamAreas.areas(map, world);
-		}
-		return RoamAreas.pick(areas, goal, random);
 	}
 
 	private static PathRule rule(Mode mode, Vi6Map map) {
@@ -538,7 +557,7 @@ public class RoamingBrain implements BotBrain {
 	 * {@link Pace#WALK}, any walk-on, the goal, any steal and any walk out.
 	 */
 	private void idle(Bot bot) {
-		if (pushTicks > 0) {
+		if (activity instanceof Pushing) {
 			releasePush(bot);
 		}
 		if (walker != null) {
@@ -547,9 +566,8 @@ public class RoamingBrain implements BotBrain {
 		goal = null;
 		goalMode = null;
 		status = null;
-		stealing = null;
+		activity = new Roaming();
 		skipped.clear();
-		leaveOrder = null;
 	}
 
 	@Override
@@ -572,11 +590,20 @@ public class RoamingBrain implements BotBrain {
 
 	/** @return the name of the artefact being stolen, or {@code null} */
 	public @Nullable String stealing() {
-		return stealing == null ? null : stealing.getName();
+		return activity instanceof Stealing(var artefact) ? artefact.getName() : null;
 	}
 
-	/** @return whether the thief is walking to an exit */
+	/** @return whether the thief is walking to an exit, or on through its face */
 	public boolean leaving() {
-		return leaveOrder != null;
+		return walkOut() != null;
+	}
+
+	/** @return the walk out, also while pushing, or {@code null} */
+	private @Nullable Leaving walkOut() {
+		return switch (activity) {
+			case Leaving leaving -> leaving;
+			case Pushing pushing -> pushing.leaving();
+			case Roaming _,Stealing _ -> null;
+		};
 	}
 }
