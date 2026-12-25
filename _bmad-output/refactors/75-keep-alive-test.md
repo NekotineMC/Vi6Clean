@@ -1,6 +1,6 @@
 # 75. The keep-alive test no longer tests keep-alives
 
-- **Status:** Test fault. Ready after Story 8.5 (owner's decision 2026-12-25)
+- **Status:** Done 2026-12-25, Story 9.1
 - **Scope:** bot branch, NekotineCore `bots-test-host`
 - **Effort:** small. **Risk:** very low
 - **Depends on:** nothing
