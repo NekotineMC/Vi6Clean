@@ -159,11 +159,7 @@ None. There is no UX document, and player-facing bot UX is a non-goal (commands 
 
 ## Epic List
 
-#### Epic 9: The bots' code can be read and reused
-The same bots, in code a person can read from top to bottom and other projects can reuse. The tests are made trustworthy first. Then the path carries the geometry of its moves, the walker follows a list of points, and the brains, the controls and the search each lose a layer of guessing or repetition. No bot behaviour changes. It runs between Stories 8.5 and 8.2.
-**FRs covered:** none new; no behaviour changes.
-
-## Epic 1: Any Nekotine plugin can spawn, drive and remove a bot
+### Epic 1: Any Nekotine plugin can spawn, drive and remove a bot
 A plugin developer uses NekotineCore's API to spawn a real fake player, drive it with client-equivalent controls, and remove it cleanly, without writing any NMS code. The epic opens with the AD-1/AD-2 multi-module migration (`core`, `bots`, `bots-test-host`, paper-junit-server moved into NekotineCore, CommandAPI shading moved to Vi6). The migration has hard green-build gates: Vi6 `build` and `integrationTest` stay green, the jar holds exactly one `fr.nekotine.core`, and CommandAPI keeps its relocation. Next comes a walking-skeleton bot that only joins and leaves, then the controls, the tick event, the self-test and failure isolation. Library tests run from `bots-test-host`.
 **FRs covered:** FR4, FR8, FR15, FR16, FR17, FR18 (library side)
 
@@ -194,6 +190,10 @@ Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and d
 ### Epic 8: Bots are ready for real players and future adopters
 Bots say in chat when they cannot play or play degraded. 1-3 bots complete a 2v2 in front of real players on the dev server, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It starts by measuring which jumps sneaking makes possible.
 **FRs covered:** none new; this epic delivers the closing success-signal demo and the adopter-guide requirement.
+
+### Epic 9: The bots' code can be read and reused
+The same bots, in code a person can read from top to bottom and other projects can reuse. The tests are made trustworthy first. Then the path carries the geometry of its moves, the walker follows a list of points, and the brains, the controls and the search each lose a layer of guessing or repetition. No bot behaviour changes. It runs between Stories 8.5 and 8.2.
+**FRs covered:** none new; no behaviour changes.
 
 ## Epic 1: Any Nekotine plugin can spawn, drive and remove a bot
 
