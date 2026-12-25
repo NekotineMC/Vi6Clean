@@ -6,6 +6,7 @@ import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.passable;
 import static fr.nekotine.vi6clean.it.Vi6PathRulesIT.hold;
 import static fr.nekotine.vi6clean.it.Vi6PathRulesIT.release;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.everyTick;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -167,13 +168,10 @@ class Vi6ClimbIT {
 	private static final int MARGIN = AStarPathFinder.DEFAULT_MARGIN;
 
 	/**
-	 * Ticks the walk may take, path searches included: the ledge's 15 blocks of
-	 * {@link Vi6PostLedgeIT}, plus the climb of a 4- to 5-block column at climbing
-	 * speed and the span of each async search at the harness's 1000 TPS (a walker
-	 * waiting for a path gives up on its own after
-	 * {@link PathWalker#DEFAULT_STUCK_TICKS}). Well under the 300 s lost timer
-	 * {@link Vi6Fights#round(int, java.util.function.Consumer)} sets, so the round
-	 * cannot end on it mid-walk.
+	 * Ticks the walk may take: the ledge's 15 blocks of {@link Vi6PostLedgeIT},
+	 * plus the climb of a 4- to 5-block column at climbing speed. Well under the
+	 * 300 s lost timer {@link Vi6Fights#round(int, java.util.function.Consumer)}
+	 * sets, so the round cannot end on it mid-walk.
 	 */
 	private static final int WALK_TICKS = 1800;
 
@@ -594,18 +592,22 @@ class Vi6ClimbIT {
 			var held = PaperServer.onMain(() -> hold(startAt, goal, MARGIN));
 			try {
 				PathRule leaving = PaperServer.onMain(() -> Vi6PathRules.thiefInside(map(), true));
-				Walk walk = null;
+				var walk = new Walk[1];
 				try {
-					Vi6TestHooks.place(bot.player(), startAt);
-					if (!route.hanging) {
-						PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
-					}
-					// Where the bot stands, its health and the walk ordered in one
-					// main-thread step, so no tick lands the hanging body before the walk starts
+					// A hanging body slides: it walks a fixed number of server ticks after its
+					// teleport, before it lands
+					int settle = Vi6TestHooks.ACK_TICKS + (route.hanging ? 0 : Vi6MapSpots.SETTLE_TICKS);
+					int[] sincePlaced = {-1};
 					var started = new StartState[1];
 					var health = new double[1];
-					walk = PaperServer.onMain(() -> {
+					everyTick(() -> {
 						var player = bot.player();
+						if (++sincePlaced[0] == 0) {
+							assertTrue(player.teleport(startAt), "teleport refused");
+						}
+						if (sincePlaced[0] < settle) {
+							return false;
+						}
 						var at = player.getLocation();
 						started[0] = new StartState(at.getBlock().getType(), bot.body().isOnGround(), at.toVector());
 						// The route may end inside an exit box, and the map phase polices
@@ -630,8 +632,9 @@ class Vi6ClimbIT {
 						// cleanup of the finally block has nothing to take off otherwise. The
 						// main thread is held through this step, so no tick is missed.
 						Bukkit.getPluginManager().registerEvents(w, JavaPlugin.getPlugin(Vi6Main.class));
-						return w;
-					});
+						walk[0] = w;
+						return true;
+					}, settle + 1);
 					if (route.hanging) {
 						assertTrue(Tag.CLIMBABLE.isTagged(started[0].feet()),
 								"the bot's walk did not start pressed into a column at " + route.start + ": "
@@ -639,7 +642,7 @@ class Vi6ClimbIT {
 						assertFalse(started[0].onGround(),
 								"the bot had landed before its walk started at " + route.start + ": " + started[0]);
 					}
-					var running = walk;
+					var running = walk[0];
 					try {
 						PaperServer.awaitUntil(running::done, WALK_TICKS);
 					} catch (AssertionError e) {
@@ -721,7 +724,7 @@ class Vi6ClimbIT {
 					assertEquals(health[0], endHealth, 1e-3, "the bot's health changed walking " + route.label + ": "
 							+ health[0] + " at the start, " + endHealth + " at the end");
 				} finally {
-					var w = walk;
+					var w = walk[0];
 					PaperServer.onMain(() -> {
 						if (w != null) {
 							BotDriver.stop(List.of(w));

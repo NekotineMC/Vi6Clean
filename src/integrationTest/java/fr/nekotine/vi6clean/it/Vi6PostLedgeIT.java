@@ -372,7 +372,7 @@ class Vi6PostLedgeIT {
 
 	/**
 	 * @return whether a body stands at {@code feet}: solid below, room for feet and
-	 *         head, as {@link Vi6Fights#exitSpot} finds its spots
+	 *         head
 	 */
 	private static boolean standable(Block feet) {
 		return feet.getRelative(BlockFace.DOWN).getType().isSolid() && passable(feet)

@@ -53,7 +53,7 @@ import io.papermc.paper.event.player.PlayerFailMoveEvent;
  */
 class Vi6ForcefieldWalkIT {
 
-	/** Ticks the walk may take, path searches included. */
+	/** Ticks the walk may take. */
 	private static final int WALK_TICKS = 600;
 
 	/** How far out from each gate side the walk starts and ends, at most. */

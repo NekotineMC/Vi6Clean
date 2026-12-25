@@ -55,7 +55,7 @@ import net.minecraft.world.level.storage.LevelResource;
 public final class Vi6TestHooks {
 
 	/** Ticks for a teleport to reach a bot and its ack to come back. */
-	private static final int ACK_TICKS = 3;
+	static final int ACK_TICKS = 3;
 
 	/** Ticks a game of a {@code /bot run} may take, map loads included. */
 	public static final int GAME_TIMEOUT_TICKS = 600;
