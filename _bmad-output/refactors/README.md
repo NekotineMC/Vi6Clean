@@ -66,7 +66,7 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 | [76](76-pin-the-hop-records.md) | Pin what a hop records, before changing it | In 01, first commits | Medium |
 | [77](77-tests-that-depend-on-speed.md) | Tests whose result depends on the speed of the machine | Done, Story 9.1 | Medium |
 | [78](78-checks-that-can-be-skipped.md) | Tests that can pass without checking anything | Done, Story 9.1 | Small |
-| [79](79-split-the-large-tests.md) | Split the largest test files | Ready, just before 01 | Medium |
+| [79](79-split-the-large-tests.md) | Split the largest test files | Done, Story 9.2 | Medium |
 | [80](80-search-prices-tested-twice.md) | The search's prices are tested in two suites | Ready | Small |
 | [49](49-walker-tests-with-real-moves.md) | Walker tests describe real moves | In 01 | Medium |
 | [50](50-measurements-on-request.md) | Physics measurements run only on request | Done, Story 9.12 | Small |

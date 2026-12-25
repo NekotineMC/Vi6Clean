@@ -1,6 +1,6 @@
 # 79. Split the largest test files
 
-- **Status:** Ready. **Best done just before 01**, as a move with no other change
+- **Status:** Done 2026-12-25, Story 9.2
 - **Scope:** bot branch, NekotineCore, tests
 - **Effort:** medium. **Risk:** very low
 - **Depends on:** nothing
