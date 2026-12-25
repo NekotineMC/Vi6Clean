@@ -34,6 +34,75 @@ Made by the test review at NekotineCore `8dc950c`. Check the lines again if the 
 
 The other 38 need no more than a charge.
 
+**Where they are now.** Story 9.2 split the file. The line numbers of this page are those of `PathWalkerTest.java` before it, the same from `8dc950c` to `a7d6b97`: `git show a7d6b97:core/src/test/java/fr/nekotine/core/navigation/PathWalkerTest.java` in NekotineCore shows them. The `Parkour` record and the 67 rows are all in `PathWalkerHopTest`; `Path` and `Hinted` are in `PathWalkerFixture`, the class the walker's tests extend. A helper serves several tests. The words in brackets are the guess the row relies on.
+
+| Test | Old lines |
+|---|---|
+| `aHopOffAClippedLeafPlateSeamsFromThePlateStill` | 4009 |
+| `aTwoOneHopIsWalkedAtWalkingPaceWithItsKeysAndYawPerPhase` | 4142 |
+| `aTwoTwoAndAThreeOneHopIsStuckOnTheTakeOffAtWalkingPace` | 4186 |
+| `aTwoTwoAndAThreeOneHopIsSprintJumpedFromTheSeamAtFastest` | 4202 |
+| `aHopThatNeedsSprintIsStuckForABodyThatCannotSprintAndAWalkableOneIsNot` | 4221, 4230 |
+| `aCappedHopIsStuckOnTheTakeOffAtWalkingPaceWhateverItsDistance` | 4251 (ceiling) |
+| `aSecretariatShapedCappedStraightHopIsStuckAtWalkingPaceAndSprintJumpedFromItsSeam` | 4268 (ceiling) |
+| `aCappedRiseHopIsStuckAtWalkingPaceAndSprintJumpedFromItsSeam` | 4303 (ceiling) |
+| `aClimbableEdgeAtTheCeilingLevelCapsNoHop` | 4340 (ceiling) |
+| `aHopIsNotLeapedUntilTheBodyStandsOnItsLine` | 4354 |
+| `aRunUpToAHopNeverLinesOntoItsLanding` | 4377 |
+| `aSprintJumpStopsAtTheTakeOffOfADiagonalLeap` | 4401 |
+| `aLineStopsAtTheTakeOffOfAStraightRunIntoAHop` | 4417 |
+| `aHopCostsItsCapReadsAndAnUnhintedPathNone` | 4442 (pillar, ceiling), 4449 (ceiling) |
+| `aNeoOnTheTakeOffsRowSwingsPastThePillar` | 4501 (pillar) |
+| `aNeoOnTheTakeOffsFileSwingsTheSame` | 4537 (pillar) |
+| `aNeoTooFarForWalkingIsStuckOnTheTakeOffAndFliesAtSprint` | 4558 (pillar) |
+| `recordedHop` (helper) | 4589 (pillar) |
+| `twoCrossedPillarsAreNotASwingableNeo` | 4694 (pillar) |
+| `anUnopenSideColumnIsNoNeo` | 4710 (pillar) |
+| `aLeafDoorPostOrSlabIsNotAPillar` | 4731 (pillar) |
+| `aRuleOpenedWallIsNoNeo` | 4760 (pillar) |
+| `aStraightOrUnhintedHopIsNeverASwing` | 4774 (pillar) |
+| `aNeoBesideATallPillarIsWalkedNotCapped` | 4806 (pillar, ceiling) |
+| `aNeoIsReadAlongTheAimLineNotTheCellCentre` | 4831 (pillar) |
+| `aClimbJumpFliesAtWalkingPaceTwoOutWithItsKeysPerPhase` | 4871 |
+| `aClimbJumpThreeOutIsSprintJumpedAtSprintAndFastestPace` | 4889 |
+| `aClimbJumpThreeOutIsStuckHangingAtWalkingPace` | 4900 |
+| `aClimbJumpThatNeedsSprintIsStuckHangingForABodyThatCannotSprint` | 4910 |
+| `aCappedClimbJumpIsStuckHangingAtWalkingPace` | 4920 (ceiling) |
+| `aClimbJumpLandingOneLevelLowerIsPressedAndArrivedOnTheGround` | 4934 |
+| `aHangingBodyPressesNoClimbJumpWhenNotAClimbJumpOrNotOnTheRungs` | 4955, 4963 |
+| `aStraightHopOntoAPostCellIsAimedIntoTheBandFacingItsTakeOff` | 5010 (band) |
+| `aHopLandingIsOnlyReachedAndArrivedAtInsideItsBand` | 5044 (band) |
+| `aDiagonalHopOntoAPostCellLinesAndFliesIntoTheBandFacingItsTakeOff` | 5080 (band) |
+| `aHopOntoAPostCellTooWideForItsPaceIsStuckOnTheTakeOffAtWalkingPace` | 5119 |
+| `aDiagonalHopOntoAZsPostCellBandsAcrossZWhereTheFlightDominates` | 5135 (band) |
+| `aSearchThatLandsInTheAirOverAHopWaitsForTheLanding` | 5174 (pillar) |
+| `aHopLandingKeepsItsBandWhenTheNextStripsSideCellIsBlocked` | 5237 (band) |
+| `aHopOntoAPostCellUnbandableOnItsTakeOffSideIsRefusedStuck` | 5260 (band) |
+| `aHopOntoStairsBrakesForTheirHighestTopAsTheSearchCounts` | 5293 |
+| `plateHopWalker` (helper) | 5315 |
+| `aBrakingHopKeepsTheHeadingOfItsLine` | 5388 |
+| `aRunUpAcrossThePlateWaitsForItsLineUp` | 5425 |
+| `anAlignedRunUpPressesThePlateSeamUnchanged` | 5455 |
+| `aRunUpAcrossThePlateJumpsOnceItsStepIsShed` | 5478 |
+| `aPathAdoptedPastThePlateSeamWaitsForAStepToRead` | 5508 |
+| `aClippedPlateGatesOnItsOwnEdge` | 5529 |
+| `aLeafNailedAlongTheFlightIsFlownWhole` | 5553 |
+| `aHopTheGroundHoldsIsFlownWhole` | 5581 |
+| `aBodyTooSlowForItsLeapRunsOnOverItsTakeOff` | 5602 |
+| `aSlowBodyRunsOnForTheHighestTopOfStairs` | 5619 |
+| `aBodyWithNoFloorLeftToRunOnLeaps` | 5632 |
+| `aBodyOffItsRowLinesUpWhereABlockStandsBesideTheGap` | 5649 |
+| `brakesOnALandingAt` (helper) | 5662 |
+| `aHopOffANearLeafPlateJumpsInsideThePlate` | 5739 |
+| `aStraightHopOffASideLeafPlateHoldsItsBandToTheSeam` | 5754 |
+| `neoHopWalker` (helper) | 5784 (pillar) |
+| `aSprintStepPastTheTakeOffsEdgeStillJumpsTheHop` | 5809 |
+| `aBodyGroundedOnItsLandingWalksIntoItsBandAndNeverJumpsAgain` | 5907 (band) |
+| `aBodyOnTheBandsFarEdgeIsInsideIt` | 5935 (band) |
+| `aHungryBodyCarriedOntoALandingItCannotBandWalksIntoItNotStuck` | 5959 (band) |
+| `aParkourLandingPastTheCursorIsNotTakenForAStray` | 7221 |
+| `aBodyWhoseLastStepLeftTheTakeOffOfADiagonalHopDoesNotJump` | 8265 |
+
 **Watch out:**
 
 - 66 of the 67 rows record no charge, which the search never does for a hop.
