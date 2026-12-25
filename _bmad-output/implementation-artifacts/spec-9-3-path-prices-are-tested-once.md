@@ -51,7 +51,8 @@ Each change was made locally, run with `:core:test` and `PathFinderIT`, and undo
 | A jumped step costs one tick more in `stepUp` | 3 | 0 |
 | The climb out of the water costs one tick more | 6 | 0 |
 | Swimming and wading cost 2% more | 10 | 0 |
-| The constant `RISE_TICKS` is 9 instead of 8 | 0 | 0 |
+| The constant `RISE_TICKS` is 9 instead of 8, before the measured values were pinned | 0 | 0 |
+| The same, with them pinned | 1 (`thePricesAreBuiltFromTheMeasuredValues`) | Not run |
 | Oak trapdoors read as full floors, andesite walls and stone slabs as blocked, kelp as open | 1 (`BlockModelTest`) | 11 |
 | Water read as blocked | 1 (`BlockModelTest`) | 14 |
 
@@ -59,11 +60,12 @@ The last two rows together fail all 12 server tests that lost a price check.
 
 ## Departures
 
-- **A changed constant can go unseen.** Prices written with their constants follow the constant, so `RISE_TICKS` = 9 fails nothing. The copied 1.7264 used to fail then. This comes from the approach itself. The unit tests catch a move that uses the wrong price, not a wrong constant.
+- **A changed constant went unseen, so the measured values are pinned.** Prices written with their constants follow the constant: `RISE_TICKS` at 9 failed nothing, where the copied 1.7264 would have. `AStarSearchPriceTest.thePricesAreBuiltFromTheMeasuredValues` holds the speeds, the tick counts and `TICK` as plain numbers. All of them are visible to the test's package, and no shipped code changed. `DROP_TICKS` was already pinned by `AStarSearchTest.theDropPricesAreTheMeasuredFallPlusEight`, so a change there fails both.
+- `DOOR_COST` (2) is a choice, not a measure, and is not in that table. No unit test sees it change to 3.
 - **The step height test has another lane.** At both step heights the old lane gave the same points and moves: only the price differed. `aRiseUnderALowCeilingIsPassedOnlyByABodyThatWalksItUp` uses a floor of closed trapdoors under a low ceiling: a body with a step height of 1.1 passes, one with 0.6 cannot jump and stops there.
 - **The lake is swum at `SPRINT`, no longer at `FASTEST`.** At `FASTEST` the way round on open ground is in fact cheaper (4.20 against 4.38), and only the weighted search took the water. A small price change could have turned that test. The new unit test prices the crossing at both paces, on a lake with no way round.
 - `AStarSearchPriceTest` has its own copy of the small `swim(pace)` helper of `AStarSearchWaterTest`: its place is `AStarSearchFixture`, which this story does not edit.
 
 ## Runs
 
-`spotlessCheck`, `:core:test` and `PathFinderIT`, 3 times in a row on the final code: green each time, 642 unit tests and 69 server tests, none skipped.
+`spotlessCheck`, `:core:test` and `PathFinderIT`, 3 times in a row on the final code: green each time, 642 unit tests and 69 server tests, none skipped. With the pinned values added after that, `spotlessCheck` and `:core:test` 3 more times: green, 643 tests, none skipped.
