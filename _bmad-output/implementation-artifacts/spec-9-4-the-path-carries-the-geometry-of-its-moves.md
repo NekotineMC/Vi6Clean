@@ -19,7 +19,7 @@ context: []
 
 ## Waits for the human
 
-- **AD-6.** Proposed sentence, after the one on hints: "A hint may carry the geometry of its move (for a hop: its reach, its apex, its take-off, the band it lands in, the pillar it swings round). A walker that has it does not work it out again. A path that names a parkour hop gives its geometry."
+- **AD-6.** Proposed sentence, after the one on hints: "A hint may carry the geometry of its move (for a hop: its reach, its apex, its take-off, the band it lands in, the pillar it swings round). A walker that has it does not look for it in the blocks again; what follows from its own line, such as whether that line meets the pillar, stays its question. A path that names a parkour hop gives its geometry."
 - **A `PARKOUR` point without a description is refused.** Suggested: with `IllegalStateException`, since `PathWalker.tick` catches `IllegalArgumentException` when it adopts a searched path and ends STUCK without a word.
 
 Neither is written into the architecture or built in part 1.
@@ -73,8 +73,8 @@ NekotineCore, in commits of their own: the pins (tests only), the comments witho
 | What | Result |
 |---|---|
 | Search answers, 45,320 pairs of the sweep, before and after | Identical files (points, moves, cost, expanded nodes, charge, apex, plate), md5 `24665f41...` |
-| Old search against new on 400,000 random worlds, 1,600,000 searches | Same answers, and the rule is asked the same questions in the same order. 1,519 s against 1,532 s of search time |
-| Nine recorded numbers changed on purpose, one at a time | Each makes at least one unit test fail |
+| Old search against new on 400,000 random worlds, 1,600,000 searches | Same answers, and the rule is asked the same questions in the same order. Search time within 3% either way over three runs, which is noise |
+| Nine recorded numbers changed on purpose, one at a time (`build/9-4/mutations.txt`) | Each makes at least one unit test fail |
 | `Vi6NodeBudgetIT` | Green, 2 tests |
 | New and changed test classes, 3 times in a row | `AStarSearchHopTest` (86) and `PathWalkerHopTest` (95) green each time, after the merge of Story 9.3. The other tests of the search and the walker, and `PathFinderIT` (69), once |
 
@@ -82,77 +82,140 @@ NekotineCore, in commits of their own: the pins (tests only), the comments witho
 
 At adoption, on the same blocks and rule as the search: `readTrack`'s own answers against `getHop`, for every hop of every path.
 
-| Hops | Map, 45,320 pairs | 400,000 random worlds | 12,000,000 small made worlds |
+| Hops | Map: taken by the paths of the 45,320 pairs (places) | 400,000 random worlds | 12,000,000 small made worlds |
 |---|---|---|---|
-| All | 4,945 (67 places) | 733,381 | 1,863,470 |
-| Round a pillar | 28 (1 place) | 40,520 | 263,725 |
-| Under a ceiling | 1,006 (16) | 142,455 | 269,601 |
-| Beside posts | 97 (1) | 6,960 | 662,461 |
-| Off a near plate | 608 (5) | 3,852 | 82,706 |
-| Off a far plate | 0 | 6,041 | 100,040 |
-| Off a side plate | 0 | 2,656 | 45,222 |
-| Off rungs | 0 | 6,278 | 414 |
+| All | 4,945 (67) | 733,381 | 1,939,427 |
+| Round a pillar | 28 (1) | 40,520 | 274,507 |
+| Under a ceiling | 1,006 (16) | 142,455 | 280,629 |
+| Beside posts | 97 (1) | 6,960 | 689,256 |
+| Off a near plate | 608 (5) | 3,852 | 85,946 |
+| Off a far plate | 0 | 6,041 | 104,129 |
+| Off a side plate | 0 | 2,656 | 47,027 |
+| Off rungs | 0 | 6,278 | 429 |
 
-**On the map nothing differs**, on any of the facts. All differences below come from the made worlds, 2,596,851 hops.
-
-The body's place changed no hop: each path was read with the body in five places.
+- **4,945 counts a hop once for every path that takes it.** They are only 67 places.
+- The searches also *offer* hops that no path takes: 3,222 places. Those were compared too, one by one, under `PathRule.ANY`.
+- The counts of the small made worlds correct the first ones, which lost one thread's share, 4%.
+- The body's place changed no hop: each path was read with the body in five places.
 
 ## The differences
 
-**None of them is on the map: every row touches 0 hops of the 4,945 there.** The counts below are from the made worlds.
+**On the map, no hop that a path takes differs.** Of the 3,222 places only offered, 1a concerns two (`151 10 182 -> 153 10 184` and `174 10 126 -> 172 10 128`) and ceilings some; kinds 1b to 2e concern none.
 
-"Lands" is how many starts, spread over a stride and from two run-ups, arrive on a test server on the search's own path. *Today* is the shipped walker. *Path* is a throwaway walker that takes the pillar and the band from the path as they are. Hops are given from the take-off: `2x1` lands 2 columns along x and 1 along z, with the pillar on the take-off's row. "Moves" says whether the proposed answer changes how a bot moves.
+How to read the rates: how many starts, spread over a stride, arrive on a test server at 1000 TPS, on the search's own path. Each is a single run. "Straight" is a run-up along x, "side" one along z, which turns on the take-off; "of 110" adds 27 straight and 28 side starts over two blocks. **They are at `FASTEST` unless said otherwise**; `SPRINT`, flown from 9 and 10 starts, gives the same picture. *Today* is the shipped walker. *Path* is a throwaway walker that takes the pillar and the band from the path as they are. *No brake* is today's walker without its brake in the air. `2x1` lands 2 columns along x and 1 along z; the pillar stands on the take-off's row.
 
-| | Search records | Walker works out | Made hops | Example | Evidence | It supports | Moves? |
+| | Search records | Walker works out | Hops: map, made | Example | Evidence | It supports | Would settling it change how a bot moves? |
 |---|---|---|---|---|---|---|---|
-| 1a | `2x2`, a pillar at 2 | None: the body's line misses it | 7,159 | `5 4 4 -> 7 4 6`, pillar `7 4` | Bare: 110 of 110 with both. Onto a plate: today 89 of 110, path 94. Beside posts: today 93, path 110 | Neither for the swing: see below | No |
-| 1b | `1x1`, a pillar at 1, landing beside posts | None: the open column is the landing, closed by its own post | 30,809 | `6 4 6 -> 5 4 7`, pillar `5 6` | Sprinting: today 48 of 110, path 105. Walking: 110 with both | Search | **Yes:** aim, keys, outcome |
-| 1c | `2x1` or `3x1`, a pillar beside the landing, which is beside posts | None: the line to the band misses it | 8,406 and 1,981 | `8 4 5 -> 6 4 4`, pillar `6 5` | `2x1`: 110 of 110 with both. `3x1`: today 18, path 110 | Neither for the swing: see below | No |
-| 1d | The same, landing on a plate | None: the line to the plate misses it | 284 `3x1`, 43 others | `7 4 5 -> 4 4 4`, pillar `4 5` | `3x1`: today 47 of 55, path 39. The 43 others: not flown | Walker | No |
-| 2a | A band, one level down | No band, so STUCK on the take-off: water beside the landing, at its level | 294 | `4 4 4 -> 7 3 4`, water at `6 3 4` | Path 180 of 190. With air there, 184 | Search | **Yes:** it flies |
-| 2b | The same | STUCK: a post one below that column | 4 | `4 2 0 -> 6 1 0`, post at `5 0 0` | Path 570 of 570 | Search | **Yes:** it flies |
-| 2c | A band, up | STUCK: a slab at the head's level in that column | 3 | `7 4 6 -> 4 5 6`, slab at `5 6 6` | Path 76 of 76 | Search | **Yes:** it flies |
-| 2d | A band, up | STUCK: a rung there | 2 | `4 3 8 -> 6 4 8`, rung at `5 5 8` | Path 298 of 324 after a straight run-up, 177 of 336 from the side | **No answer** | **Yes**, if the path is followed |
-| 2e | A band | STUCK: the rule forbids that column, which is the search's start | 70 | from `4 4 4`: `3 4 3 -> 5 4 4` | None: a question about the rule, not about the body | **No answer** | **Yes**, if the path is followed |
-| 3a | An apex under a ceiling at the take-off's head level, over a lower landing | Not capped | 4,598 | `4 4 4 -> 4 2 6` | The reach law is measured with that height (`ParkourReachIT`'s ceiling rows); 3a was not flown apart | Search | No, only what is recorded |
-| 3b | A full apex: the block over the head is high enough, or is a pillar's | Capped | 29,961 | `8 4 5 -> 7 4 4`, over the pillar `7 5` | The same | Search | No, only what is recorded |
+| 1a | `2x2`, a pillar at 2 | None: the body's line misses it | 0, 7,378 | `5 4 4 -> 7 4 6`, pillar `7 4` | Bare: 110 of 110 with all three. Beside posts: today 93, path 110, no brake 110. Onto a plate: today 89, path 94, no brake 89 | Neither: where they differ it is the brake, or 5 starts | Not with the proposed answer |
+| 1b | `1x1`, a pillar at 1, landing beside posts | None: the open column is the landing, closed by its own post | 0, 32,054 | `6 4 6 -> 5 4 7`, pillar `5 6` | Today 48 of 110, path 105, no brake 103. `WALK`: 110 with all | **Not separated:** nearly all the gain is the brake's | Depends on the choice below |
+| 1c | `2x1` or `3x1`, a pillar beside the landing, which is beside posts | None: the line to the band misses it | 0, 8,753 and 2,061 | `8 4 5 -> 6 4 4`, pillar `6 5` | `2x1`: 110 of 110 with all three. `3x1`: today 18, path 110, no brake 110 | Neither: the gain is the brake's | Not with the proposed answer |
+| 1d | The same, landing on a plate | None: the line to the plate misses it | 0, 296 `3x1`, 30 `2x1`, 13 `1x3`, 1 `1x2` | `7 4 5 -> 4 4 4`, pillar `4 5` | `3x1`: today 47 of 55, path 39. `2x1` onto a south plate: 27 and 29. `1x3` onto a west plate: 47 and 47 | Walker for `3x1`, neither for the others | Not with the proposed answer |
+| 2a | A band, one level down | No band, so STUCK on the take-off: water beside the landing, at its level | 0, 305 | `4 4 4 -> 7 3 4`, water at `6 3 4` | Path: 71 of 76, `SPRINT` 71 of 76, `WALK` 38 of 38. With air there: 73, 73 and 38 | Search | **Yes, outcome:** it flies |
+| 2b | The same | STUCK: a post one below that column | 0, 4 | `4 2 0 -> 6 1 0`, post at `5 0 0` | Path: 228 of 228, `SPRINT` 228 of 228, `WALK` 114 of 114 | Search | **Yes, outcome:** it flies |
+| 2c | A band, up, under a slab; 2 long | STUCK: that slab is at the head's level in the column beside | 0, 1 | `4 4 7 -> 4 5 5` | Path: 110 of 110 up 3/16, and 38 of 38 up half a block | Search | **Yes, outcome:** it flies |
+| 2c' | The same, 3 long | The same | 0, 2 | `7 4 6 -> 4 5 6`, slab at `5 6 6` | Path: **0 of 110**, `SPRINT` too. With no post, today: 0 of 55 | **Walker, by luck:** no body makes this hop, posts or not | **Yes, outcome:** a fall instead of STUCK |
+| 2d | A band, up | STUCK: a rung at the head's level in that column | 0, 2 | `4 3 8 -> 6 4 8`, rung at `5 5 8` | Next table | Search for a straight run-up. **No answer** from the side | **Yes, outcome:** it flies |
+| 2e | A band | STUCK: the rule forbids that column, which is the search's start | 0, 77 | from `4 4 4`: `3 4 3 -> 5 4 4` | None: a question about the rule, not about the body | **No answer** | **Yes, outcome**, if the path is followed |
+| 3a | An apex under a ceiling at the take-off's head level, over a lower landing | Not capped | 0, 4,647 | `4 4 4 -> 4 2 6` | The reach law was measured with that height (`ParkourReachIT`'s ceiling rows). 3a was not flown apart | Search | No, only what is recorded |
+| 3b | A full apex: the block over the head is high enough, or is a pillar's | Capped | 0, 31,078 | `8 4 5 -> 7 4 4`, over the pillar `7 5` | The same | Search | No, only what is recorded |
+| 4 | The blocks of the snapshot, and the caller's rule | The live blocks, and the rule the walker holds when it adopts: `ANY` after `follow` | Not counted | See below | From the code | Search for the rule. **No answer** for a block that changes | Only if a block changes in those ticks |
 
-There are 373 hops of kind 2 among 669,421 beside posts, and 48,682 of kind 1 among 304,245 round a pillar. The walker never finds a pillar the search does not, nor another one. Where both give a band, it is the same to 1e-9. The take-off's plate agrees for all 2,601,796 hops.
+There are 391 hops of kind 2 among 696,216 beside posts, and 50,586 of kind 1 among 315,027 round a pillar, all in made worlds. The walker never finds a pillar the search does not, nor another one. Where both give a band, it is the same to 1e-9. The take-off's plate agrees for all 2,677,753 hops.
+
+### 2d: is it the rung?
+
+The same rise of one block beside posts (a fence and a pane), with and without a ladder at the head's level beside the landing. *Path* flies the ladder rows with posts; without posts the shipped walker flies them already.
+
+| Up one block | Straight, no ladder | Straight, ladder | Side, no ladder | Side, ladder | Side, ladder, no posts, today |
+|---|---|---|---|---|---|
+| 2 long | 41 of 54 | 82 of 108 | 56 of 56 | **29 of 112** | 23 of 56 |
+| 2 long, `WALK` | 54 of 54 | 108 of 108 | 56 of 56 | **83 of 112** | 37 of 56 |
+| 3 long | 54 of 54 | 108 of 108 | 56 of 56 | **65 of 112** | 32 of 56 |
+
+So the ladder is the cause from the side, with posts or without; straight it costs nothing. The straight misses, 2 long, are all onto the fence, and happen without the ladder too. The search offers these hops, and the walker flies them wherever no post stands there: its STUCK beside posts is an accident, not a judgement of the ladder.
+
+### 4: the snapshot and the live world, the caller's rule and `ANY`
+
+Read from the code.
+
+- **Blocks.** `AStarPathFinder.find` takes the snapshot in the tick that asks. The search runs off the main thread and hands its answer over by `runTask`, so the walker adopts it one or two ticks later at 20 TPS, more when the search takes longer than a tick, or at the landing when the body is in the air. A walker with no path yet gives up after 40 ticks. A block changed in between is read live by the walker and not by the path: a forcefield, a door, a player's block. Later changes are seen by neither: both keep what they had at adoption until the next search.
+- **Today** the walker then has the path's points, moves, charge and apex from the snapshot, and the pillar and the band from the live world. **After the switch** all come from the snapshot. A pillar taken away is swung round for nothing, one put there is flown into, a new post in the landing is flown into. The points, which no one checks, already have the same weakness.
+- **The rule.** `walkTo` and `rewalkTo` read the path with the rule the walker holds at adoption. `walkTo` on a walk under way replaces it while the older search still runs, so the path may be read with a newer rule than its own; `rewalkTo` drops the older search. In Vi6 this happens each tick with rules that say the same (`GuardBrain`, `MeleeController`).
+- **`follow(path)`** reads with `PathRule.ANY`. No shipped code of Vi6Clean or NekotineCore calls it, only tests; it is public, for other projects. There, a post the caller's rule opens is still a post for the walker, and gives a band or a STUCK the search did not mean.
+- **Proposed answer:** the path's word, for both. It makes `follow` right for hops, and the exposure to a changed block is that of the points already. If a block that changes matters one day, the answer is to search again, not to read some of the facts live.
 
 ### Proposed answers
 
-- **Pillar (1).** The walker takes the pillar from the path and never looks for one, and swings only if its own line to its aim meets that one column. That is a question about its aim, not about the blocks. 1a, 1c and 1d fly as today; 1b changes, for the better. Taking the pillar as it is would cost `3x1` onto a plate 8 of 55, and gain `2x2` onto a plate 5 of 110.
-- **Why the gain beside posts is not the swing's (1a, 1c).** The walker brakes in the air for a landing with nothing behind it, except round a pillar. Beside posts that brake drops the body short. With today's pillars and the brake off, 1a and 1c land 110 of 110 too. The same `3x1` with no pillar at all lands 47 of 110 today, and 110 with the brake off. So it is a bug of the brake, listed below.
-- **Band (2a, 2b, 2c).** The walker takes the band from the path.
-- **Ceiling (3).** The walker takes the path's. `capped` is read only for a hop without a charge, and every searched hop has one, so nothing moves otherwise.
+- **Pillar (1).** The walker takes the pillar from the path and never looks for one in the blocks. It swings only if its own line to its aim meets that one column. 1a, 1c and 1d then fly as today. Taking the pillar as it is would cost `3x1` onto a plate 8 starts of 55, and gain `2x2` onto a plate 5 of 110.
+- **1b needs a choice**, next section.
+- **The brake.** Beside posts, today's pillars with the brake off land 110 of 110 in 1a and 1c, and 103 in 1b. Onto a plate the brake plays no part: 1a stays at 89. It is a bug of its own (below).
+- **Band (2a, 2b, 2c).** The path's.
+- **Ceiling (3), snapshot and rule (4).** The path's.
 
-### No answer from evidence: for the human
+### Choices for the human
 
-- **2d.** Following the path turns a STUCK on the take-off into a try that nearly half miss from the side. The other choice is that the search stops offering it. No hop of the map is concerned.
-- **2e.** The search never forbids the block the body starts on. The walker does, when the body's centre comes back over it. Suggested: follow the path, since the search let the body stand there already.
-- **The 43 hops of 1d not flown** (29 `2x1`, 13 `1x3`, 1 `1x2`). They need a band narrowed by a block beside the plate. Under the proposed answer they fly as today.
+1. **1b, a `1x1` round a pillar onto a landing beside posts.**
+   - *Keep today's flight for now.* The walker must then also not swing when the open column is the landing itself and the hop has a band: both are in the `Hop`, so it reads no block. Nothing a bot does changes with the switch, and the traces can be compared byte for byte.
+   - *Follow the path.* 105 of 110 instead of 48, for a reason that is mostly the brake's.
+   - *Fix the brake first*, as a story of its own, and measure 1b again: 103 against 105 says little is left for the swing.
+   - Suggested: the first, with the brake as a story of its own.
+2. **2c', 3 long and up under a slab.** Following the path turns a STUCK into a fall. The search should not offer it, posts or not. Suggested: refuse it in the search, in its own commit or story, before the switch.
+3. **2d, up past a ladder.** Follow the path, as the walker already does where no post stands, and treat the ladder as a defect of its own; or have the search refuse those hops first. Suggested: follow the path.
+4. **2e, back over a start the rule forbids.** Follow the path, since the search let the body stand there; or have the search refuse it. Suggested: follow the path.
+5. **4, a block that changes between the snapshot and the adoption.** Accept it, as for the points; or keep a live look at the pillar and the landing's posts, which is what the switch is meant to remove. Suggested: accept it.
 
 ### Not differences: what stays in the walker
 
-- The next point's posts narrow the landing's band in 4,104 hops (`7 4 7 -> 4 4 7`). The path's band is what that work starts from.
-- A seam is pulled back off a side plate in 67 hops, straight ones between plates nailed on opposite sides (`4 4 4 -> 4 4 6`). The seam is the walker's.
+- The next point's posts narrow the landing's band in 4,267 hops (`7 4 7 -> 4 4 7`). The path's band is what that work starts from.
+- A seam is pulled back off a side plate in 73 hops, straight ones between plates nailed on opposite sides (`4 4 4 -> 4 4 6`). The seam is the walker's.
 
 ## Bugs seen, left alone
 
-- **The brake in the air drops a body short of a landing beside posts** with nothing behind it, pillar or not: `3x1` 47 of 110, `1x3` 47 of 110, `2x2` 93 of 110 at `FASTEST`; 110 of 110 each without the brake.
-- **The search offers hops round a pillar that no body makes** out of a run-up, at `SPRINT` and `FASTEST`, with either walker: `2x1` and `3x1` with the pillar at 1, `3x1` with the pillar at 2 (0 of 19 each), `2x2` with the pillar at 1 (5 of 19). None is on Solar Industries, whose one pillar hop is a `1x3`, which lands 55 of 55.
-- **A hop round a pillar onto a plate** often misses: `1x1` 0 of 110 walking, and sprinting 0 of 55 onto a plate on the north side and 23 of 55 onto one on the west side; `1x2` 22 of 55; `2x1` 32 of 55; `2x2` 34 of 55 onto the plate on its north side.
-- **`3x0` up half a block onto a landing beside posts, out of a turn:** 0 of 10. Not looked into.
+Each has its entry in `deferred-work.md`, with the rates. No path of the 45,320 pairs takes any of them; some are offered on the map, as said there.
+
+1. The brake in the air drops a body short of a diagonal landing beside posts.
+2. The search takes a hop round a pillar in any column of the row, where only those at the landing's column were measured.
+3. Hops round a pillar onto some plates often miss.
+4. A `3x0` hop up half a block onto a landing beside posts misses out of a turn.
+5. A 3-long hop up 3/16 under a slab is offered and never made.
+6. A rise past a ladder beside its landing often misses out of a turn.
+7. A `2x0` rise of one block onto a landing with a fence post misses half its straight starts at `FASTEST`.
+
+## Tasks added to part 2
+
+- Every wrapper of a path forwards `getHop`: `Vi6RouteSweepIT.Rest`, `ParkourReachIT`'s path (which must then describe its hops), `PathWalkerHopTest.Parkour`, and any other `HintedPathResult`.
+
+## Review
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 | 2d had no control | Flown: the ladder is the cause from the side |
+| 2 | 2c's example is 3 long and was not flown | Flown: 0 of 110. 2c is split |
+| 3 | 43 hops of 1d not flown | `2x1` and `1x3` flown; the 26 with a band narrowed by a block beside the plate are not |
+| 4 | 1b's gain is the brake's | Reworded, with three choices |
+| 5 | "110 without the brake" holds beside posts only | Said so |
+| 6 | Snapshot against live blocks, caller's rule against `ANY` | Kind 4 |
+| 7 | The AD-6 sentence contradicted answer 1 | Replaced |
+| 8 | 4,945 and the paces | Said so |
+| 9 | The bugs' reasons and rates | Corrected, in `deferred-work.md`, checked against every hop the map offers |
+| 10 | `Hop`'s Javadoc | Corrected |
+| 11 | Bands toward -z were not pinned | Pinned: across z on a diagonal, and a straight hop |
+
+Found on the way: the count of the small made worlds was 4% low, and the map offers hops of kinds 1a and of bugs 1, 2, 3 and 7 that no path takes.
 
 ## Departures
 
 - `AStarSearch.Result` holds one `Hop[]` instead of the three arrays. `AStarPath` answers the three `parkour*` methods from it, so each number is kept once.
 - The comparison ran on made worlds, not on the courses of `bots-test-host`: those are built by the tests one by one. The map and the server courses used real blocks.
-- The landing rates of *Path* come from a throwaway patch of the walker. It is not committed.
+- The landing rates of *Path* and *no brake* come from a throwaway patch of the walker, not committed. The harnesses, courses and results are under `build/9-4/`, with a `README.txt`.
 
 ## Not checked
 
 - The full suites and the sweep's walks: the walker is unchanged, and the search's answers are the same.
 - `ParkourReachIT`: no movement changed in part 1.
 - That a lone hop at 20 TPS lands as at 1000: the rates come from the 1000 TPS server.
+- 1d with a band narrowed by a block beside the plate, 26 made hops.
+- Whether the landings beside posts that the map offers have nothing behind them, which the brake needs.
+- Whether the map offers a rise past a ladder with no post there.
+- Kind 4 on a server: it is read from the code.
 - Hops whose landing's posts are neither a fence nor a pane.
