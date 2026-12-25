@@ -323,3 +323,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-9-10-the-roaming-brain-names-what-it-is-doing.md`
   summary: A thief bot that is made a guard while it walks out, then a thief again in the same round, stands still until it is next idle or halted.
   evidence: Story 9.10 and its review, 2026-12-25, by reading, low. `/game team` does not refuse a change in mid-round. `RoamingBrain.goalMode` stays `GUARD`, so each tick counts as a change of role, which stops the walker and forgets the goal. Older than the story. A guard that engaged a thief in between is cured.
+- source_spec: `_bmad-output/implementation-artifacts/spec-9-3-path-prices-are-tested-once.md`
+  summary: The search refuses a jumped rise of less than a block under a low ceiling where the body has the room.
+  evidence: Story 9.3 review, 2026-12-25, by arithmetic, not measured, low, older than the story. `AStarSearch.walk` asks a free cell over the head at both ends of any rise it jumps, however small. From a closed trapdoor set in the floor (top at 0.1875) back up to the full floor under a ceiling two blocks over it, the body has 2.8125 blocks of room, so 1.0125 to spare over its 1.8, for a rise of 0.8125. It only costs a way: no refused rise is walked into. No map case is known.
