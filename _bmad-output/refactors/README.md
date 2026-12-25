@@ -20,6 +20,7 @@
 | Ready | Can start once what it depends on is done: after Story 8.5 for the bot branch, after Epic 8 for the older code |
 | Test fault | A test that may pass or fail wrongly. Fixed first, right after Story 8.5 |
 | In 8.5 | Story 8.5 covers it, inside Epic 8. Check afterwards what is left |
+| Closed | Nothing left to do. The file says why |
 | In 01 | Done as part of 01, never alone |
 | Parked | Needs a measurement, a decision or a reason first |
 | Habit | Applies while doing other work |
@@ -43,8 +44,8 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 | [08](08-navigation-module.md) | Make navigation its own Gradle module | Parked | Medium |
 | [09](09-shared-body-constants.md) | One source for the body's size and the heading formula | Ready after 11 | Small |
 | [10](10-one-search-entry-point.md) | One way to start a search | Ready after 01 | Small |
-| [53](53-astarsearch-comments.md) | Clean up the comments of `AStarSearch` | In 8.5 | Medium |
-| [54](54-expand-by-standing-place.md) | Split `expand` by where the body stands | In 8.5 | Medium |
+| [53](53-astarsearch-comments.md) | Clean up the comments of `AStarSearch` | Closed by 8.5 | Medium |
+| [54](54-expand-by-standing-place.md) | Split `expand` by where the body stands | Closed by 8.5 | Medium |
 
 ## Bot branch: control and brains
 

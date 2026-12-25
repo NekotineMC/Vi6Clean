@@ -1,6 +1,6 @@
 # 54. Split `expand` by where the body stands
 
-- **Status:** Covered by **Story 8.5**, in Epic 8. After it, check what is left and close this item, or keep only the rest
+- **Status:** **Closed** 2026-12-25 by Story 8.5. `expand` is 96 lines and only chooses; each move out of a column has its own method (`climbInPlace`, `climbOffRungs`, `climbDownAside`). The ground and a column still share the choice, because they share most moves and the order they are offered in: two methods would copy that chain
 - **Scope:** bot branch, NekotineCore `core`
 - **Effort:** medium. **Risk:** medium
 - **Depends on:** nothing. Story 8.5 runs before every other item here

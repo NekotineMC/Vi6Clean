@@ -1,6 +1,6 @@
 # 53. Clean up the comments of `AStarSearch`
 
-- **Status:** Covered by **Story 8.5**, in Epic 8. After it, check what is left and close this item, or keep only the rest
+- **Status:** **Closed** 2026-12-25 by Story 8.5. `AStarSearch` went from 1,678 comment lines to 573 and names no story. 28 lines in seven other files of the navigation still do, and three in `ChaseBrain`; the items that edit those files remove them: [01](01-path-carries-move-geometry.md) (`HintedPathResult`, `PathMove`, `AStarPath`, `AStarPathFinder`), [07](07-physics-package.md) (`BlockModel`, `ParkourReach`, `SwimReach`) and [13](13-split-chase-brain.md) (`ChaseBrain`)
 - **Scope:** bot branch, NekotineCore `core`
 - **Effort:** medium. **Risk:** very low
 - **Depends on:** nothing. Story 8.5 runs before every other item here

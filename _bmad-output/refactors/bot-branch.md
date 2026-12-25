@@ -71,13 +71,13 @@ Lane B may run beside lane A: they edit different files. The full checks of the 
 
 - **Habits, for every worker:** [51](51-route-sweep-as-reference.md) and [52](52-test-names-and-helpers.md).
 - **Parked, needs the human:** [05](05-block-known-bad-moves.md), [06](06-cache-the-block-grid.md), [08](08-navigation-module.md).
-- **Covered by Story 8.5:** [53](53-astarsearch-comments.md) and [54](54-expand-by-standing-place.md). Look at what it left. If something remains, do it after 01, or close them.
+- **Covered by Story 8.5:** [53](53-astarsearch-comments.md) and [54](54-expand-by-standing-place.md). Closed 2026-12-25: the few story names left in comments go with 01, 07 and 13.
 - **After the queue:** [33](33-merge-bot-into-main.md).
 - **Rejected:** [04](04-remove-unused-jumps-rejected.md).
 
 ## For each item
 
-1. **Story.** The items have no story in `epics.md` yet. They go into a new Epic 9, which runs between Stories 8.5 and 8.2. Add the stories and their keys in `sprint-status.yaml` in the same commit.
+1. **Story.** The stories are in Epic 9 of `epics.md`, which runs between Stories 8.5 and 8.2. A story may cover several items.
 2. **Deferred work.** Search `deferred-work.md` for `PathWalker`, `AStarSearch` or the class you touch. List each hit in the spec as a task or an explicit non-goal.
 3. **Spec.** Short, from the item's file. The `bmad-build` skill fits. Settle the open questions the file names before any code.
 4. **Baseline.** For lane A, run the full route sweep on the code before the change and keep its reports, as [51](51-route-sweep-as-reference.md) explains. One baseline serves until something else changes how bots move.
