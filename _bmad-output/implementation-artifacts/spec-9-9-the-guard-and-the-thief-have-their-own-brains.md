@@ -32,3 +32,37 @@ context: []
 ## Open work that names `ChaseBrain`
 
 Non-goals, each a behaviour of its own: see the list in the implementation notes.
+
+## Implementation Notes
+
+- **`ChaseBrain`** (102 lines, 668 before) owns the roaming brain, chooses by team and ends the side that stops. `guard()`, `thief()` and `roaming()` are its only accessors.
+- **`GuardBrain`** and **`ThiefBrain`** each hold their own fields, constants and Javadoc. Their methods are the old ones, moved; `endFlee` is now `ThiefBrain.halt`. They are no `BotBrain`: `ChaseBrain` gives them the game, the map and the world it has just checked.
+- **The clock** stays in `ChaseBrain`, which counts every tick and hands it to the guard.
+- **`InBoxExits`** is the one source of the exit spots, made once per `ChaseBrain` and given to both sides.
+- A line by line comparison of the old class with the four new ones shows only the renames, the new constructors and the choice by team.
+- The two tests of a team change end one round and start the next in a single tick. With a tick in the lobby, `PhaseBrain` would halt both sides itself and the tests would pass without the choice by team doing anything.
+- README and item 9 of the refactors name the new classes.
+
+### Open entries of `deferred-work.md`
+
+- Closed: the guard's lost count (6.2).
+- Non-goal, now named `ThiefBrain.walkFlee`: a fleeing thief stops while its next search runs (7.16).
+- Non-goals that name no class of this story but its behaviour: `Vi6ChaseIT.aGuardGivesUpAThiefLostForLoseTicks` may flake (6.2, in the hands of another story); a thief at rest in the closed cell of a pane is reached to one block only (7.11).
+- The other entries that name `ChaseBrain` are closed. They keep the old name, as history.
+
+### Proofs
+
+| Change planted | Test of `Vi6ChaseBrainIT` that fails | How |
+|---|---|---|
+| The reset of the guard's lost count deleted | `aGuardThatSeesItsThiefAgainCountsTheNextLossFromZero` | the thief still counts as lost after 185 ticks, though in sight |
+| A bot turned thief does not end its guard side | `aGuardThatBecomesAThiefDropsItsTargetAndFlees` | it keeps its target |
+| A bot turned guard does not end its thief side | `aThiefThatBecomesAGuardStopsFleeingAndChases` | it is still fleeing |
+
+### Results, 2026-12-25
+
+`gradlew test`: 122 tests green. Three runs in a row, all green: `Vi6ChaseBrainIT` (3), `Vi6ChaseIT` (17), `Vi6FleeIT` (12), `Vi6PaceUpIT` (18), `Vi6RunCatchIT` (1), `Vi6BotBrainIT` (7), `Vi6SoakIT` (3). The full suites are still to run, once, on the final code.
+
+### Departures
+
+- The spots' source is a class of its own, so `ChaseBrainTest`, which only tested them, is now `InBoxExitsTest`. Its expectations are the same.
+- `RoamingBrain` keeps the one comment that names a story: it was not touched (Story 9.10).
