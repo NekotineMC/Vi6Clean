@@ -75,3 +75,7 @@ Item [79](../refactors/79-split-the-large-tests.md) says where the old lines wen
 - Each fixture has a Javadoc of one sentence.
 - Four tests on hops left their section for the hop classes, so that their fixtures stay there: `aHopOffAClippedLeafPlateSeamsFromThePlateStill`, `aHopBrakingForAPlateInWaterKeepsItsBrake`, `aParkourLandingPastTheCursorIsNotTakenForAStray` and `noGapJumpTakesOffFromAClimbCell`.
 - The Javadoc of `AStarSearchTest` still lists the stories of subjects that moved: comments are not rewritten here.
+
+## Results, 2026-12-25
+
+On the final code, after the merge of `bot` with Stories 9.1, 9.11 and 9.12: `spotlessCheck` and `:core:test` green, the same 638 tests as before. `HopInATurnIT`, `OneBlockLandingIT` and `LandingCeilingIT`, 9 tests, green 3 times in a row. The traces and the failure messages were compared before that merge.
