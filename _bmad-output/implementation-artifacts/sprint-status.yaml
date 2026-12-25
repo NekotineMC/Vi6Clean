@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 24-12-2026 20:15
+last_updated: 25-12-2026 01:53
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -122,7 +122,7 @@ development_status:
 
   epic-8: in-progress
   8-4-which-jumps-sneaking-makes-possible: done
-  8-3-bots-say-in-chat-when-they-cannot-play-or-play-degraded: backlog
+  8-3-bots-say-in-chat-when-they-cannot-play-or-play-degraded: review
   8-5-the-path-search-reads-from-top-to-bottom: backlog
   8-2-the-adopter-guide-matches-the-shipped-bots-api: backlog
   8-1-bots-fill-a-2v2-in-front-of-real-players: backlog
@@ -166,7 +166,7 @@ action_items:
       false right after entry and the steal and open within the shortened delay plus
       tolerance; then remove the Story 3.1 entry from deferred-work.md (F8)"
     owner: "dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-3-retro-2026-11-17.md"
   - id: "epic-3-retro-item-6-before-story-4-5-move-awaitphase-asserta"
     epic: 3
@@ -294,7 +294,7 @@ action_items:
     action: "Correct what AStarPathFinder's Javadoc and README.md (/bot add) say bots
       cannot do, before Story 8.2 (F5)"
     owner: "dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-7-retro-2026-12-24.md"
   - id: "epic-7-retro-item-22-sort-deferred-work-md-as-the-user-decide"
     epic: 7

@@ -35,7 +35,7 @@ The controls are exactly what a client could send (AD-4):
 - **Movement:** a movement heading plus forward/back, strafe, jump, sneak, sprint. Keys stay pressed until you change them.
 - **Aim:** look direction. It is independent of the movement heading, so a bot can run one way and look another.
 - **Hands:** hotbar slot, use item, use on a block, left-click, attack, interact, swap hands. These fire once.
-- **Other:** send a command (exactly as if typed), respawn.
+- **Other:** send a command (exactly as if typed), say something in chat (`sendChat`, unsigned: a server that enforces secure profiles refuses it), respawn.
 
 There is no teleport or "set position": a bot only moves by walking.
 
@@ -61,4 +61,4 @@ A bot's UUID is derived from its name, as in offline mode, so a bot called `Bot_
 
 ## Not included
 
-Skins, chat, reading dialogs, difficulty levels, anti-cheat friendliness, and bots that pass as human. Those are deliberate non-goals, not missing features.
+Skins, reading chat or dialogs, difficulty levels, anti-cheat friendliness, and bots that pass as human. Those are deliberate non-goals, not missing features.

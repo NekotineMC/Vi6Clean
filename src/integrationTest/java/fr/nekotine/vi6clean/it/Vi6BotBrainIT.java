@@ -155,7 +155,7 @@ class Vi6BotBrainIT {
 		var calls = new AtomicInteger();
 		var bot = PaperServer.onMain(() -> Ioc.resolve(BotRoster.class).spawn("Bot_Brain",
 				Bukkit.getWorlds().getFirst().getSpawnLocation().add(0.5, 0, 0.5)));
-		try (var capture = new LogCapture()) {
+		try (var capture = new LogCapture(); var chat = new ChatCapture()) {
 			PaperServer.onMain(() -> {
 				Ioc.resolve(ModuleManager.class).get(Vi6Bots.class).setBrain(bot, _ -> {
 					calls.incrementAndGet();
@@ -174,6 +174,8 @@ class Vi6BotBrainIT {
 					capture.failures().stream()
 							.anyMatch(l -> l.startsWith("Bot_Brain ") && l.contains("brain test failure")),
 					"the brain error line carries no exception: " + capture.failures());
+			chat.await(bot.player(), 1);
+			assertEquals(List.of(Vi6Bots.BRAIN_STOPPED), chat.by(bot.player()), "chat messages");
 		}
 		PaperServer.onMain(() -> {
 			assertTrue(bot.player().isOnline(), "the bot was disconnected");

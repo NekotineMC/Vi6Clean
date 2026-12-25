@@ -101,7 +101,7 @@ final class RoamAreas {
 		if (exits != null) {
 			exits.entrySet().stream().filter(e -> e.getKey() != null && e.getValue() != null)
 					.sorted(Map.Entry.comparingByKey()).forEach(e -> {
-						var spot = exitSpot(world, e.getValue());
+						var spot = exitSpot(world, e.getKey(), e.getValue());
 						if (spot != null) {
 							spots.add(spot);
 						}
@@ -111,12 +111,12 @@ final class RoamAreas {
 	}
 
 	/**
-	 * An exit spot: where a bot walks to leave through an exit, and the box cell it
-	 * shares a face with, which walking on from the spot enters, when the spot is
-	 * outside the box (a {@link #exitFallback fallback}), {@code null} when the
-	 * spot is one of the box's own cells.
+	 * An exit spot: where a bot walks to leave through {@code exit}, and the box
+	 * cell it shares a face with, which walking on from the spot enters, when the
+	 * spot is outside the box (a {@link #exitFallback fallback}), {@code null} when
+	 * the spot is one of the box's own cells.
 	 */
-	record ExitSpot(Location location, @Nullable Location through) {
+	record ExitSpot(String exit, Location location, @Nullable Location through) {
 	}
 
 	/**
@@ -130,9 +130,9 @@ final class RoamAreas {
 	 *
 	 * @return the spot, or {@code null} with none
 	 */
-	private static @Nullable ExitSpot exitSpot(World world, BoundingBox box) {
+	private static @Nullable ExitSpot exitSpot(World world, String exit, BoundingBox box) {
 		var spot = standableSpot(world, box, RoamAreas::holds);
-		return spot == null ? exitFallback(world, box) : new ExitSpot(spot, null);
+		return spot == null ? exitFallback(world, exit, box) : new ExitSpot(exit, spot, null);
 	}
 
 	/**
@@ -151,7 +151,7 @@ final class RoamAreas {
 	 * @return the cell's feet location, at its block's horizontal centre, with the
 	 *         box cell the walk-on face opens on, or {@code null} with none
 	 */
-	private static @Nullable ExitSpot exitFallback(World world, BoundingBox box) {
+	private static @Nullable ExitSpot exitFallback(World world, String exit, BoundingBox box) {
 		var centre = box.getCenter();
 		Location best = null;
 		Location bestInto = null;
@@ -182,7 +182,7 @@ final class RoamAreas {
 				}
 			}
 		}
-		return best == null ? null : new ExitSpot(best, bestInto);
+		return best == null ? null : new ExitSpot(exit, best, bestInto);
 	}
 
 	/** The four horizontal neighbour cells, north, east, south, west. */

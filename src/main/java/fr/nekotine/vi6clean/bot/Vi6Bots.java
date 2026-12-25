@@ -30,6 +30,9 @@ import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 
 public class Vi6Bots implements IPluginModule, Listener {
 
+	/** What a bot whose brain threw says. */
+	public static final String BRAIN_STOPPED = "Une erreur m'a arrêté, je ne peux plus jouer.";
+
 	private final ComponentLogger logger = NekotineLogger.make();
 
 	private final Map<Bot, BotTeamIntent> intents = new HashMap<>();
@@ -179,7 +182,23 @@ public class Vi6Bots implements IPluginModule, Listener {
 			release(bot, e);
 			logger.error(bot.name() + " : cerveau arrêté après une erreur (équipe: " + team(bot) + ", phase: " + phase()
 					+ ")", e);
+			bot.sendChat(BRAIN_STOPPED);
 		}
+	}
+
+	/**
+	 * Tells the players, in the bot's own chat, that it cannot play as it should,
+	 * and the server log why.
+	 *
+	 * @param message
+	 *            what players read: it names no exit, entrance, artefact, room or
+	 *            position
+	 * @param details
+	 *            what only the log says
+	 */
+	void report(Bot bot, String message, String details) {
+		logger.warn(bot.name() + " : " + details + " (équipe: " + team(bot) + ", phase: " + phase() + ")");
+		bot.sendChat(message);
 	}
 
 	// A failed brain may leave keys held: release movement this tick, above any

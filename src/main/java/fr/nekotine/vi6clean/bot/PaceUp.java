@@ -55,8 +55,12 @@ final class PaceUp {
 	 */
 	private @Nullable PathResult outdated;
 
+	/** Whether the search asked for found no way to the goal either. */
+	private boolean noWay;
+
 	/** Starts afresh, for a new walk or none: a pending answer is dropped. */
 	void reset() {
+		noWay = false;
 		asked = false;
 		answer = null;
 		outdated = null;
@@ -80,6 +84,7 @@ final class PaceUp {
 		if (path == null || path.canReachFinalPoint()) {
 			// No path is no answer, and a goal the walker's path reaches needs no other
 			answer = null;
+			noWay = false;
 			return stuck || status == WalkStatus.ARRIVED ? Step.END : Step.FOLLOW;
 		}
 		if (!asked && pace == Pace.WALK) {
@@ -94,8 +99,10 @@ final class PaceUp {
 			if (!answer.isDone()) {
 				return Step.FOLLOW;
 			}
+			boolean found = reaches(answer);
+			noWay = !found && !answer.isCompletedExceptionally();
 			// Out of stamina since: the walker would search at WALK again
-			boolean reaches = canSprint && reaches(answer);
+			boolean reaches = canSprint && found;
 			answer = null;
 			if (reaches && stuck) {
 				return Step.RESTART;
@@ -111,6 +118,15 @@ final class PaceUp {
 			return Step.RESTART;
 		}
 		return stuck ? Step.END : Step.FOLLOW;
+	}
+
+	/**
+	 * @return whether neither pace has a way to this walk's goal; {@code false}
+	 *         while that is not known: no answer yet, a failed search, or a body
+	 *         that could not sprint when it was to ask
+	 */
+	boolean noWay() {
+		return noWay;
 	}
 
 	private static boolean reaches(CompletableFuture<PathResult> done) {

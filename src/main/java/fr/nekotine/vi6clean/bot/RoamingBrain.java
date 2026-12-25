@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
+import fr.nekotine.core.module.ModuleManager;
 import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathRule;
@@ -86,6 +87,15 @@ import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
  * at the end of its partial path.
  *
  * <p>
+ * It says in chat what a player should know of it, and logs the details
+ * ({@link Vi6Bots#report}): that it is blocked, when {@value #BLOCKED_WALKS}
+ * walks in a row end short of their goal (every exit once, if there are more,
+ * for a leaving thief), and that some exits are out of its reach, each time a
+ * leaving thief finds no way at any pace to one it could walk into. Blocked, it
+ * says no more until it gets somewhere, whatever halts it meanwhile. It says
+ * nothing of a walk that a new goal makes up for.
+ *
+ * <p>
  * Areas and exit spots are computed once per round, a round being one
  * {@link InMapPhasePlayerWrapper} instance of the bot. A bot in spectator mode,
  * or that has left the map, stops its walker and idles; so does a bot with no
@@ -106,6 +116,22 @@ public class RoamingBrain implements BotBrain {
 	 * exit.
 	 */
 	private static final int PUSH_THROUGH_TICKS = 40;
+
+	/**
+	 * Walks in a row that end short of their goal before the bot counts as blocked.
+	 * On Solar Industries about one goal in 11 has no way to it, so a bot that can
+	 * move draws this many in a row about once in 160 000 picks.
+	 */
+	public static final int BLOCKED_WALKS = 5;
+
+	/** What a thief that finds no way into the map says. */
+	public static final String CANNOT_ENTER = "Je n'arrive pas à entrer dans la carte, je ne peux pas jouer.";
+
+	/** What a bot that finds no way to anywhere says. */
+	public static final String BLOCKED = "Je ne trouve plus de chemin, je suis bloqué et je ne peux plus jouer.";
+
+	/** What a leaving thief says when an exit is out of its reach. */
+	public static final String EXITS_UNREACHABLE = "Certaines sorties me sont inaccessibles, je risque de moins bien jouer.";
 
 	private final RandomGenerator random;
 
@@ -134,6 +160,12 @@ public class RoamingBrain implements BotBrain {
 	private @Nullable WalkStatus status;
 
 	private int goalsPicked;
+
+	/** Walks ended short of their goal since the bot last got to one. */
+	private int failedWalks;
+
+	/** Whether the bot said that it is blocked, and got nowhere since. */
+	private boolean blocked;
 
 	/** The artefact being stolen, the walker stopped, or {@code null}. */
 	private @Nullable Artefact stealing;
@@ -192,6 +224,7 @@ public class RoamingBrain implements BotBrain {
 		if (wrapper != round) {
 			idle(bot);
 			round = wrapper;
+			forgetFailures();
 			areas = null;
 			exitSpots = null;
 		}
@@ -223,6 +256,7 @@ public class RoamingBrain implements BotBrain {
 			// A new role: a fresh search under its own rule. A thief that just got
 			// inside keeps walking to the area it was entering for.
 			status = null;
+			forgetFailures();
 			if (goal != null && goalMode == Mode.ENTERING && mode == Mode.INSIDE) {
 				// The same leg: a thief that paced up to get in keeps its pace, and one in
 				// the middle of a jump or a fall keeps its keys
@@ -233,6 +267,28 @@ public class RoamingBrain implements BotBrain {
 			} else {
 				stopWalk(walker);
 				goal = null;
+			}
+		}
+		// SECTION: the walk that ended last tick, if any
+		if (status == WalkStatus.ARRIVED && leaveOrder == null) {
+			forgetFailures();
+		} else if (status == WalkStatus.STUCK && walker.getPath() != null && !blocked) {
+			// A walk with no path does not count: its search was too slow, or failed and
+			// was logged by the finder
+			failedWalks++;
+			var exit = leaveOrder == null ? null : leaveOrder.get(exitIndex);
+			int limit = exit == null ? BLOCKED_WALKS : Math.max(BLOCKED_WALKS, leaveOrder.size());
+			var vi6Bots = Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
+			var walk = "vers " + (exit == null ? goal.toVector() : "la sortie " + exit.exit()) + ", arrêté en "
+					+ player.getLocation().toVector();
+			if (failedWalks >= limit) {
+				blocked = true;
+				vi6Bots.report(bot, mode == Mode.ENTERING ? CANNOT_ENTER : BLOCKED,
+						"bloqué, " + failedWalks + " trajets de suite sans arriver, le dernier " + walk);
+			} else if (exit != null && exit.through() == null && paceUp.noWay()) {
+				// An exit with no spot in its box is out of every bot's reach by the map's
+				// design (Couloir on Solar Industries): not worth a word each round
+				vi6Bots.report(bot, EXITS_UNREACHABLE, "aucun chemin " + walk + ", essaie la suivante");
 			}
 		}
 		if (mode == Mode.INSIDE && thiefInside(bot, walker, player, wrapper, map, world, game)) {
@@ -253,6 +309,11 @@ public class RoamingBrain implements BotBrain {
 			walkTo(walker, next, rule(mode, map));
 		}
 		status = mode == Mode.GUARD ? walker.tick() : tickThief(bot, walker);
+	}
+
+	private void forgetFailures() {
+		failedWalks = 0;
+		blocked = false;
 	}
 
 	/** Starts a walk, at the walker's pace. */
@@ -340,6 +401,7 @@ public class RoamingBrain implements BotBrain {
 			var artefact = stealing;
 			if (artefact.isCaptured()) {
 				stealing = null;
+				forgetFailures();
 				resumeRoaming(artefact, world);
 			} else if (!artefact.getInsideCaptureZone().contains(player) || !wrapper.canCaptureArtefact()
 					|| guardIn(artefact, game)) {
@@ -417,6 +479,7 @@ public class RoamingBrain implements BotBrain {
 		order.sort(Comparator.comparingDouble(spot -> spot.location().distanceSquared(from)));
 		leaveOrder = order;
 		exitIndex = 0;
+		failedWalks = 0;
 		walkToExit(walker, map);
 		return true;
 	}

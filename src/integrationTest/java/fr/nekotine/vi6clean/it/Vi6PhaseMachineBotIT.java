@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
@@ -218,6 +219,14 @@ class Vi6PhaseMachineBotIT {
 
 			var steals = new ConcurrentLinkedQueue<String>();
 			var recorder = new StealRecorder(steals);
+			var gates = new ArrayList<Gates>();
+			var gatesWatcher = Vi6Fights.watch(() -> {
+				var wrapper = inMapWrapper(thiefA);
+				if (wrapper.isInside()) {
+					gates.add(new Gates(Bukkit.getCurrentTick(), map().getArtefacts().get(artefactName).isCaptured(),
+							wrapper.canCaptureArtefact(), wrapper.canLeaveMap()));
+				}
+			});
 			PaperServer.onMain(() -> {
 				Bukkit.getPluginManager().registerEvents(recorder, Ioc.resolve(JavaPlugin.class));
 				return null;
@@ -257,7 +266,13 @@ class Vi6PhaseMachineBotIT {
 				});
 
 				// A escapes once it may leave again
-				PaperServer.awaitUntil(() -> inMapWrapper(thiefA).canLeaveMap(), SHORT_DELAY_TICKS + 20);
+				PaperServer.awaitUntil(() -> {
+					var last = gates.getLast();
+					return last.stolen() && last.canCapture() && last.canLeave();
+				}, SHORT_DELAY_TICKS + 20);
+				Vi6Fights.cancel(gatesWatcher);
+				assertGatesOpenAfterTheDelay(gates.stream().filter(g -> !g.stolen()).toList(), "the entry");
+				assertGatesOpenAfterTheDelay(gates.stream().filter(Gates::stolen).toList(), "the steal");
 				var exit = PaperServer.onMain(() -> map().getExits().get(spawnName));
 				stepInto(botA, exit, null);
 				PaperServer.awaitUntil(() -> inMapWrapper(thiefA).hasLeft(), 20);
@@ -276,6 +291,7 @@ class Vi6PhaseMachineBotIT {
 				awaitPhase(Vi6PhaseLobby.class, 10 + 60);
 				assertEquals(1, steals.size(), "steal events: " + steals);
 			} finally {
+				Vi6Fights.cancel(gatesWatcher);
 				PaperServer.onMain(() -> {
 					HandlerList.unregisterAll(recorder);
 					return null;
@@ -497,6 +513,24 @@ class Vi6PhaseMachineBotIT {
 				.mapToInt(LogCapture.Line::tick).findFirst().orElseThrow();
 		assertTrue(resultTick - deathTick >= DEATH_DELAY_TICKS,
 				"result logged " + (resultTick - deathTick) + " ticks after the death, before the death delay");
+	}
+
+	/** Whether a thief inside may steal and leave, at one tick. */
+	private record Gates(int tick, boolean stolen, boolean canCapture, boolean canLeave) {
+	}
+
+	/**
+	 * @param gates
+	 *            one sample a tick, from the first one after {@code what}
+	 */
+	private static void assertGatesOpenAfterTheDelay(List<Gates> gates, String what) {
+		var first = gates.getFirst();
+		assertFalse(first.canCapture(), "may steal right after " + what);
+		assertFalse(first.canLeave(), "may leave right after " + what);
+		var captureOpens = gates.stream().filter(Gates::canCapture).findFirst().orElseThrow();
+		var leaveOpens = gates.stream().filter(Gates::canLeave).findFirst().orElseThrow();
+		assertAround(SHORT_DELAY_TICKS, captureOpens.tick() - first.tick(), "delay before stealing after " + what);
+		assertAround(SHORT_DELAY_TICKS, leaveOpens.tick() - first.tick(), "delay before leaving after " + what);
 	}
 
 	/** Records each artefact steal as {@code "<thief> stole <artefact>"}. */

@@ -90,22 +90,22 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 class Vi6PaceUpIT {
 
 	/** The area the thieves start from, drawn between two tries of a goal. */
-	private static final Cell START = new Cell(130, 9, 159);
+	static final Cell START = new Cell(130, 9, 159);
 
 	/**
 	 * An area only a sprint jump, its path's last move, reaches, from the top of a
 	 * ladder.
 	 */
-	private static final Cell SPRINT_GOAL = new Cell(130, 15, 151);
+	static final Cell SPRINT_GOAL = new Cell(130, 15, 151);
 
 	/** An area reached at a walk. */
-	private static final Cell WALK_GOAL = new Cell(126, 16, 105);
+	static final Cell WALK_GOAL = new Cell(126, 16, 105);
 
 	/** An area with a glass pane on its north side. */
 	private static final Cell PANE_AREA = new Cell(113, 12, 186);
 
 	/** An area no pace reaches. */
-	private static final Cell NO_GOAL = new Cell(141, 9, 147);
+	static final Cell NO_GOAL = new Cell(141, 9, 147);
 
 	/**
 	 * A thief spawn whose way in takes a sprint jump, once its walked one is
@@ -119,10 +119,10 @@ class Vi6PaceUpIT {
 	/** Longer than any test. */
 	private static final Duration NEVER = Duration.ofHours(1);
 
-	private static final int FULL_FOOD = 20;
+	static final int FULL_FOOD = 20;
 
 	/** The food level of an out-of-stamina thief: vanilla sprint needs more. */
-	private static final int TIRED_FOOD = 6;
+	static final int TIRED_FOOD = 6;
 
 	/** Ticks a test may wait for its walk, several tries of the goal included. */
 	static final int WALK_TIMEOUT_TICKS = 6000;
@@ -755,18 +755,18 @@ class Vi6PaceUpIT {
 	}
 
 	/** A guard with no brain, and a thief with none yet. */
-	private record Stage(Bot guard, Bot thief) {
+	record Stage(Bot guard, Bot thief) {
 	}
 
 	/** A guard standing at {@code at}, the thief left outside the map. */
-	private static Bot guardAt(Cell at) throws Exception {
+	static Bot guardAt(Cell at) throws Exception {
 		var guard = Vi6Fights.round(1, Vi6PaceUpIT::roamOnly).guard();
 		placeAt(guard, at);
 		return guard;
 	}
 
 	/** A thief inside the map, standing at {@code at}, that only roams. */
-	private static Stage inside(Cell at) throws Exception {
+	static Stage inside(Cell at) throws Exception {
 		var round = Vi6Fights.round(1, Vi6PaceUpIT::roamOnly);
 		var thief = round.thieves().getFirst();
 		enterMap(thief, round.spawn());
@@ -774,13 +774,13 @@ class Vi6PaceUpIT {
 		return new Stage(round.guard(), thief);
 	}
 
-	private static void placeAt(Bot bot, Cell at) throws Exception {
+	static void placeAt(Bot bot, Cell at) throws Exception {
 		Vi6TestHooks.place(bot.player(), PaperServer.onMain(() -> at.feet(game().getWorld())));
 		var now = PaperServer.onMain(() -> cell(bot.player().getLocation()));
 		assertEquals(at, now, "the bot does not stand where it was placed: the map moved");
 	}
 
-	private static void food(Player player, int level) throws Exception {
+	static void food(Player player, int level) throws Exception {
 		PaperServer.onMain(() -> {
 			player.setFoodLevel(level);
 			assertEquals(level, player.getFoodLevel(), "food level");

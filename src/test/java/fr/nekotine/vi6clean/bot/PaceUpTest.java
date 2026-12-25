@@ -1,6 +1,8 @@
 package fr.nekotine.vi6clean.bot;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -129,11 +131,24 @@ class PaceUpTest {
 	@Test
 	void aGoalNoPaceReachesIsWalkedTowardThenEnds() {
 		assertEquals(Step.FOLLOW, walking(partial));
+		assertFalse(paceUp.noWay(), "no way, before the answer");
 		searches.getFirst().complete(new FakePath(false));
 		assertEquals(Step.FOLLOW, walking(partial));
 		assertEquals(Step.FOLLOW, walking(partial));
 		assertEquals(Step.END, stuck(partial));
+		assertTrue(paceUp.noWay(), "a way, though no pace has one");
+		paceUp.reset();
+		assertFalse(paceUp.noWay(), "no way, for a new walk");
 		assertSearches(1);
+	}
+
+	@Test
+	void aWayTheWalkerFindsLaterIsAWay() {
+		assertEquals(Step.FOLLOW, walking(partial));
+		searches.getFirst().complete(new FakePath(false));
+		assertEquals(Step.FOLLOW, walking(partial));
+		assertEquals(Step.END, stuck(reaching));
+		assertFalse(paceUp.noWay(), "no way, though the last path reaches");
 	}
 
 	@Test
@@ -142,6 +157,7 @@ class PaceUpTest {
 		searches.getFirst().completeExceptionally(new IllegalStateException("search test failure"));
 		assertEquals(Step.FOLLOW, walking(partial));
 		assertEquals(Step.END, stuck(partial));
+		assertFalse(paceUp.noWay(), "a failed search says nothing of the way");
 		assertSearches(1);
 	}
 
@@ -151,6 +167,7 @@ class PaceUpTest {
 		assertEquals(Step.FOLLOW, walking(partial));
 		assertEquals(Step.END, stuck(partial));
 		assertSearches(0);
+		assertFalse(paceUp.noWay(), "no way, though it never asked");
 	}
 
 	@Test
@@ -161,6 +178,7 @@ class PaceUpTest {
 		assertEquals(Step.FOLLOW, walking(partial));
 		assertEquals(Step.END, stuck(partial));
 		assertSearches(0);
+		assertFalse(paceUp.noWay(), "no way, though it never asked");
 	}
 
 	@Test

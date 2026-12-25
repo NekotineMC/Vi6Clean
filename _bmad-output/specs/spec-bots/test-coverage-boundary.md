@@ -22,6 +22,7 @@ Tests of the bots module itself live in NekotineCore, through a tiny host plugin
 | Move (`handleMovePlayer`) | `PlayerMoveEvent` | 14 handlers, incl. `Vi6PhaseInMap:360`, `TazedStatusFlag:64`, `ScoutHandler:135`, those gated on `hasChangedPosition()` / `hasExplicitlyChangedPosition()` |
 | Held slot (`handleSetCarriedItem`) | `PlayerItemHeldEvent` | `Vi6Game:333`, `TrapWireHandler`, `ItemChargeModule`, `BowChargeModule` |
 | Command (`handleChatCommand`) | `PlayerCommandPreprocessEvent`, then the command | `/game team`, `/game ready` (`Vi6Commands`) |
+| Chat (`handleChat`) | `AsyncChatEvent` | None: players read it |
 
 All 26 `PlayerInteractEvent` handlers take the base event type, so right- and left-click cover them. Further input rules:
 

@@ -98,7 +98,7 @@ These come from the spec-bots constraints and bind here unchanged:
   | Movement | movement heading (yaw), forward/back, strafe, jump, sneak, sprint |
   | Aim | look (yaw/pitch) |
   | Hands | hotbar slot, use item, use item on block + face, left-click/start-break, attack entity, interact entity, swap hands |
-  | Other | send command (a real chat-command packet through `handleChatCommand`), respawn |
+  | Other | send command (a real chat-command packet through `handleChatCommand`), send chat (an unsigned chat packet through `handleChat`), respawn |
 
   - Every control becomes a real serverbound packet. Packets are sent on change, the way a client sends them.
   - Movement keys and sneak/sprint persist until changed. Look and slot persist until changed. Hands actions and commands fire once, in the next apply step.
