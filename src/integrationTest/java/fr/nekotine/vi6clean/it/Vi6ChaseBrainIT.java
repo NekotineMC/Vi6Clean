@@ -15,12 +15,18 @@ import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
@@ -64,57 +70,103 @@ class Vi6ChaseBrainIT {
 
 	@Test
 	void aGuardThatBecomesAThiefDropsItsTargetAndFlees() throws Exception {
-		try (var capture = new LogCapture()) {
-			var round = round(1);
-			var bot = round.guard();
-			var other = round.thieves().getFirst();
-			enterMap(other, round.spawn());
-			placeThief(bot, other, PaperServer.onMain(() -> spots(guardAnchor(round), NEAR - 1, NEAR + 1)), true,
-					List.of());
-			var chase = PaperServer.onMain(() -> install(bot));
-			PaperServer.awaitUntil(() -> chase.guard().target() != null, REACT_TICKS);
-			PaperServer.onMain(() -> {
-				nextRoundWithTeamsSwapped(round.spawn());
-				assertTrue(game().getThiefs().contains(bot.player()), "the bot is no thief in the second round");
-				assertSame(other.player(), chase.guard().target(), "the target when the second round starts");
-				return null;
-			});
-			PaperServer.awaitUntil(() -> chase.guard().target() == null, END_TICKS);
-			PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
-			PaperServer.onMain(() -> {
-				putInsideInSight(bot, other);
-				return null;
-			});
-			PaperServer.awaitUntil(chase.thief()::fleeing, REACT_TICKS);
-			assertCleanLog(capture);
-		}
+		changesTeam(true, chase -> chase.guard().target() != null, chase -> chase.thief().fleeing());
 	}
 
 	@Test
 	void aThiefThatBecomesAGuardStopsFleeingAndChases() throws Exception {
+		changesTeam(false, chase -> chase.thief().fleeing(), chase -> chase.guard().target() != null);
+	}
+
+	/**
+	 * A bot sees another one, without a brain, of the other team; once its old side
+	 * acts, the teams change and it sees the other bot again: the old side must
+	 * stop, and the new one act.
+	 */
+	private static void changesTeam(boolean guardFirst, Predicate<ChaseBrain> oldSideActs,
+			Predicate<ChaseBrain> newSideActs) throws Exception {
 		try (var capture = new LogCapture()) {
 			var round = round(1);
-			var bot = round.thieves().getFirst();
-			var other = round.guard();
-			enterMap(bot, round.spawn());
-			placeThief(other, bot, PaperServer.onMain(() -> spots(guardAnchor(round), NEAR - 1, NEAR + 1)), true,
+			var guard = round.guard();
+			var thief = round.thieves().getFirst();
+			enterMap(thief, round.spawn());
+			placeThief(guard, thief, PaperServer.onMain(() -> spots(guardAnchor(round), NEAR - 1, NEAR + 1)), true,
 					List.of());
-			var chase = PaperServer.onMain(() -> install(bot));
-			PaperServer.awaitUntil(chase.thief()::fleeing, REACT_TICKS);
-			PaperServer.onMain(() -> {
-				nextRoundWithTeamsSwapped(round.spawn());
-				assertTrue(game().getGuards().contains(bot.player()), "the bot is no guard in the second round");
-				assertTrue(chase.thief().fleeing(), "the thief stopped fleeing before the second round");
-				return null;
+			eachTick(() -> {
+				var chase = install(guardFirst ? guard : thief);
+				int installedAt = Bukkit.getCurrentTick();
+				int[] changedAt = {-1};
+				int[] stoppedAt = {-1};
+				int[] seenAt = {-1};
+				return () -> {
+					int now = Bukkit.getCurrentTick();
+					if (changedAt[0] < 0) {
+						if (oldSideActs.test(chase)) {
+							nextRoundWithTeamsSwapped(round.spawn());
+							assertTrue(game().getGuards().contains(thief.player()), "the teams did not change");
+							assertTrue(oldSideActs.test(chase), "the old side stopped before the second round");
+							changedAt[0] = now;
+						} else {
+							assertTrue(now - installedAt <= REACT_TICKS, "the old side does not act in its round");
+						}
+						return false;
+					}
+					if (stoppedAt[0] < 0) {
+						if (oldSideActs.test(chase)) {
+							assertTrue(now - changedAt[0] <= END_TICKS, "the old side goes on in the second round");
+						} else {
+							stoppedAt[0] = now;
+						}
+						return false;
+					}
+					assertFalse(oldSideActs.test(chase), "the old side acts again in the second round");
+					if (seenAt[0] < 0) {
+						if (now - stoppedAt[0] >= Vi6MapSpots.SETTLE_TICKS) {
+							// The guard of the first round is the thief of the second
+							putInsideInSight(guard, thief);
+							seenAt[0] = now;
+						}
+						return false;
+					}
+					if (newSideActs.test(chase)) {
+						return true;
+					}
+					assertTrue(now - seenAt[0] <= REACT_TICKS, "the new side does not act in the second round");
+					return false;
+				};
 			});
-			PaperServer.awaitUntil(() -> !chase.thief().fleeing(), END_TICKS);
-			PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
-			PaperServer.onMain(() -> {
-				putInsideInSight(other, bot);
-				return null;
-			});
-			PaperServer.awaitUntil(() -> other.player().equals(chase.guard().target()), REACT_TICKS);
 			assertCleanLog(capture);
+		}
+	}
+
+	/**
+	 * Calls {@code start}, then the step it returns on each tick until that returns
+	 * {@code true}, all on the server thread; what they throw fails the test. The
+	 * steps hold the deadlines, in ticks: the test thread may wake up any number of
+	 * ticks late.
+	 */
+	private static void eachTick(Callable<BooleanSupplier> start) throws Exception {
+		var done = new CompletableFuture<Void>();
+		var task = PaperServer.onMain(() -> {
+			var step = start.call();
+			return watch(() -> {
+				if (done.isDone()) {
+					return;
+				}
+				try {
+					if (step.getAsBoolean()) {
+						done.complete(null);
+					}
+				} catch (Throwable e) {
+					done.completeExceptionally(e);
+				}
+			});
+		});
+		try {
+			// Only against a server that no longer ticks
+			done.get(1, TimeUnit.MINUTES);
+		} finally {
+			cancel(task);
 		}
 	}
 
@@ -161,41 +213,47 @@ class Vi6ChaseBrainIT {
 			var guardPlayer = round.guard().player();
 			var thiefPlayer = thief.player();
 			var plugin = JavaPlugin.getPlugin(Vi6Main.class);
-			var guard = PaperServer.onMain(() -> install(round.guard())).guard();
-			PaperServer.awaitUntil(() -> guard.target() != null, REACT_TICKS);
-			int[] lostInARow = {0};
-			int[] firstLoss = {0};
-			int[] droppedAfter = {-1};
-			var watcher = watch(() -> {
-				if (droppedAfter[0] >= 0) {
-					return;
-				}
-				if (guard.target() == null) {
-					droppedAfter[0] = lostInARow[0];
-				} else if (!guard.targetLost()) {
-					if (lostInARow[0] > 0) {
-						firstLoss[0] = lostInARow[0];
-						lostInARow[0] = 0;
+			eachTick(() -> {
+				var guard = install(round.guard()).guard();
+				int installedAt = Bukkit.getCurrentTick();
+				int[] timesHidden = {0};
+				int[] lostInARow = {0};
+				return () -> {
+					int elapsed = Bukkit.getCurrentTick() - installedAt;
+					if (timesHidden[0] == 0) {
+						if (guard.target() == null) {
+							assertTrue(elapsed <= REACT_TICKS, "the guard does not engage the thief");
+							return false;
+						}
+						guardPlayer.hideEntity(plugin, thiefPlayer);
+						timesHidden[0] = 1;
+						return false;
 					}
-					guardPlayer.hideEntity(plugin, thiefPlayer);
-				} else if (++lostInARow[0] == FIRST_LOSS_TICKS && firstLoss[0] == 0) {
-					guardPlayer.showEntity(plugin, thiefPlayer);
-				}
+					if (guard.target() == null) {
+						assertEquals(2, timesHidden[0],
+								() -> "the guard gave the thief up in its first loss, after " + lostInARow[0]
+										+ " ticks, though it was shown again after " + FIRST_LOSS_TICKS + ": sight "
+										+ guardPlayer.hasLineOfSight(thiefPlayer));
+						// The tick that completes the count drops the target: it is not seen lost
+						assertEquals(GuardBrain.LOSE_TICKS - 1, lostInARow[0],
+								"ticks lost in a row before the guard gives up");
+						return true;
+					}
+					assertTrue(elapsed <= 4 * GuardBrain.LOSE_TICKS,
+							() -> "the guard counts the thief as lost for " + lostInARow[0]
+									+ " ticks and does not give it up: it was shown again after " + FIRST_LOSS_TICKS);
+					if (guard.targetLost()) {
+						if (++lostInARow[0] == FIRST_LOSS_TICKS && timesHidden[0] == 1) {
+							guardPlayer.showEntity(plugin, thiefPlayer);
+						}
+					} else if (lostInARow[0] >= FIRST_LOSS_TICKS && timesHidden[0] == 1) {
+						lostInARow[0] = 0;
+						guardPlayer.hideEntity(plugin, thiefPlayer);
+						timesHidden[0] = 2;
+					}
+					return false;
+				};
 			});
-			try {
-				PaperServer.awaitUntil(() -> droppedAfter[0] >= 0, 3 * GuardBrain.LOSE_TICKS);
-			} catch (AssertionError e) {
-				throw new AssertionError("the guard counts the thief as lost for " + lostInARow[0]
-						+ " ticks and does not give it up: it was shown again after " + FIRST_LOSS_TICKS, e);
-			} finally {
-				cancel(watcher);
-			}
-			assertTrue(firstLoss[0] >= FIRST_LOSS_TICKS,
-					"the guard gave the thief up in its first loss, " + droppedAfter[0]
-							+ " ticks long, though it was shown again after " + FIRST_LOSS_TICKS + ": sight "
-							+ PaperServer.onMain(() -> guardPlayer.hasLineOfSight(thiefPlayer)));
-			// The tick that completes the count drops the target: it is not seen lost
-			assertEquals(GuardBrain.LOSE_TICKS - 1, droppedAfter[0], "ticks lost in a row before the guard gives up");
 			assertCleanLog(capture);
 		}
 	}
