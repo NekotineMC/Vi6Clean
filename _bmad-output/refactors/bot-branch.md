@@ -36,7 +36,7 @@ The safety net has holes. Close them before you change the walker.
 | 2 | [78](78-checks-that-can-be-skipped.md) Tests that can pass without checking anything | Same | [x] |
 | 3 | [75](75-keep-alive-test.md) The keep-alive test, and [77](77-tests-that-depend-on-speed.md) tests that depend on speed | Same | [x] |
 | 4 | [79](79-split-the-large-tests.md) Split the largest test files | 74, 77 and 78 merged | [x] |
-| 5 | [80](80-search-prices-tested-twice.md) Search prices tested twice | 79 merged. Can also wait | [ ] |
+| 5 | [80](80-search-prices-tested-twice.md) Search prices tested twice | 79 merged. Can also wait | [x] |
 
 ### Lane A: navigation in NekotineCore, strictly one after the other
 

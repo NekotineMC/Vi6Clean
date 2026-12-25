@@ -1,6 +1,6 @@
 # 80. The search's prices are tested in two suites
 
-- **Status:** Ready, small job
+- **Status:** Done 2026-12-25, Story 9.3
 - **Scope:** bot branch, NekotineCore, tests
 - **Effort:** small. **Risk:** very low
 - **Depends on:** nothing
