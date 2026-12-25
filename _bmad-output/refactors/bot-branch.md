@@ -63,9 +63,9 @@ Lane B may run beside lane A: they edit different files. The full checks of the 
 
 | Item | Start when | Done |
 |---|---|---|
-| [14](14-test-switch-in-bot-body.md) Test switch out of `BotBody` | Story 8.5 done | [ ] |
-| [99](99-bots-unchecked-reflection.md) The self-test checks the reflective access | Story 8.5 done | [ ] |
-| [50](50-measurements-on-request.md) Measurements only on request | Story 8.5 done | [ ] |
+| [14](14-test-switch-in-bot-body.md) Test switch out of `BotBody` | Story 8.5 done | [x] |
+| [99](99-bots-unchecked-reflection.md) The self-test checks the reflective access | Story 8.5 done | [x] |
+| [50](50-measurements-on-request.md) Measurements only on request | Story 8.5 done | [x] |
 
 ### Not in the queue
 

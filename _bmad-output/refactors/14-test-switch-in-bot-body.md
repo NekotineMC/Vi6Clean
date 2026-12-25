@@ -1,6 +1,6 @@
 # 14. Take the test switch out of `BotBody`
 
-- **Status:** Ready, small job
+- **Status:** Done 2026-12-25, Story 9.11
 - **Scope:** bot branch, NekotineCore `bots`
 - **Effort:** small. **Risk:** low
 - **Depends on:** nothing

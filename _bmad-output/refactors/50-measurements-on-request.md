@@ -1,6 +1,6 @@
 # 50. Physics measurements run only on request
 
-- **Status:** Ready, small job. Half done already
+- **Status:** Done 2026-12-25, Story 9.12
 - **Scope:** bot branch, NekotineCore `bots-test-host`
 - **Effort:** small. **Risk:** low
 - **Depends on:** nothing

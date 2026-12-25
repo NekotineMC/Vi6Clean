@@ -54,8 +54,8 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 | [11](11-keys-for-this-tick.md) | One "keys for this tick" record | Ready after 02, 12 and 13 | Medium |
 | [12](12-roaming-brain-states.md) | `RoamingBrain` names its states | Done, Story 9.10 | Medium |
 | [13](13-split-chase-brain.md) | Split `ChaseBrain` into a guard and a thief brain | Done, Story 9.9 | Medium |
-| [14](14-test-switch-in-bot-body.md) | Take the test switch out of `BotBody` | Ready | Small |
-| [99](99-bots-unchecked-reflection.md) | The bots' only reflective access is not checked at start | Ready | Very small |
+| [14](14-test-switch-in-bot-body.md) | Take the test switch out of `BotBody` | Done, Story 9.11 | Small |
+| [99](99-bots-unchecked-reflection.md) | The bots' only reflective access is not checked at start | Done, Story 9.11 | Very small |
 
 ## Bot branch: tests and branch
 
@@ -69,7 +69,7 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 | [79](79-split-the-large-tests.md) | Split the largest test files | Ready, just before 01 | Medium |
 | [80](80-search-prices-tested-twice.md) | The search's prices are tested in two suites | Ready | Small |
 | [49](49-walker-tests-with-real-moves.md) | Walker tests describe real moves | In 01 | Medium |
-| [50](50-measurements-on-request.md) | Physics measurements run only on request | Ready, half done | Small |
+| [50](50-measurements-on-request.md) | Physics measurements run only on request | Done, Story 9.12 | Small |
 | [51](51-route-sweep-as-reference.md) | The route sweep is the reference for every movement refactor | Habit |  |
 | [52](52-test-names-and-helpers.md) | Tests that can be read without the story | Habit |  |
 | [33](33-merge-bot-into-main.md) | Bring `bot` back into `main` | After the bot refactors | Medium |
