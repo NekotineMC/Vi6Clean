@@ -1,6 +1,7 @@
 package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.holdKeys;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -16,6 +17,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -63,22 +65,23 @@ final class Vi6MapSpots {
 	 * Places the bot on a standable spot inside {@code box}, then takes a real
 	 * step, towards the side of the box with the most room, so that Vi6 sees a move
 	 * into the box.
+	 *
+	 * @return the server tick the step began at
 	 */
-	static void stepInto(Bot bot, BoundingBox box, @Nullable BlockVector excluded) throws Exception {
+	static int stepInto(Bot bot, BoundingBox box, @Nullable BlockVector excluded) throws Exception {
 		var spot = PaperServer.onMain(() -> standableSpot(box, excluded));
 		Vi6TestHooks.place(bot.player(), spot);
-		PaperServer.onMain(() -> {
+		int[] began = new int[1];
+		holdKeys(() -> {
+			began[0] = Bukkit.getCurrentTick();
 			bot.setHeading(roomiestYaw(box, spot));
 			bot.setForward(true);
-			return null;
-		});
-		PaperServer.awaitTicks(STEP_TICKS);
-		PaperServer.onMain(() -> {
+		}, STEP_TICKS, () -> {
 			bot.setForward(false);
 			bot.setHeading(null);
-			return null;
 		});
 		PaperServer.awaitTicks(SETTLE_TICKS);
+		return began[0];
 	}
 
 	/**
@@ -139,7 +142,7 @@ final class Vi6MapSpots {
 	 * @return the yaw of the cardinal direction with the most open room inside the
 	 *         box from {@code spot}, up to 2 blocks
 	 */
-	private static float roomiestYaw(BoundingBox box, Location spot) {
+	static float roomiestYaw(BoundingBox box, Location spot) {
 		int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
 		var bestRoom = -1.0;
 		float bestYaw = 0;

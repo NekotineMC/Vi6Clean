@@ -1,5 +1,6 @@
 package fr.nekotine.vi6clean.it;
 
+import static fr.nekotine.vi6clean.it.InstantFinder.instantFinder;
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.passable;
@@ -35,10 +36,8 @@ import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
-import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathWalker;
 import fr.nekotine.core.navigation.WalkStatus;
-import fr.nekotine.core.navigation.astar.AStarPathFinder;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.Vi6PathRules;
 import fr.nekotine.vi6clean.tool.ToolHandlerContainer;
@@ -176,8 +175,7 @@ class Vi6ForcefieldWalkIT {
 					}
 					return null;
 				});
-				PathFinder finder = PaperServer.onMain(() -> new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class),
-						GATE_MARGIN, AStarPathFinder.DEFAULT_NODE_BUDGET));
+				var finder = instantFinder(GATE_MARGIN);
 				var gateBox = gate.box();
 				walk = PaperServer.onMain(() -> {
 					var w = new Walk(guard, cells, gateBox.getMin(), gateBox.getMax());

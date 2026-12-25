@@ -8,6 +8,7 @@ import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.stepInto;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.awaitPhase;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.holdKeys;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -102,33 +103,39 @@ class Vi6PhaseMachineBotIT {
 				return Vi6TestHooks.currentMap().getArtefacts().keySet().stream().sorted().toList();
 			});
 
-			// Only the bots act from here: each readies up, as a client does
-			PaperServer.onMain(() -> {
-				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseLobby.class), "not in the lobby");
-				bots.forEach(bot -> bot.sendCommand("game ready"));
-				return null;
-			});
-			int preparationStart = awaitPhase(Vi6PhasePreparation.class, 100);
-			int infiltrationStart = awaitPhase(Vi6PhaseInfiltration.class, 40 + 100);
-			PaperServer.onMain(() -> {
-				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseInMap.class), "no in-map phase");
-				for (var thief : thieves) {
-					assertEquals(InMapState.ENTERING, inMapWrapper(thief).getState(),
-							thief.getName() + " state at infiltration");
+			int[] watched = {0};
+			var notEntering = new ArrayList<String>();
+			var watcher = Vi6Fights.watch(() -> {
+				if (game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) == null) {
+					return;
 				}
-				return null;
-			});
-			PaperServer.awaitTicks(30);
-			PaperServer.onMain(() -> {
-				if (game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) != null) {
-					for (var thief : thieves) {
-						assertFalse(inMapWrapper(thief).isInside(), thief.getName() + " entered the map");
+				watched[0]++;
+				for (var thief : thieves) {
+					var state = inMapWrapper(thief).getState();
+					if (state != InMapState.ENTERING) {
+						notEntering.add(thief.getName() + " " + state + " at tick " + watched[0]);
 					}
 				}
-				return null;
 			});
-			int lobbyStart = awaitPhase(Vi6PhaseLobby.class, 70 + 100);
+			int preparationStart;
+			int infiltrationStart;
+			int lobbyStart;
+			try {
+				// Only the bots act from here: each readies up, as a client does
+				PaperServer.onMain(() -> {
+					assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseLobby.class), "not in the lobby");
+					bots.forEach(bot -> bot.sendCommand("game ready"));
+					return null;
+				});
+				preparationStart = capture.phaseStart(Vi6PhasePreparation.class, 100);
+				infiltrationStart = capture.phaseStart(Vi6PhaseInfiltration.class, 40 + 100);
+				lobbyStart = capture.phaseStart(Vi6PhaseLobby.class, 70 + 100);
+			} finally {
+				Vi6Fights.cancel(watcher);
+			}
 
+			assertEquals(List.of(), notEntering, "a thief entered the map");
+			assertTrue(watched[0] >= 60, "infiltration watched for " + watched[0] + " ticks only");
 			assertAround(40, infiltrationStart - preparationStart, "preparation length");
 			assertAround(60 + 10, lobbyStart - infiltrationStart, "infiltration lost timer + end spectator time");
 			assertEquals(expectedResult("lost-timer", artefactNames, Map.of()), roundResult(capture),
@@ -163,23 +170,24 @@ class Vi6PhaseMachineBotIT {
 				assertEquals(Vi6Team.GUARD, koth.getOwningTeam(), "KoTH owner before the thief steps in");
 				return null;
 			});
-			int stepStart = PaperServer.onMain(Bukkit::getCurrentTick);
-			stepInto(thiefBot, koth.getBoundingBox(), null);
+			int[] capturedAt = {-1};
+			var watcher = Vi6Fights.watch(() -> {
+				if (capturedAt[0] < 0 && koth.getOwningTeam() == Vi6Team.THIEF) {
+					capturedAt[0] = Bukkit.getCurrentTick();
+				}
+			});
+			int stepStart;
+			try {
+				stepStart = stepInto(thiefBot, koth.getBoundingBox(), null);
+				PaperServer.awaitUntil(() -> capturedAt[0] >= 0, CAPTURE_TICKS + CAPTURE_MARGIN_TICKS);
+			} finally {
+				Vi6Fights.cancel(watcher);
+			}
 			PaperServer.onMain(() -> {
 				assertTrue(koth.getBoundingBox().contains(thief.getLocation().toVector()), "thief not in the KoTH box "
 						+ koth.getBoundingBox() + " but at " + thief.getLocation().toVector());
-				assertEquals(Vi6Team.GUARD, koth.getOwningTeam(), "KoTH captured right after the step");
 				return null;
 			});
-
-			var capturedAt = new int[]{-1};
-			PaperServer.awaitUntil(() -> {
-				if (koth.getOwningTeam() == Vi6Team.THIEF) {
-					capturedAt[0] = Bukkit.getCurrentTick();
-					return true;
-				}
-				return false;
-			}, CAPTURE_TICKS + CAPTURE_MARGIN_TICKS);
 			var elapsed = capturedAt[0] - stepStart;
 			assertTrue(elapsed >= CAPTURE_TICKS - TOLERANCE_TICKS && elapsed <= CAPTURE_TICKS + CAPTURE_MARGIN_TICKS,
 					"KoTH captured " + elapsed + " ticks after the step, expected about " + CAPTURE_TICKS);
@@ -220,11 +228,20 @@ class Vi6PhaseMachineBotIT {
 			var steals = new ConcurrentLinkedQueue<String>();
 			var recorder = new StealRecorder(steals);
 			var gates = new ArrayList<Gates>();
+			// The thief's boss bar on the last tick before the steal, then its lowest after
+			float[] bar = {-1, 1};
+			int[] stolenAt = {-1};
 			var gatesWatcher = Vi6Fights.watch(() -> {
 				var wrapper = inMapWrapper(thiefA);
 				if (wrapper.isInside()) {
 					gates.add(new Gates(Bukkit.getCurrentTick(), map().getArtefacts().get(artefactName).isCaptured(),
 							wrapper.canCaptureArtefact(), wrapper.canLeaveMap()));
+					if (steals.isEmpty()) {
+						bar[0] = thiefBarProgress(thiefA);
+					} else {
+						stolenAt[0] = stolenAt[0] < 0 ? Bukkit.getCurrentTick() : stolenAt[0];
+						bar[1] = Math.min(bar[1], thiefBarProgress(thiefA));
+					}
 				}
 			});
 			PaperServer.onMain(() -> {
@@ -237,8 +254,7 @@ class Vi6PhaseMachineBotIT {
 				PaperServer.awaitUntil(() -> inMapWrapper(thiefA).canCaptureArtefact(), SHORT_DELAY_TICKS + 20);
 				var artefact = PaperServer.onMain(() -> map().getArtefacts().get(artefactName));
 				var box = artefact.getBoundingBox();
-				int stepStart = PaperServer.onMain(Bukkit::getCurrentTick);
-				stepInto(botA, box, artefact.getBlockPosition());
+				int stepStart = stepInto(botA, box, artefact.getBlockPosition());
 				PaperServer.onMain(() -> {
 					assertTrue(box.contains(thiefA.getLocation().toVector()),
 							"thief A not in the artefact box " + box + " but at " + thiefA.getLocation().toVector());
@@ -249,15 +265,16 @@ class Vi6PhaseMachineBotIT {
 					return null;
 				});
 
-				// Just before the steal, the lost timer has run for a while
-				PaperServer.awaitUntil(() -> Bukkit.getCurrentTick() >= stepStart + CAPTURE_TICKS - 20, 300);
-				var progressBefore = PaperServer.onMain(() -> thiefBarProgress(thiefA));
-				assertEquals(List.of(), List.copyOf(steals), "artefact stolen too early");
-				assertTrue(progressBefore > 0.25f, "thief boss bar before the steal: " + progressBefore);
-
-				PaperServer.awaitUntil(() -> !steals.isEmpty(), 20 + CAPTURE_MARGIN_TICKS);
 				// The steal restarts the lost timer
-				PaperServer.awaitUntil(() -> thiefBarProgress(thiefA) < 0.1f, 30);
+				PaperServer.awaitUntil(() -> stolenAt[0] >= 0 && Bukkit.getCurrentTick() > stolenAt[0] + 30,
+						CAPTURE_TICKS + CAPTURE_MARGIN_TICKS + 40);
+				int elapsed = stolenAt[0] - stepStart;
+				assertTrue(
+						elapsed >= CAPTURE_TICKS - CAPTURE_MARGIN_TICKS
+								&& elapsed <= CAPTURE_TICKS + CAPTURE_MARGIN_TICKS,
+						"artefact stolen " + elapsed + " ticks after the step, expected about " + CAPTURE_TICKS);
+				assertTrue(bar[0] > 0.25f, "thief boss bar before the steal: " + bar[0]);
+				assertTrue(bar[1] < 0.1f, "thief boss bar after the steal: " + bar[1]);
 				assertEquals(List.of(thiefA.getName() + " stole " + artefactName), List.copyOf(steals), "steal events");
 				PaperServer.onMain(() -> {
 					assertEquals(2, thiefScore(artefactName), "thief board score after the steal");
@@ -316,7 +333,7 @@ class Vi6PhaseMachineBotIT {
 			var round = stealRound(1);
 			var thiefA = round.thieves().get(0);
 			steal(round, thiefA);
-			int deathTick = kill(thiefA.player());
+			int deathTick = PaperServer.onMain(() -> kill(thiefA.player()));
 			awaitPhase(Vi6PhaseLobby.class, DEATH_DELAY_TICKS + 10 + 40);
 
 			assertResultAfterDeath(capture, round, deathTick);
@@ -336,17 +353,23 @@ class Vi6PhaseMachineBotIT {
 			enterMap(botB, round.spawn());
 			PaperServer.awaitUntil(() -> inMapWrapper(botB.player()).canLeaveMap(), SHORT_DELAY_TICKS + 20);
 			steal(round, botA);
-			int deathTick = kill(botA.player());
 
 			// B leaves within the death delay: every thief has left
 			var exit = PaperServer.onMain(() -> map().getExits().get(round.spawn()));
-			stepInto(botB, exit, null);
-			PaperServer.onMain(() -> {
+			var inExit = PaperServer.onMain(() -> Vi6MapSpots.standableSpot(exit, null));
+			Vi6TestHooks.place(botB.player(), inExit);
+			int[] death = new int[1];
+			holdKeys(() -> {
+				assertFalse(inMapWrapper(botB.player()).hasLeft(), "thief B left before the death");
+				death[0] = kill(botA.player());
+				botB.setHeading(Vi6MapSpots.roomiestYaw(exit, inExit));
+				botB.setForward(true);
+			}, Vi6MapSpots.SETTLE_TICKS, () -> {
+				botB.setForward(false);
+				botB.setHeading(null);
 				assertTrue(inMapWrapper(botB.player()).hasLeft(), "thief B did not leave");
-				assertTrue(Bukkit.getCurrentTick() < deathTick + DEATH_DELAY_TICKS,
-						"thief B left after the death delay");
-				return null;
 			});
+			int deathTick = death[0];
 			awaitPhase(Vi6PhaseLobby.class, DEATH_DELAY_TICKS + 10 + 40);
 
 			assertResultAfterDeath(capture, round, deathTick);
@@ -363,13 +386,13 @@ class Vi6PhaseMachineBotIT {
 			var round = stealRound(2);
 			var botA = round.thieves().get(0);
 			steal(round, botA);
-			int deathTick = kill(botA.player());
+			int[] death = new int[1];
 			var infiltration = PaperServer.onMain(() -> {
+				death[0] = kill(botA.player());
 				var phase = game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class);
 				assertNotNull(phase, "the round ended on the death");
 				assertTrue(phase.getPendingDeathDelayTicks() > 0, "no pending death delay after the death");
 				game().getPhaseMachine().goTo(Vi6PhaseLobby.class, null);
-				assertTrue(Bukkit.getCurrentTick() < deathTick + DEATH_DELAY_TICKS, "lobby after the death delay");
 				return phase;
 			});
 			PaperServer.onMain(() -> {
@@ -377,7 +400,7 @@ class Vi6PhaseMachineBotIT {
 				assertEquals(0, infiltration.getPendingDeathDelayTicks(), "death delay still pending");
 				return null;
 			});
-			PaperServer.awaitUntil(() -> Bukkit.getCurrentTick() > deathTick + DEATH_DELAY_TICKS + 10,
+			PaperServer.awaitUntil(() -> Bukkit.getCurrentTick() > death[0] + DEATH_DELAY_TICKS + 10,
 					DEATH_DELAY_TICKS + 20);
 
 			assertEquals(List.of(), capture.failures(), "an exception was logged");
@@ -394,15 +417,14 @@ class Vi6PhaseMachineBotIT {
 			var botA = round.thieves().get(0);
 			var botB = round.thieves().get(1);
 			steal(round, botA);
-			int deathTick = kill(botA.player());
 			// A quits within the death delay
-			PaperServer.onMain(() -> {
+			int deathTick = PaperServer.onMain(() -> {
+				int tick = kill(botA.player());
 				var zone = map().getArtefacts().get(round.artefact()).getInsideCaptureZone();
 				assertTrue(zone.contains(botA.player()), "thief A was not in the capture box when he quit");
 				Ioc.resolve(BotRoster.class).remove(botA);
 				assertFalse(zone.contains(botA.player()), "thief A stayed in the capture box after he quit");
-				assertTrue(Bukkit.getCurrentTick() < deathTick + DEATH_DELAY_TICKS, "quit after the death delay");
-				return null;
+				return tick;
 			});
 			PaperServer.awaitUntil(() -> Bukkit.getCurrentTick() > deathTick + DEATH_DELAY_TICKS + 5,
 					DEATH_DELAY_TICKS + 20);
@@ -490,16 +512,14 @@ class Vi6PhaseMachineBotIT {
 	}
 
 	/**
-	 * Kills {@code player} through the real death handlers.
+	 * Kills {@code player} through the real death handlers; main thread only.
 	 *
 	 * @return the tick of the death
 	 */
-	private static int kill(Player player) throws Exception {
-		return PaperServer.onMain(() -> {
-			player.setHealth(0);
-			assertTrue(inMapWrapper(player).hasLeft(), player.getName() + " has not left on its death");
-			return Bukkit.getCurrentTick();
-		});
+	private static int kill(Player player) {
+		player.setHealth(0);
+		assertTrue(inMapWrapper(player).hasLeft(), player.getName() + " has not left on its death");
+		return Bukkit.getCurrentTick();
 	}
 
 	/**

@@ -13,6 +13,8 @@ import org.apache.logging.log4j.core.config.Property;
 import org.bukkit.Bukkit;
 import org.jetbrains.annotations.Nullable;
 
+import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
+
 /**
  * Server log lines captured while open: every message, error lines, and lines
  * that carry an exception.
@@ -66,6 +68,18 @@ final class LogCapture extends AbstractAppender implements AutoCloseable {
 	/** @return every message, of every level, without its exception */
 	List<String> messages() {
 		return lines.stream().map(Line::message).toList();
+	}
+
+	/**
+	 * Waits until the phase machine has set {@code phase} up, however long ago.
+	 *
+	 * @return the server tick of the first time it did while capturing
+	 */
+	int phaseStart(Class<?> phase, int timeoutTicks) throws Exception {
+		// The info line of NekotineCore's PhaseMachine, logged as it sets a phase up
+		var line = "La phase " + phase.getSimpleName() + " est setup (";
+		PaperServer.awaitUntil(() -> messages().stream().anyMatch(m -> m.startsWith(line)), timeoutTicks);
+		return lines.stream().filter(l -> l.message().startsWith(line)).findFirst().orElseThrow().tick();
 	}
 
 	void clear() {

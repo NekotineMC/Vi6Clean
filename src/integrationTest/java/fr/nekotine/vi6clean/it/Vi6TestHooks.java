@@ -7,12 +7,17 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 
 import fr.nekotine.core.bot.Bot;
@@ -279,21 +284,77 @@ public final class Vi6TestHooks {
 	}
 
 	/**
+	 * Runs {@code condition} on the main thread every tick, from the next one,
+	 * until it returns {@code true}; fails after {@code timeoutTicks} ticks or with
+	 * what the condition threw. Unlike {@link PaperServer#awaitUntil}, which sleeps
+	 * between checks, it sees every tick's state.
+	 * <p>
+	 * Each check schedules the next as a new task: a task due in a tick runs after
+	 * the older ones, so a check sees what the game's own timers changed in that
+	 * tick before the bots tick. A repeating task, older than those timers, would
+	 * miss a lobby the looping run leaves on the next bot tick.
+	 */
+	public static void everyTick(Callable<Boolean> condition, int timeoutTicks) throws Exception {
+		var done = new CompletableFuture<Void>();
+		var plugin = Ioc.resolve(JavaPlugin.class);
+		var check = new Runnable() {
+
+			private int ticks;
+
+			@Override
+			public void run() {
+				try {
+					if (condition.call()) {
+						done.complete(null);
+					} else if (++ticks >= timeoutTicks) {
+						done.completeExceptionally(new AssertionError("not met within " + timeoutTicks + " ticks"));
+					} else {
+						Bukkit.getScheduler().runTaskLater(plugin, this, 1);
+					}
+				} catch (Throwable t) {
+					done.completeExceptionally(t);
+				}
+			}
+		};
+		Bukkit.getScheduler().runTask(plugin, check);
+		try {
+			// Wall-clock guard in case the server stops ticking
+			done.get(30_000 + timeoutTicks * 500L, TimeUnit.MILLISECONDS);
+		} catch (ExecutionException e) {
+			if (e.getCause() instanceof Exception cause) {
+				throw cause;
+			}
+			if (e.getCause() instanceof Error cause) {
+				throw cause;
+			}
+			throw e;
+		}
+	}
+
+	/**
+	 * Presses keys, then releases them {@code ticks} ticks later. The server thread
+	 * counts them: the test's own thread may wake up many ticks late.
+	 */
+	public static void holdKeys(Runnable press, int ticks, Runnable release) throws Exception {
+		int[] held = {-1};
+		everyTick(() -> {
+			if (++held[0] == 0) {
+				press.run();
+			}
+			if (held[0] < ticks) {
+				return false;
+			}
+			release.run();
+			return true;
+		}, ticks + 1);
+	}
+
+	/**
 	 * Waits until the game is in {@code phase}, failing with an
 	 * {@link AssertionError} after {@code timeoutTicks} ticks.
-	 *
-	 * @return the server tick at which the phase was first seen
 	 */
-	public static int awaitPhase(Class<?> phase, int timeoutTicks) throws Exception {
-		var reachedAt = new int[]{-1};
-		PaperServer.awaitUntil(() -> {
-			if (game().getPhaseMachine().getPhase(phase) != null) {
-				reachedAt[0] = Bukkit.getCurrentTick();
-				return true;
-			}
-			return false;
-		}, timeoutTicks);
-		return reachedAt[0];
+	public static void awaitPhase(Class<?> phase, int timeoutTicks) throws Exception {
+		PaperServer.awaitUntil(() -> game().getPhaseMachine().getPhase(phase) != null, timeoutTicks);
 	}
 
 	/** @return the Vi6 game */

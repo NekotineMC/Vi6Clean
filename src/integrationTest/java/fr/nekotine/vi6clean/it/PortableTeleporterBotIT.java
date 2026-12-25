@@ -1,6 +1,7 @@
 package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertNear;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.everyTick;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -152,46 +153,36 @@ class PortableTeleporterBotIT {
 				});
 				PaperServer.awaitTicks(SETTLE_TICKS);
 				var attributesBefore = PaperServer.onMain(() -> movementAttributes(guard));
-				var clickTick = PaperServer.onMain(() -> {
-					assertFalse(guard.isSneaking(), "guard still sneaking");
-					assertFalse(guard.hasCooldown(TOOL_MATERIAL), "teleport cooldown before the click");
-					bot.startBreaking(a.clone().subtract(0, 0.1, 0).getBlock(), BlockFace.UP);
-					return Bukkit.getCurrentTick();
-				});
-				PaperServer.awaitTicks(2);
-
-				// The channel started: the bot holds forward and jump, and stays put
-				var held = PaperServer.onMain(() -> {
-					assertTrue(guard.hasCooldown(TOOL_MATERIAL), "teleport channel did not start");
-					bot.setForward(true);
-					bot.setJump(true);
-					return guard.getLocation();
-				});
-				assertNear(b, held, "guard moved before the channel");
-				// Sampled each tick until a few ticks before the channel can end
-				var releaseTick = clickTick + CHANNEL_TICKS - 5;
-				var samples = 0;
-				while (true) {
-					PaperServer.awaitTicks(1);
-					var sample = PaperServer.onMain(() -> new Sample(Bukkit.getCurrentTick(), guard.getLocation()));
-					if (sample.tick() >= releaseTick) {
-						break;
+				int[] clickTick = {-1};
+				everyTick(() -> {
+					int now = Bukkit.getCurrentTick();
+					if (clickTick[0] < 0) {
+						assertFalse(guard.isSneaking(), "guard still sneaking");
+						assertFalse(guard.hasCooldown(TOOL_MATERIAL), "teleport cooldown before the click");
+						assertNear(b, guard.getLocation(), "guard moved before the channel");
+						bot.startBreaking(a.clone().subtract(0, 0.1, 0).getBlock(), BlockFace.UP);
+						clickTick[0] = now;
+						return false;
 					}
-					samples++;
-					assertTrue(held.distanceSquared(sample.location()) < 1e-5,
-							"guard moved during the channel, " + (sample.tick() - clickTick)
-									+ " ticks after the click: " + held.toVector() + " to "
-									+ sample.location().toVector());
-				}
-				assertTrue(samples >= 5, "only " + samples + " position samples during the channel");
-				PaperServer.onMain(() -> {
+					int since = now - clickTick[0];
+					if (since == 2) {
+						// The channel started: the bot holds forward and jump, and stays put
+						assertTrue(guard.hasCooldown(TOOL_MATERIAL), "teleport channel did not start");
+						bot.setForward(true);
+						bot.setJump(true);
+					}
+					assertNear(b, guard.getLocation(),
+							"guard moved during the channel, " + since + " ticks after the click");
+					if (since < CHANNEL_TICKS - 5) {
+						return false;
+					}
 					bot.setForward(false);
 					bot.setJump(false);
-					return null;
-				});
+					return true;
+				}, CHANNEL_TICKS);
 
 				// The channel ends with a teleport the bot acks
-				PaperServer.awaitUntil(() -> Bukkit.getCurrentTick() >= clickTick + CHANNEL_TICKS + 10, 100);
+				PaperServer.awaitUntil(() -> Bukkit.getCurrentTick() >= clickTick[0] + CHANNEL_TICKS + 10, 100);
 				PaperServer.onMain(() -> {
 					assertNear(a, guard.getLocation(), "guard not at pad A after the channel");
 					assertTrue(guard.isOnline(), "guard disconnected");
@@ -396,8 +387,5 @@ class PortableTeleporterBotIT {
 		return List.of(player.getAttribute(Attribute.GRAVITY).getValue(),
 				player.getAttribute(Attribute.MOVEMENT_SPEED).getValue(),
 				player.getAttribute(Attribute.JUMP_STRENGTH).getValue());
-	}
-
-	private record Sample(int tick, Location location) {
 	}
 }

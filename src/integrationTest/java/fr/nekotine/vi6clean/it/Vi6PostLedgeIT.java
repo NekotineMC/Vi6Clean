@@ -1,5 +1,6 @@
 package fr.nekotine.vi6clean.it;
 
+import static fr.nekotine.vi6clean.it.InstantFinder.instantFinder;
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.passable;
@@ -102,17 +103,11 @@ class Vi6PostLedgeIT {
 	private static final int MARGIN = AStarPathFinder.DEFAULT_MARGIN;
 
 	/**
-	 * Ticks the walk may take, path searches included: 15 blocks of ledge, plus the
-	 * span of each async search at the harness's 1000 TPS (a walker waiting for a
-	 * path gives up on its own after {@link PathWalker#DEFAULT_STUCK_TICKS}). Well
-	 * under the 300 s lost timer
+	 * Ticks the walk may take: 15 blocks of ledge. Well under the 300 s lost timer
 	 * {@link Vi6Fights#round(int, java.util.function.Consumer)} sets, so the round
 	 * cannot end on it mid-walk.
 	 */
 	private static final int WALK_TICKS = 1200;
-
-	/** Ticks the A* probe may take to land: its search is async, like a walk's. */
-	private static final int PROBE_TICKS = 600;
 
 	@BeforeEach
 	@AfterEach
@@ -200,8 +195,7 @@ class Vi6PostLedgeIT {
 			var round = Vi6Fights.round(1);
 			var bot = round.guard();
 			var logger = JavaPlugin.getPlugin(Vi6Main.class).getLogger();
-			PathFinder finder = PaperServer.onMain(() -> new AStarPathFinder(JavaPlugin.getPlugin(Vi6Main.class),
-					MARGIN, AStarPathFinder.DEFAULT_NODE_BUDGET));
+			var finder = instantFinder(MARGIN);
 			// A search reads an unloaded chunk as impassable: hold the ledge's chunks
 			var held = PaperServer.onMain(
 					() -> hold(ledge(PROBE_X, LEDGE_Y, LEDGE_Z), ledge(EAST_LIMIT_X, LEDGE_Y, LEDGE_Z), MARGIN));
@@ -365,11 +359,8 @@ class Vi6PostLedgeIT {
 			return new Entry(standable, "the first standable cell east of the x " + EAST_POST_X + " column");
 		}
 		// No cell to stand on east of the column: ask the search how far east it comes
-		var probe = PaperServer.onMain(() -> finder.find(ledge(PROBE_X, LEDGE_Y, LEDGE_Z),
-				ledge(EAST_LIMIT_X, LEDGE_Y, LEDGE_Z), PathRule.ANY, Pace.FASTEST));
-		// The finder completes its future on the main thread: wait it out in ticks
-		PaperServer.awaitUntil(probe::isDone, PROBE_TICKS);
-		var path = probe.join();
+		var path = PaperServer.onMain(() -> finder.find(ledge(PROBE_X, LEDGE_Y, LEDGE_Z),
+				ledge(EAST_LIMIT_X, LEDGE_Y, LEDGE_Z), PathRule.ANY, Pace.FASTEST).join());
 		var reached = furthestEast(path);
 		assertNotNull(reached,
 				"the Camion ledge has no east entry: no standable cell east of the x " + EAST_POST_X
