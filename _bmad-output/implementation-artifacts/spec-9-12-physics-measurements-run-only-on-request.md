@@ -51,3 +51,14 @@ Time: `SwimReachIT` goes from 14.5 s (its two tests together) to about 9 s in th
 - The two bounds read over all rows need the climbing rows to be reached, so they stay with them, unchanged. `measureSwimReach` checks that none of its rows goes over them.
 - Each test writes its own report: `swim-climbs` and `swim-reach`.
 - `POND_1` and `BREATH` also climb a bank with the shipped walker. They run with the switch, as settled above.
+
+## Review
+
+An independent review found nothing blocking.
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| Both swim reports print conclusions on rows they do not hold | low | Fixed: each says at the top which rows it holds and where the others are |
+| Item 50 is out of date, and calls `RISE*` and `BANK*` the only server tests of climbing out of the water | low | Fixed: `PathWalkerIT` has two others |
+
+After the review and the merge of Story 9.1's final commits: `SwimReachIT` without the switch, 3 runs in a row, green.

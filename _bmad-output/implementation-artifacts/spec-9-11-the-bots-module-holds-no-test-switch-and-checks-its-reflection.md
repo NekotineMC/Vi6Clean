@@ -55,11 +55,25 @@ Each was broken locally, seen to fail, then undone.
 | A failed self-test leaves the roster available | `BotSelfTestIT.missingServerMemberDisablesOnlyThatRoster` |
 | The roster does not log the self-test's warning | `BotSelfTestIT.missingPacketCounterWarnsAndKeepsTheBots` |
 | The bot does not take its packets back from the counter | `BotTickIT.manyPacketsInOneTickDoNotKick` |
-| `BotConnection` asks for the field by another name (item 99's check) | `BotSelfTestIT.healthyRosterPasses`, `manyPacketsInOneTickDoNotKick` |
+| `BotConnection` asks for the field by another name (item 99's check) | `BotSelfTestIT`: `healthyRosterPasses`, `missingPacketCounterWarnsAndKeepsTheBots`, `packetCounterOfAnotherTypeWarnsAndKeepsTheBots`; `BotTickIT.manyPacketsInOneTickDoNotKick` |
+| The field's type is not checked | `BotSelfTestIT.packetCounterOfAnotherTypeWarnsAndKeepsTheBots` |
 
 `BotTickIT` (11), `BotSelfTestIT` (10) and `BotLifecycleIT` (10): 3 runs in a row, green. `gradlew build` of NekotineCore: green.
 
 ## Departures
 
 - The fault stays on the bot, where the switch threw once. The test is stricter: a bot that is not disabled logs it again.
-- `BotConnection` now names Paper's class `IntervalledCounter`. If Paper removes that class, the self-test turns the bots off, loudly. If only the field goes or changes its type, it warns.
+- All bots now need three more things of the server: Paper's class `IntervalledCounter`, its method `updateAndAdd(long)`, and the signature of Minecraft's `Connection.channelRead0`. If one goes or changes, the self-test turns the bots off, loudly. If only the field goes or changes its type, it warns.
+
+## Review
+
+An independent review found nothing blocking.
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| `CopiedRoster` leaks its folder and class loader when its constructor fails | low | Fixed: both are cleaned, and the folder is in the server's `build/`. None is left after the broken runs above |
+| The departures name only `IntervalledCounter` | low | Fixed |
+| The check of the field's type has no test | low | Fixed: `packetCounterOfAnotherTypeWarnsAndKeepsTheBots` |
+| The proof of the renamed field misses a test | low | Fixed after breaking it again |
+
+After the review and the merge of Story 9.1's final commits: `BotSelfTestIT` (11) and `BotTickIT` (11), 3 runs in a row, green.
