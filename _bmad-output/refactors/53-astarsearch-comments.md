@@ -1,6 +1,6 @@
 # 53. Clean up the comments of `AStarSearch`
 
-- **Status:** **Closed** 2026-12-25 by Story 8.5. `AStarSearch` went from 1,678 comment lines to 573 and names no story. 28 lines in seven other files of the navigation still do, and three in `ChaseBrain`; the items that edit those files remove them: [01](01-path-carries-move-geometry.md) (`HintedPathResult`, `PathMove`, `AStarPath`, `AStarPathFinder`), [07](07-physics-package.md) (`BlockModel`, `ParkourReach`, `SwimReach`) and [13](13-split-chase-brain.md) (`ChaseBrain`)
+- **Status:** **Closed** 2026-12-25 by Story 8.5. `AStarSearch` went from 1,678 comment lines to 573 and names no story. 28 lines in seven other files of the navigation still do; the three in `ChaseBrain` went with Story 9.9, 2026-12-25. The items that edit those files remove them: [01](01-path-carries-move-geometry.md) (`HintedPathResult`, `PathMove`, `AStarPath`, `AStarPathFinder`) and [07](07-physics-package.md) (`BlockModel`, `ParkourReach`, `SwimReach`)
 - **Scope:** bot branch, NekotineCore `core`
 - **Effort:** medium. **Risk:** very low
 - **Depends on:** nothing. Story 8.5 runs before every other item here
