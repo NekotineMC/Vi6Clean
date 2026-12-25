@@ -68,7 +68,7 @@ PaperMC plugin for "Voleur Industriel 6" — thieves infiltrate a factory to ste
 
 - Full checks run once per story, on the final code, after the review fixes: `gradlew build` and the full `integrationTest` in each repository the story changes.
 - The full route sweep (`gradlew integrationTest -Pvi6.fullSweep --tests '*Vi6RouteSweepIT'` in Vi6Clean) runs once when movement changes: `PathWalker`, the path search, bot physics or a brain's rules.
-- `ParkourReachIT` (about 4 minutes) in NekotineCore only runs with `-Pnekotine.measureJumps`. Run it once when `PathWalker`, the path search, bot physics or the Paper version changes.
+- The measurements of Minecraft's physics in NekotineCore only run with `-Pnekotine.measurePhysics`. Run `ParkourReachIT` (about 4 minutes) once when `PathWalker`, the path search, bot physics or the Paper version changes; the table of `SneakHopIT` (about 2 minutes) and the swim measurements of `SwimReachIT` (a few seconds) when bot physics or the Paper version changes.
 - New or changed test classes run 3 times in a row, those classes only (`--tests '*ClassIT'`). While working, run only the classes a change touches.
 - A failure is never dismissed by a green rerun: run it alone and explain it, or record it in Vi6Clean's `_bmad-output/implementation-artifacts/deferred-work.md`.
 - A finding which says a test may pass or fail wrongly is settled when it is found, never deferred.

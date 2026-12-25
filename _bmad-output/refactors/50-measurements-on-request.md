@@ -8,7 +8,7 @@
 
 ## Context
 
-Some "tests" measure how Minecraft moves a body, to give the numbers in `ParkourReach` and `SwimReach`. `ParkourReachIT` (4,756 lines, 7 tests) and the table of `SneakHopIT` now run only with `-Pnekotine.measureJumps`.
+Some "tests" measure how Minecraft moves a body, to give the numbers in `ParkourReach` and `SwimReach`. `ParkourReachIT` (4,756 lines, 7 tests) and the table of `SneakHopIT` now run only with a switch, `-Pnekotine.measurePhysics` since Story 9.12.
 
 `NekotineCore/bots-test-host/src/integrationTest/java/fr/nekotine/botstesthost/it/SwimReachIT.java` (1,777 lines, 1 test) still runs every time.
 

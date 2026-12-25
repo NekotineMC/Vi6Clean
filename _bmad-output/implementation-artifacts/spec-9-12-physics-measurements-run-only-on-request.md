@@ -23,3 +23,31 @@ context: []
 ## Proof
 
 Time of the suite before and after; the measurements run once with the switch, all green.
+
+## Open work
+
+No entry of `deferred-work.md` names the switch or `SwimReachIT`.
+
+## What was done
+
+- `SwimReachIT` has two tests. `theWalkerClimbsOutOfTheWater` runs the `RISE*` and `BANK*` rows every time. `measureSwimReach` runs the five others (`SURFACE`, `POND_1`, `WADE`, `BREATH`, `FALL_IN`) with the switch.
+- The switch is `-Pnekotine.measurePhysics`. The old name is left only in the specs of 8.4 and 9.1, which say what was run then.
+- `ParkourReachIT` uses `wipe` at the four places that called `clear` before a case. The chunks are let go at the end of each test, as before.
+- Both `AGENTS.md`, items 01 and 50 and the Javadoc of `SwimReach` are up to date. The test bundle's `README.md` does not name the switch.
+
+## Proofs
+
+| What | Result |
+|---|---|
+| Rows, from the two CSV reports | 36 rounds without the switch and 30 with it: the 66 of before (11 rows, 2 paces, 3 rounds) |
+| The walker gives up a bank after 5 ticks (broken locally, undone) | `theWalkerClimbsOutOfTheWater` fails |
+| `SwimReachIT`, `SneakHopIT`, `ParkourReachIT` without the switch, 3 runs in a row | green, 9 measurements skipped |
+| The same with the switch, once | 12 tests green in 6 minutes: `ParkourReachIT` 209 s, `SneakHopIT` 123 s, `SwimReachIT` 14 s |
+
+Time: `SwimReachIT` goes from 14.5 s (its two tests together) to about 9 s in the normal run. The other measurements were already out of it. The full suite was not timed.
+
+## Departures
+
+- The two bounds read over all rows need the climbing rows to be reached, so they stay with them, unchanged. `measureSwimReach` checks that none of its rows goes over them.
+- Each test writes its own report: `swim-climbs` and `swim-reach`.
+- `POND_1` and `BREATH` also climb a bank with the shipped walker. They run with the switch, as settled above.

@@ -24,4 +24,42 @@ context: []
 
 ## Open work
 
-List the entries of `deferred-work.md` that name `BotSelfTest`, `BotBody` or `BotConnection`, each a non-goal.
+Entries of `deferred-work.md` that name the self-test, `BotBody` or `BotConnection`. Each is a non-goal:
+
+- A test of the self-test's class initialization (1.5). `CopiedRoster` in `BotSelfTestIT` now has the class loader it asks for.
+- A test that the test host runs the self-test at enable (1.5).
+- The self-test checks that an override still overrides something (1.5). The new `BotConnection.channelRead0` calls `super`, so the self-test sees it if Minecraft changes it.
+- Vi6 enabling with bots unavailable (1.5's review).
+- Server-sent knockback (1.6), sneak resync (1.6), velocity across a relative teleport (6.1).
+- The FAWE command tree workaround (7.13).
+
+## What was done
+
+- **`failNextTick` is gone.** The tests give the bot's connection a bandwidth logger that throws (`Connection.setBandwidthLogger`, public in Minecraft). `Connection.tick` calls it last, so the failure comes out of the bot's connection tick, before the acks and the tick event.
+- **`injectFault` is gone.** `BotSelfTestIT` copies the library's bots classes to a folder, changes the copy, and loads a roster from it with its own class loader. One more class there, calling a method this server does not have, makes the self-test fail as after a Minecraft update.
+- **The self-test checks `allPacketCounts`**, by name and type. When it is missing, the roster logs a warning which names the field and the effect, and the bots stay. `Result` has a list of warnings for this.
+- **No write to a final field.** `BotConnection` reads Paper's counter once, and takes one back from it just before Paper counts each packet. The counter stays near 0. The limits per kind of packet still apply, as before.
+- New test `BotTickIT.manyPacketsInOneTickDoNotKick`: twice as many packets as the limit allows, in one tick. Nothing tested this directly.
+
+Not used against the final field: turning the limiter off in Paper's configuration while the connection is built. Paper builds the connections of real players on other threads, and one of them could go without its limit.
+
+## Proofs
+
+Each was broken locally, seen to fail, then undone.
+
+| Broken locally | Tests that failed |
+|---|---|
+| The roster does not catch a bot's failure | `BotTickIT`: `libraryFailureFailsOnlyThatBot`, `kickedFailedBotLeaves`, `unloadRemovesEveryBot` |
+| The roster catches it but does not disable the bot | the same three |
+| The first half of the bot's tick runs after the tick event | `BotTickIT`: `libraryFailureFailsOnlyThatBot`, `tickEventsFireInSpawnOrderAfterAcks` |
+| A failed self-test leaves the roster available | `BotSelfTestIT.missingServerMemberDisablesOnlyThatRoster` |
+| The roster does not log the self-test's warning | `BotSelfTestIT.missingPacketCounterWarnsAndKeepsTheBots` |
+| The bot does not take its packets back from the counter | `BotTickIT.manyPacketsInOneTickDoNotKick` |
+| `BotConnection` asks for the field by another name (item 99's check) | `BotSelfTestIT.healthyRosterPasses`, `manyPacketsInOneTickDoNotKick` |
+
+`BotTickIT` (11), `BotSelfTestIT` (10) and `BotLifecycleIT` (10): 3 runs in a row, green. `gradlew build` of NekotineCore: green.
+
+## Departures
+
+- The fault stays on the bot, where the switch threw once. The test is stricter: a bot that is not disabled logs it again.
+- `BotConnection` now names Paper's class `IntervalledCounter`. If Paper removes that class, the self-test turns the bots off, loudly. If only the field goes or changes its type, it warns.
