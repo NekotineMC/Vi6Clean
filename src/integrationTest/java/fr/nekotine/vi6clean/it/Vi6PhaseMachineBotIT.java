@@ -103,18 +103,18 @@ class Vi6PhaseMachineBotIT {
 				return Vi6TestHooks.currentMap().getArtefacts().keySet().stream().sorted().toList();
 			});
 
-			int[] watched = {0};
-			var notEntering = new ArrayList<String>();
+			int[] waited = {0};
+			var entered = new ArrayList<String>();
 			var watcher = Vi6Fights.watch(() -> {
 				if (game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) == null) {
 					return;
 				}
-				watched[0]++;
-				for (var thief : thieves) {
-					var state = inMapWrapper(thief).getState();
-					if (state != InMapState.ENTERING) {
-						notEntering.add(thief.getName() + " " + state + " at tick " + watched[0]);
-					}
+				var states = thieves.stream().map(thief -> inMapWrapper(thief).getState()).toList();
+				if (states.contains(InMapState.INSIDE)) {
+					entered.add(states + " after " + waited[0] + " ticks");
+				} else if (states.stream().allMatch(InMapState.ENTERING::equals)) {
+					// Until the lost timer has them leave
+					waited[0]++;
 				}
 			});
 			int preparationStart;
@@ -134,8 +134,8 @@ class Vi6PhaseMachineBotIT {
 				Vi6Fights.cancel(watcher);
 			}
 
-			assertEquals(List.of(), notEntering, "a thief entered the map");
-			assertTrue(watched[0] >= 60, "infiltration watched for " + watched[0] + " ticks only");
+			assertEquals(List.of(), entered, "a thief entered the map");
+			assertAround(60, waited[0], "ticks the thieves waited outside");
 			assertAround(40, infiltrationStart - preparationStart, "preparation length");
 			assertAround(60 + 10, lobbyStart - infiltrationStart, "infiltration lost timer + end spectator time");
 			assertEquals(expectedResult("lost-timer", artefactNames, Map.of()), roundResult(capture),
