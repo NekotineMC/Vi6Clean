@@ -1,6 +1,6 @@
 # 99. The bots' only reflective access is not checked at start
 
-- **Status:** Ready, small job
+- **Status:** Done 2026-12-25, Story 9.11
 - **Scope:** bot branch, NekotineCore `bots`
 - **Effort:** very small. **Risk:** very low
 - **Depends on:** nothing. Goes well with [14](14-test-switch-in-bot-body.md)

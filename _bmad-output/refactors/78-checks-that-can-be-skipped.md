@@ -1,6 +1,6 @@
 # 78. Tests that can pass without checking anything
 
-- **Status:** Test fault. Ready after Story 8.5 (owner's decision 2026-12-25). **The first one before 01**
+- **Status:** Done 2026-12-25, Story 9.1
 - **Scope:** bot branch, both repositories, tests
 - **Effort:** small. **Risk:** very low
 - **Depends on:** nothing

@@ -1,6 +1,6 @@
 # 50. Physics measurements run only on request
 
-- **Status:** Ready, small job. Half done already
+- **Status:** Done 2026-12-25, Story 9.12
 - **Scope:** bot branch, NekotineCore `bots-test-host`
 - **Effort:** small. **Risk:** low
 - **Depends on:** nothing
@@ -8,13 +8,13 @@
 
 ## Context
 
-Some "tests" measure how Minecraft moves a body, to give the numbers in `ParkourReach` and `SwimReach`. `ParkourReachIT` (4,756 lines, 7 tests) and the table of `SneakHopIT` now run only with `-Pnekotine.measureJumps`.
+Some "tests" measure how Minecraft moves a body, to give the numbers in `ParkourReach` and `SwimReach`. `ParkourReachIT` (4,756 lines, 7 tests) and the table of `SneakHopIT` now run only with a switch, `-Pnekotine.measurePhysics` since Story 9.12.
 
-`NekotineCore/bots-test-host/src/integrationTest/java/fr/nekotine/botstesthost/it/SwimReachIT.java` (1,777 lines, 1 test) still runs every time.
+`NekotineCore/bots-test-host/src/integrationTest/java/fr/nekotine/botstesthost/it/SwimReachIT.java` (1,777 lines) ran every time as one test. Since Story 9.12 it has two: `theWalkerClimbsOutOfTheWater` runs every time, `measureSwimReach` only with the switch.
 
 ## What needs to change
 
-- `SwimReachIT` does both jobs. Its `RISE*` and `BANK*` rows run the shipped walker, and they are the library's only test on a real server of climbing out of the water. Keep those in the normal run and put the others behind the switch.
+- `SwimReachIT` does both jobs. Its `RISE*` and `BANK*` rows run the shipped walker and test climbing out of the water on a real server, for each height of bank. `PathWalkerIT` has only two other tests of it: `aBotDroppedIntoADeepPoolSearchesAgainFromTheWaterAndArrives` and `aBotFallenShortIntoAShallowPondSearchesAgainAndArrives`. Keep those in the normal run and put the others behind the switch.
 - Name the switch for what it is now: it covers more than jumps.
 - `AGENTS.md` says when `ParkourReachIT` runs. Add the swim measurements to that line.
 

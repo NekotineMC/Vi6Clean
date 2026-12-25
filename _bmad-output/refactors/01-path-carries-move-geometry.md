@@ -76,7 +76,7 @@ Each step is its own commit and leaves everything green.
 - **No second guess:** a test lets a walker *adopt* a hinted hop with a block reader that fails if asked about the pillar, the ceiling or the landing's posts. Only the adoption: the flight reads ceilings in `runUp`.
 - **What the sweep proves:** its reports only say `PARKOUR`. Print the parts of the description in `*-moves.txt`, to know how many hops have a pillar, a ceiling or a band.
 - **Cost:** `Vi6NodeBudgetIT` stays green.
-- `ParkourReachIT` once, with `-Pnekotine.measureJumps`, and the other checks that `AGENTS.md` asks for when movement changes.
+- `ParkourReachIT` once, with `-Pnekotine.measurePhysics`, and the other checks that `AGENTS.md` asks for when movement changes.
 
 ## Test fixtures to update
 
