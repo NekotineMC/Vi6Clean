@@ -2,7 +2,7 @@
 title: 'The largest test files are split'
 type: 'test'
 created: '2026-12-25'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -79,3 +79,9 @@ Item [79](../refactors/79-split-the-large-tests.md) says where the old lines wen
 ## Results, 2026-12-25
 
 On the final code, after the merge of `bot` with Stories 9.1, 9.11 and 9.12: `spotlessCheck` and `:core:test` green, the same 638 tests as before. `HopInATurnIT`, `OneBlockLandingIT` and `LandingCeilingIT`, 9 tests, green 3 times in a row. The traces and the failure messages were compared before that merge.
+
+Full checks, once, on the final code. NekotineCore: `gradlew build` green, 638 unit tests; whole integration suite green, 303 tests with 9 skipped, the measurements, which run on request. Vi6Clean: `gradlew build` green, 122 unit tests; whole integration suite green, 228 tests with 1 skipped, the full route sweep, which runs on request.
+
+## Review, 2026-12-25
+
+The session that briefed the writer checked the result apart from it. Its own script found the same 593 test annotations and 2,554 assertion calls before and after, and no line lost beyond the departures above. The runner was read against its three copies: same courses, starts, limits and verdicts. No finding.
