@@ -62,7 +62,8 @@ import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
  * fights it again with the same positioning. It disengages, and roams again
  * with a fresh goal from the same tick, when the target dies, turns spectator,
  * has left, quits or is no longer a thief, and when it stays out of range or
- * sight for {@link #LOSE_TICKS} ticks in a row. It roams at
+ * sight for {@link #LOSE_TICKS} ticks in a row. It also disengages when its
+ * {@link ChaseBrain} ends it: no longer a guard in play, or halted. It roams at
  * {@link Pace#FASTEST} too ({@link RoamingBrain}).
  *
  * <p>

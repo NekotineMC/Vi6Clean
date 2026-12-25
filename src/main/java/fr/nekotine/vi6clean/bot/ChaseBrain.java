@@ -67,6 +67,7 @@ public class ChaseBrain implements BotBrain {
 		var world = game.getWorld();
 		boolean inPlay = inMap != null && player.getGameMode() != GameMode.SPECTATOR && world.equals(player.getWorld());
 		if (inPlay && game.getThiefs().contains(player)) {
+			// Not halt: the thief it dropped as unreachable stays ignored for its time
 			guard.disengage(bot);
 			thief.tick(bot, game, inMap.getMap(), world);
 			return;
