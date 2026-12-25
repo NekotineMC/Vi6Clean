@@ -2,7 +2,7 @@
 title: 'The guard and the thief have their own brains'
 type: 'refactor'
 created: '2026-12-25'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -60,7 +60,7 @@ Non-goals, each a behaviour of its own: see the list in the implementation notes
 
 ### Results, 2026-12-25
 
-`gradlew test`: 122 tests green. Three runs in a row, all green: `Vi6ChaseBrainIT` (3), `Vi6ChaseIT` (17), `Vi6FleeIT` (12), `Vi6PaceUpIT` (18), `Vi6RunCatchIT` (1), `Vi6BotBrainIT` (7), `Vi6SoakIT` (3). The full suites are still to run, once, on the final code.
+`gradlew test`: 122 tests green. Three runs in a row, all green: `Vi6ChaseBrainIT` (3), `Vi6ChaseIT` (17), `Vi6FleeIT` (12), `Vi6PaceUpIT` (18), `Vi6RunCatchIT` (1), `Vi6BotBrainIT` (7), `Vi6SoakIT` (3). On the final code, once: `gradlew build` green with 122 unit tests, and the whole integration suite green, 228 tests with 1 skipped, the full route sweep, which runs on request.
 
 ### Departures
 
