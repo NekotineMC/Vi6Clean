@@ -130,7 +130,7 @@ development_status:
 
   # Runs between Stories 8.5 and 8.2 (_bmad-output/refactors/bot-branch.md)
   epic-9: in-progress
-  9-1-the-bot-tests-fail-when-they-should: backlog
+  9-1-the-bot-tests-fail-when-they-should: in-progress
   9-2-the-largest-test-files-are-split: backlog
   9-3-path-prices-are-tested-once: backlog
   9-4-the-path-carries-the-geometry-of-its-moves: backlog
@@ -138,7 +138,7 @@ development_status:
   9-6-plain-paths-are-read-in-one-place: backlog
   9-7-the-search-has-one-entry-point: backlog
   9-8-the-movement-physics-have-their-own-package: backlog
-  9-9-the-guard-and-the-thief-have-their-own-brains: backlog
+  9-9-the-guard-and-the-thief-have-their-own-brains: in-progress
   9-10-the-roaming-brain-names-what-it-is-doing: backlog
   9-11-the-bots-module-holds-no-test-switch-and-checks-its-reflection: backlog
   9-12-physics-measurements-run-only-on-request: backlog
