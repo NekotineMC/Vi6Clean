@@ -184,6 +184,9 @@ class Vi6ChaseBrainIT {
 			});
 			try {
 				PaperServer.awaitUntil(() -> droppedAfter[0] >= 0, 3 * GuardBrain.LOSE_TICKS);
+			} catch (AssertionError e) {
+				throw new AssertionError("the guard counts the thief as lost for " + lostInARow[0]
+						+ " ticks and does not give it up: it was shown again after " + FIRST_LOSS_TICKS, e);
 			} finally {
 				cancel(watcher);
 			}
