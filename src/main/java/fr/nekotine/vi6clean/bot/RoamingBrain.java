@@ -323,8 +323,8 @@ public class RoamingBrain implements BotBrain {
 			}
 		}
 		if (mode != Mode.INSIDE) {
-			// A thief made a guard in mid-round keeps its activity: it takes it up again
-			// once back inside as a thief
+			// Whatever the activity: a thief made a guard in mid-round keeps it. Made a
+			// thief once more, it stands still if it was walking out: goalMode stays GUARD
 			roam(bot, mode, wrapper, map, game);
 			return;
 		}
@@ -440,7 +440,8 @@ public class RoamingBrain implements BotBrain {
 
 	/**
 	 * Holds the keys: the game's move check ends the leave on the step into the
-	 * box, and the idle at the brain's next tick releases them.
+	 * box, and the idle at the brain's next tick releases them. Out of ticks, walks
+	 * to the next exit.
 	 */
 	private void push(Bot bot, Pushing pushing, Vi6Map map) {
 		if (pushing.ticksLeft() > 1) {

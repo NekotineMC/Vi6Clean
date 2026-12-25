@@ -2,7 +2,7 @@
 title: 'The roaming brain names what it is doing'
 type: 'refactor'
 created: '2026-12-25'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -48,10 +48,11 @@ context: []
 
 ### Bugs found, left as they are
 
-By reading, both only after a change of team in mid-round:
+By reading, only after a change of team in mid-round:
 
-- A thief made a guard while it pushes keeps the forward key and its heading held, until it is next idle or halted.
 - A thief made a guard while it leaves, then a thief again, stands still until it is next idle or halted: `goalMode` stays `GUARD`, so each tick counts as a change of role, which stops the walker and forgets the goal.
+
+It has its entry in `deferred-work.md`. A thief made a guard while it pushes does no harm: the guard's walker releases the keys on that tick. Made a thief again, it stands still for the ticks left of the push, 40 at most, then walks to the next exit.
 
 ### Open entries of `deferred-work.md`
 
@@ -94,3 +95,17 @@ On the final code, once: `gradlew spotlessCheck test`, 122 tests green, and 86 i
 ### Departures
 
 None from what is settled. `stealable` and `headingTo`, each called once, stay as they were: neither was rewritten here.
+
+### Review, 2026-12-25
+
+One independent reviewer found no behaviour change.
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| A thief made a guard while it pushes does not keep its keys: the guard's walker writes them on the same tick | medium, a false note | Checked in `PathWalker.coastToFirstPath`. The note and the `deferred-work.md` entry are corrected |
+| A comment said that an interrupted activity goes on, which a walk out does not | low | Reworded |
+| The Javadoc of `push` left out what follows its last tick | low | Added |
+
+### Full checks, once, on the final code
+
+`gradlew build` green, 122 unit tests. Whole integration suite green, 228 tests with 1 skipped: the full route sweep, which runs on request.
