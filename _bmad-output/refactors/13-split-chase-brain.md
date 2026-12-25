@@ -1,6 +1,6 @@
 # 13. Split `ChaseBrain` into a guard and a thief brain
 
-- **Status:** Ready
+- **Status:** Done 2026-12-25, Story 9.9
 - **Scope:** bot branch, Vi6Clean
 - **Effort:** medium. **Risk:** medium
 - **Depends on:** nothing

@@ -54,7 +54,7 @@ The safety net has holes. Close them before you change the walker.
 
 | Order | Item | Start when | Done |
 |---|---|---|---|
-| 1 | [13](13-split-chase-brain.md) Split `ChaseBrain` | Story 8.5 done | [ ] |
+| 1 | [13](13-split-chase-brain.md) Split `ChaseBrain` | Story 8.5 done | [x] |
 | 2 | [12](12-roaming-brain-states.md) `RoamingBrain` names its states | 13 merged | [ ] |
 
 Lane B may run beside lane A: they edit different files. The full checks of the two lanes never run at the same time.
