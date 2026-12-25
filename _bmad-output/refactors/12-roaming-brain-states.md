@@ -1,6 +1,6 @@
 # 12. `RoamingBrain` names its states
 
-- **Status:** Ready after 13
+- **Status:** Done 2026-12-25, Story 9.10
 - **Scope:** bot branch, Vi6Clean
 - **Effort:** medium. **Risk:** medium
 - **Depends on:** [13](13-split-chase-brain.md), which uses this class

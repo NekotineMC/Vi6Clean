@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 25-12-2026 11:48
+last_updated: 25-12-2026 12:10
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -139,7 +139,7 @@ development_status:
   9-7-the-search-has-one-entry-point: backlog
   9-8-the-movement-physics-have-their-own-package: backlog
   9-9-the-guard-and-the-thief-have-their-own-brains: done
-  9-10-the-roaming-brain-names-what-it-is-doing: review
+  9-10-the-roaming-brain-names-what-it-is-doing: done
   9-11-the-bots-module-holds-no-test-switch-and-checks-its-reflection: backlog
   9-12-physics-measurements-run-only-on-request: backlog
   9-13-a-bots-keys-are-one-record: backlog
