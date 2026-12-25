@@ -21,3 +21,49 @@ context: []
 ## Proof
 
 One price changed locally: only unit tests fail. One block kind read wrongly locally: the server test that lost its price check still fails.
+
+## Done
+
+`PathFinderIT` reads no cost any more. The missing prices are in the new `AStarSearchPriceTest`, written with the constants of `AStarSearch` and `SwimReach`.
+
+| `PathFinderIT` test (price check removed) | Unit test that prices the lane | What the server test checks now |
+| --- | --- | --- |
+| `aStepWithinTheStepHeightCostsAWalk`, 2 checks | `AStarSearchTest.aFullBlockStepIsWalkedWithinTheStepHeightAndJumpedAbove` | Replaced, see the departures |
+| `aBodyWalksPastAThinWallPost` | `AStarSearchPostTest.aBodyPassesWallPostsLeaningOverTheVoid` | Points, and 10 walks |
+| `aTwoDeepPoolIsSwumThroughAndWalkedOutOf` | `AStarSearchWaterTest.aTwoDeepPoolIsEnteredSwumAndWalkedOutOfAtEveryPace` | Points and moves, as before |
+| `aLaneOneBlockDeepIsWaded` (was `...AtTheWadingSpeed`) | `AStarSearchWaterTest.aLaneOneBlockDeepIsWadedAtTheWadingSpeed` | Points and moves, as before |
+| `aWaterPlantSurfaceIsSwumLikeWater` | The two-deep pool: the search sees a plant and water as the same cell | Moves, as before |
+| `theSunkPoolIsDroppedIntoSwumAndClimbedOutOf` | `AStarSearchWaterTest.aSurfaceOneLevelUnderTheBanksIsReachedByADropAndAClimb` | Points and moves, as before |
+| `aBodyStandingInWaterRisesToItsSurfaceAndSwimsOut` | New: `theRiseFromThePoolsFloorToItsSurfaceIsFree` | Points and moves, as before |
+| `theLakeIsWalkedRoundAtWalkingPaceAndSwumAtASprint`, walked | `AStarSearchWaterTest.aCheapDryDetourGoesRoundThePoolInsteadOfSwimmingIt` | 7 walks, none in the lake |
+| The same, swum | New: `aLakeIsCutAcrossOnADiagonalSwim` | 5 points, 2 swims, one of them diagonal |
+| `aBankHalfABlockAboveTheWaterIsClimbedOutOf` | New: `aBankCostsTheSameClimbHalfABlockOrOneAndAHalfAboveTheWater` | Points and moves, as before |
+| `aBankOneLevelAboveTheWaterIsClimbedOutOf` | `AStarSearchWaterTest`, same name | Points and moves, as before |
+| `aBankOneAndAHalfAboveTheWaterIsClimbedOutOf` | New, with the half block one (it was priced at one pace only) | Points and moves, as before |
+| `theHighBankIsClimbedRoundByTheLowOne` | New: `aStepBeyondTheBankIsPricedAsADryStep` | Points and moves, as before |
+
+## Proofs
+
+Each change was made locally, run with `:core:test` and `PathFinderIT`, and undone.
+
+| Change | Unit tests failed | `PathFinderIT` failed |
+| --- | --- | --- |
+| A jumped step costs one tick more in `stepUp` | 3 | 0 |
+| The climb out of the water costs one tick more | 6 | 0 |
+| Swimming and wading cost 2% more | 10 | 0 |
+| The constant `RISE_TICKS` is 9 instead of 8 | 0 | 0 |
+| Oak trapdoors read as full floors, andesite walls and stone slabs as blocked, kelp as open | 1 (`BlockModelTest`) | 11 |
+| Water read as blocked | 1 (`BlockModelTest`) | 14 |
+
+The last two rows together fail all 12 server tests that lost a price check.
+
+## Departures
+
+- **A changed constant can go unseen.** Prices written with their constants follow the constant, so `RISE_TICKS` = 9 fails nothing. The copied 1.7264 used to fail then. This comes from the approach itself. The unit tests catch a move that uses the wrong price, not a wrong constant.
+- **The step height test has another lane.** At both step heights the old lane gave the same points and moves: only the price differed. `aRiseUnderALowCeilingIsPassedOnlyByABodyThatWalksItUp` uses a floor of closed trapdoors under a low ceiling: a body with a step height of 1.1 passes, one with 0.6 cannot jump and stops there.
+- **The lake is swum at `SPRINT`, no longer at `FASTEST`.** At `FASTEST` the way round on open ground is in fact cheaper (4.20 against 4.38), and only the weighted search took the water. A small price change could have turned that test. The new unit test prices the crossing at both paces, on a lake with no way round.
+- `AStarSearchPriceTest` has its own copy of the small `swim(pace)` helper of `AStarSearchWaterTest`: its place is `AStarSearchFixture`, which this story does not edit.
+
+## Runs
+
+`spotlessCheck`, `:core:test` and `PathFinderIT`, 3 times in a row on the final code: green each time, 642 unit tests and 69 server tests, none skipped.
