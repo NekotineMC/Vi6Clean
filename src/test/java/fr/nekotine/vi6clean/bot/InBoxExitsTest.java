@@ -8,12 +8,13 @@ import org.bukkit.Location;
 import org.junit.jupiter.api.Test;
 
 /**
- * Story 7.16 review T15: which {@link RoamAreas.ExitSpot exit spots} a
- * {@link ChaseBrain} may walk to, with no server. The coordinates follow the
- * test bundle: Couloir's C1 fallback stands at {@code 107 13 197}, on top of
- * the outer wall, walked on through the box's face at {@code 107 13 198}.
+ * Which {@link RoamAreas.ExitSpot exit spots} a chasing guard and a fleeing
+ * thief may walk to, with no server: sent to any other, a thief would run
+ * against a wall. The coordinates follow the test bundle: Couloir's fallback
+ * stands at {@code 107 13 197}, on top of the outer wall, walked on through the
+ * box's face at {@code 107 13 198}.
  */
-class ChaseBrainTest {
+class InBoxExitsTest {
 
 	/** The spot of an exit box's own cell: a thief leaves on the step into it. */
 	private static RoamAreas.ExitSpot inBox(double x, double y, double z) {
@@ -36,7 +37,7 @@ class ChaseBrainTest {
 		var jardin = inBox(189.5, 10, 99.5);
 		var couloir = fallback(107.5, 13, 197.5, 107.5, 13, 198.5);
 		var secretariat = inBox(200.5, 13, 146.5);
-		var kept = ChaseBrain.inBoxSpots(List.of(jardin, couloir, secretariat));
+		var kept = InBoxExits.inBoxSpots(List.of(jardin, couloir, secretariat));
 		assertEquals(List.of(jardin, secretariat), kept);
 	}
 
@@ -44,19 +45,19 @@ class ChaseBrainTest {
 	void inBoxSpotsAreAllKept() {
 		var hangar = inBox(108.5, 9, 99.5);
 		var camion = inBox(102.5, 16, 142.5);
-		assertEquals(List.of(hangar, camion), ChaseBrain.inBoxSpots(List.of(hangar, camion)));
+		assertEquals(List.of(hangar, camion), InBoxExits.inBoxSpots(List.of(hangar, camion)));
 	}
 
 	@Test
 	void aMapWithOnlyFallbackSpotsLeavesNoneToWalkTo() {
-		// Couloir alone: the thief keeps roaming and the guard closes in, the
-		// pre-C1 behaviour, as an exit with no spot at all
+		// Couloir alone: the thief keeps roaming and the guard closes in, as
+		// on a map whose exits have no spot at all
 		var couloir = fallback(107.5, 13, 197.5, 107.5, 13, 198.5);
-		assertEquals(List.of(), ChaseBrain.inBoxSpots(List.of(couloir)));
+		assertEquals(List.of(), InBoxExits.inBoxSpots(List.of(couloir)));
 	}
 
 	@Test
 	void noSpotsStayNone() {
-		assertEquals(List.of(), ChaseBrain.inBoxSpots(List.of()));
+		assertEquals(List.of(), InBoxExits.inBoxSpots(List.of()));
 	}
 }

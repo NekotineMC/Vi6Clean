@@ -51,10 +51,10 @@ import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 
 /**
- * Story 6.4: in a game of {@code /bot run}, a guard bot with the run's
- * {@link ChaseBrain} catches an inside thief bot it is placed next to. The
- * thief dies and leaves the round dead, as Vi6's rules decide, and the game
- * still logs its {@code Game ended} line with a clean log.
+ * In a game of {@code /bot run}, a guard bot with the run's {@link ChaseBrain}
+ * catches an inside thief bot it is placed next to. The thief dies and leaves
+ * the round dead, as Vi6's rules decide, and the game still logs its
+ * {@code Game ended} line with a clean log.
  * <p>
  * The thief is held idle with one health point while the guard closes in, so
  * the first hit kills it, and the other bots are held idle until then, so no
@@ -142,7 +142,8 @@ class Vi6RunCatchIT {
 			});
 			try {
 				// The restored guard engages the thief, then kills it
-				PaperServer.awaitUntil(() -> chase.target() == thiefPlayer || inMapWrapper(thiefPlayer).hasLeft(),
+				PaperServer.awaitUntil(
+						() -> chase.guard().target() == thiefPlayer || inMapWrapper(thiefPlayer).hasLeft(),
 						CATCH_TICKS);
 				PaperServer.awaitUntil(() -> inMapWrapper(thiefPlayer).hasLeft(), CATCH_TICKS);
 			} finally {
@@ -163,7 +164,7 @@ class Vi6RunCatchIT {
 				return null;
 			});
 			// The guard drops the dead thief (another thief in sight may become its target)
-			PaperServer.awaitUntil(() -> chase.target() != thiefPlayer, CATCH_TICKS);
+			PaperServer.awaitUntil(() -> chase.guard().target() != thiefPlayer, CATCH_TICKS);
 
 			// The rest of the run plays out: the game ends as Vi6's rules decide
 			PaperServer.awaitUntil(() -> !gameEndedLines(capture, 1).isEmpty(), LONG_GAME_TIMEOUT_TICKS);

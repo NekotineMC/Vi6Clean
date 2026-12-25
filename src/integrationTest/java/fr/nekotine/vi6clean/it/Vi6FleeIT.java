@@ -49,6 +49,7 @@ import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
+import fr.nekotine.vi6clean.bot.ThiefBrain;
 import fr.nekotine.vi6clean.configuration.InfiltrationPhaseConfig;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
@@ -60,11 +61,11 @@ import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 
 /**
- * Story 6.5: a thief bot with a {@link ChaseBrain} flees the guards it sees, to
- * its nearest exit, and roams again once clear. The guard keeps no brain except
- * where both bots chase. Story 7.6: a fleeing thief's walker is at its fastest
- * pace, and walks again once clear; out of stamina, it still flees, walking; a
- * guard at its fastest pace catches a thief fleeing behind a wall.
+ * A thief bot with a {@link ChaseBrain} flees the guards it sees, to its
+ * nearest exit, and roams again once clear. The guard keeps no brain except
+ * where both bots chase. A fleeing thief's walker is at its fastest pace, and
+ * walks again once clear; out of stamina, it still flees, walking; a guard at
+ * its fastest pace catches a thief fleeing behind a wall.
  */
 class Vi6FleeIT {
 
@@ -97,13 +98,13 @@ class Vi6FleeIT {
 	/**
 	 * Where the thief of the fight test starts, in the guard's sight from its spawn
 	 * on solar_industries: from there it flees along the far side of a wall from
-	 * the guard. Story 7.8 probe, both bots stepping 1.1 blocks: of the 57 spots in
+	 * the guard. Measured with both bots stepping 1.1 blocks: of the 57 spots in
 	 * the guard's sight within 3 to 11.5 blocks of its spawn, this is the only one
 	 * where the guard hits the thief after losing sight of it, in 11 of 11 runs
-	 * (191 to 203 ticks, 41 to 66 of them lost); from 16, the Story 7.6 spot (167.5
-	 * 9 152.5) among them, the thief outruns it for 600 ticks, and from the other
-	 * 40 the guard hits it within 37 ticks, never losing sight. Story 7.11, the
-	 * race at 20 TPS: 12 of 12 runs, 228 to 231 ticks, 127 of them lost.
+	 * (191 to 203 ticks, 41 to 66 of them lost); from 16, 167.5 9 152.5 among them,
+	 * the thief outruns it for 600 ticks, and from the other 40 the guard hits it
+	 * within 37 ticks, never losing sight. With the race at 20 TPS: 12 of 12 runs,
+	 * 228 to 231 ticks, 127 of them lost.
 	 */
 	private static final Vector WALL_FLEE_SPOT = new Vector(168.5, 9, 151.5);
 
@@ -122,12 +123,12 @@ class Vi6FleeIT {
 	/**
 	 * Ticks the guard of the fight test must have its target out of sight before
 	 * the hit: more than a sight flicker (a sprint-jump, a corner clip), well under
-	 * the 41 to 66 seen in the Story 7.8 probe, so a wall hid the thief.
+	 * the 41 to 66 measured at {@link #WALL_FLEE_SPOT}, so a wall hid the thief.
 	 */
 	private static final int WALL_LOST_TICKS = 20;
 
 	/** How far from the thief the guard is moved to clear it, in blocks. */
-	private static final double FAR = ChaseBrain.FLEE_RANGE + 15;
+	private static final double FAR = ThiefBrain.FLEE_RANGE + 15;
 
 	@BeforeEach
 	@AfterEach
@@ -218,7 +219,7 @@ class Vi6FleeIT {
 		@SuppressWarnings("unchecked")
 		var order = (List<Location>) started[0];
 		var chase = (ChaseBrain) started[1];
-		PaperServer.awaitUntil(chase::fleeing, FLEE_TICKS);
+		PaperServer.awaitUntil(chase.thief()::fleeing, FLEE_TICKS);
 		return new Flee(round, thief, chase, order);
 	}
 
@@ -251,7 +252,7 @@ class Vi6FleeIT {
 	}
 
 	private static boolean guardInRangeAndSight(Player thief, Player guard) {
-		return thief.getLocation().distance(guard.getLocation()) <= ChaseBrain.FLEE_RANGE
+		return thief.getLocation().distance(guard.getLocation()) <= ThiefBrain.FLEE_RANGE
 				&& thief.hasLineOfSight(guard);
 	}
 
@@ -262,14 +263,14 @@ class Vi6FleeIT {
 			var chase = flee.chase();
 			var thief = flee.thief();
 			PaperServer.onMain(() -> {
-				assertEquals(flee.expected(), chase.fleeGoal(), "flee goal");
+				assertEquals(flee.expected(), chase.thief().fleeGoal(), "flee goal");
 				assertNull(chase.roaming().goal(), "the thief still roams");
 				assertEquals(Pace.FASTEST, chase.roaming().walker(thief).getPace(), "pace once fleeing");
 				return null;
 			});
 			PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
 			PaperServer.onMain(() -> {
-				assertTrue(chase.fleeing(), "the thief stopped fleeing");
+				assertTrue(chase.thief().fleeing(), "the thief stopped fleeing");
 				var status = chase.roaming().walker(thief).getStatus();
 				assertTrue(status != WalkStatus.IDLE, "walker status " + status);
 				assertEquals(InMapState.INSIDE, inMapWrapper(thief.player()).getState(), "thief state");
@@ -286,7 +287,7 @@ class Vi6FleeIT {
 			var thief = round.thieves().getFirst();
 			enterMap(thief, round.spawn());
 			placeThief(round.guard(), thief,
-					PaperServer.onMain(() -> spots(guardAnchor(round), 3, ChaseBrain.FLEE_RANGE - 2)), false,
+					PaperServer.onMain(() -> spots(guardAnchor(round), 3, ThiefBrain.FLEE_RANGE - 2)), false,
 					List.of());
 			var guardPlayer = round.guard().player();
 			var thiefPlayer = thief.player();
@@ -299,9 +300,9 @@ class Vi6FleeIT {
 			int[] blindTicks = {0};
 			var fled = new String[1];
 			var watcher = watch(() -> {
-				boolean seen = thiefPlayer.getLocation().distance(guardPlayer.getLocation()) <= ChaseBrain.FLEE_RANGE
+				boolean seen = thiefPlayer.getLocation().distance(guardPlayer.getLocation()) <= ThiefBrain.FLEE_RANGE
 						+ 0.5 && thiefPlayer.hasLineOfSight(guardPlayer);
-				boolean now = chase.fleeing();
+				boolean now = chase.thief().fleeing();
 				if (now && !wasFleeing[0] && !seen && !wasSeen[0] && fled[0] == null) {
 					fled[0] = "fled at tick " + Bukkit.getCurrentTick() + " with the guard out of range or sight";
 				}
@@ -352,7 +353,7 @@ class Vi6FleeIT {
 						if (guardInRangeAndSight(thiefPlayer, guardPlayer)) {
 							hiddenTicks[0]++;
 						}
-						if (chase[0].fleeing() && fled[0] == null) {
+						if (chase[0].thief().fleeing() && fled[0] == null) {
 							fled[0] = "fled at tick " + Bukkit.getCurrentTick();
 						}
 					});
@@ -385,7 +386,7 @@ class Vi6FleeIT {
 			var guardPlayer = round.guard().player();
 			var thiefPlayer = thief.player();
 			PaperServer.onMain(() -> {
-				assertTrue(thiefPlayer.getLocation().distance(guardPlayer.getLocation()) > ChaseBrain.FLEE_RANGE,
+				assertTrue(thiefPlayer.getLocation().distance(guardPlayer.getLocation()) > ThiefBrain.FLEE_RANGE,
 						"the guard is within range");
 				return null;
 			});
@@ -396,10 +397,10 @@ class Vi6FleeIT {
 			var wasFleeing = new boolean[1];
 			var fled = new String[1];
 			var watcher = watch(() -> {
-				boolean now = chase.fleeing();
+				boolean now = chase.thief().fleeing();
 				boolean starts = now && !wasFleeing[0];
 				wasFleeing[0] = now;
-				if (thiefPlayer.getLocation().distance(guardPlayer.getLocation()) <= ChaseBrain.FLEE_RANGE + 0.5
+				if (thiefPlayer.getLocation().distance(guardPlayer.getLocation()) <= ThiefBrain.FLEE_RANGE + 0.5
 						|| !thiefPlayer.hasLineOfSight(guardPlayer)) {
 					return;
 				}
@@ -441,7 +442,7 @@ class Vi6FleeIT {
 			int[] clearAt = {-1};
 			int[] endedAt = {-1};
 			var watcher = watch(() -> {
-				if (endedAt[0] < 0 && clearAt[0] >= 0 && !chase.fleeing()) {
+				if (endedAt[0] < 0 && clearAt[0] >= 0 && !chase.thief().fleeing()) {
 					endedAt[0] = Bukkit.getCurrentTick();
 				}
 			});
@@ -452,15 +453,15 @@ class Vi6FleeIT {
 					clearAt[0] = Bukkit.getCurrentTick();
 					return null;
 				});
-				PaperServer.awaitUntil(() -> endedAt[0] >= 0, ChaseBrain.CLEAR_TICKS + 20);
+				PaperServer.awaitUntil(() -> endedAt[0] >= 0, ThiefBrain.CLEAR_TICKS + 20);
 			} finally {
 				cancel(watcher);
 			}
 			int clearFor = endedAt[0] - clearAt[0];
-			assertTrue(clearFor >= ChaseBrain.CLEAR_TICKS - 2 && clearFor <= ChaseBrain.CLEAR_TICKS + 5,
-					"stopped fleeing after " + clearFor + " ticks, expected about " + ChaseBrain.CLEAR_TICKS);
+			assertTrue(clearFor >= ThiefBrain.CLEAR_TICKS - 2 && clearFor <= ThiefBrain.CLEAR_TICKS + 5,
+					"stopped fleeing after " + clearFor + " ticks, expected about " + ThiefBrain.CLEAR_TICKS);
 			PaperServer.onMain(() -> {
-				assertNull(chase.fleeGoal(), "flee goal");
+				assertNull(chase.thief().fleeGoal(), "flee goal");
 				assertTrue(chase.roaming().goalsPicked() > picksBefore[0], "no new roaming goal");
 				assertNotNull(chase.roaming().goal(), "the thief does not roam again");
 				assertEquals(Pace.WALK, chase.roaming().walker(flee.thief()).getPace(), "pace once clear");
@@ -479,7 +480,7 @@ class Vi6FleeIT {
 			var thief = round.thieves().getFirst();
 			var guard = round.guard();
 			enterMap(thief, round.spawn());
-			placeThief(guard, thief, PaperServer.onMain(() -> spots(guardAnchor(round), 3, ChaseBrain.FLEE_RANGE - 2)),
+			placeThief(guard, thief, PaperServer.onMain(() -> spots(guardAnchor(round), 3, ThiefBrain.FLEE_RANGE - 2)),
 					false, List.of());
 			var thiefPlayer = thief.player();
 			var guardPlayer = guard.player();
@@ -496,7 +497,7 @@ class Vi6FleeIT {
 			int[] sightTicks = {0};
 			var fled = new String[1];
 			var watcher = watch(() -> {
-				if (chase.fleeing() && fled[0] == null) {
+				if (chase.thief().fleeing() && fled[0] == null) {
 					fled[0] = "fled at tick " + Bukkit.getCurrentTick();
 				}
 				if (!inMapWrapper(thiefPlayer).hasLeft() && thiefPlayer.getGameMode() != GameMode.SPECTATOR
@@ -541,15 +542,15 @@ class Vi6FleeIT {
 			var flipGoal = new Location[1];
 			var tracer = trail(flee, () -> {
 				if (!inMapWrapper(thief).hasLeft()) {
-					fleeingInside[0] = chase.fleeing();
-					var goal = chase.fleeGoal();
+					fleeingInside[0] = chase.thief().fleeing();
+					var goal = chase.thief().fleeGoal();
 					if (flipGoal[0] != null && !flipGoal[0].equals(goal) && otherGoal[0] == null) {
 						otherGoal[0] = "goal " + goal + " at tick " + Bukkit.getCurrentTick();
 					}
 				}
 				if (Bukkit.getCurrentTick() % 20 == 0) {
 					trace.add(Bukkit.getCurrentTick() + ": t " + thief.getLocation().toVector() + " fleeing "
-							+ chase.fleeing() + " goal " + chase.fleeGoal() + " walker "
+							+ chase.thief().fleeing() + " goal " + chase.thief().fleeGoal() + " walker "
 							+ chase.roaming().walker(flee.thief()).getStatus() + " may leave "
 							+ inMapWrapper(thief).canLeaveMap());
 				}
@@ -557,7 +558,7 @@ class Vi6FleeIT {
 			try {
 				PaperServer.onMain(() -> {
 					assertFalse(inMapWrapper(thief).canLeaveMap(), "the thief may already leave");
-					flipGoal[0] = chase.fleeGoal();
+					flipGoal[0] = chase.thief().fleeGoal();
 					assertNotNull(flipGoal[0], "not fleeing at the flip");
 					inMapWrapper(thief).setCanLeaveMap(true);
 					return null;
@@ -571,7 +572,7 @@ class Vi6FleeIT {
 			assertTrue(fleeingInside[0], "the thief walked out while not fleeing: " + String.join(" | ", trace));
 			assertNull(otherGoal[0], "the thief left for another spot than " + flipGoal[0] + ": " + otherGoal[0] + " "
 					+ String.join(" | ", trace));
-			PaperServer.awaitUntil(() -> !chase.fleeing(), END_TICKS);
+			PaperServer.awaitUntil(() -> !chase.thief().fleeing(), END_TICKS);
 			PaperServer.onMain(() -> {
 				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseInMap.class), "the round ended");
 				return null;
@@ -593,21 +594,21 @@ class Vi6FleeIT {
 			var trace = new ArrayList<String>();
 			var tracer = trail(flee, () -> {
 				var status = chase.roaming().walker(thief).getStatus();
-				if (stopped[0] == null && first.equals(chase.fleeGoal())
+				if (stopped[0] == null && first.equals(chase.thief().fleeGoal())
 						&& (status == WalkStatus.STUCK || status == WalkStatus.ARRIVED)) {
 					stopped[0] = status + " at tick " + Bukkit.getCurrentTick();
 				}
 				if (Bukkit.getCurrentTick() % 20 == 0) {
 					trace.add(Bukkit.getCurrentTick() + ": t " + thief.player().getLocation().toVector() + " fleeing "
-							+ chase.fleeing() + " goal " + chase.fleeGoal() + " walker " + status);
+							+ chase.thief().fleeing() + " goal " + chase.thief().fleeGoal() + " walker " + status);
 				}
 			});
 			try {
 				PaperServer.onMain(() -> {
-					assertEquals(first, chase.fleeGoal(), "first flee goal");
+					assertEquals(first, chase.thief().fleeGoal(), "first flee goal");
 					return null;
 				});
-				PaperServer.awaitUntil(() -> !first.equals(chase.fleeGoal()), LEAVE_TICKS);
+				PaperServer.awaitUntil(() -> !first.equals(chase.thief().fleeGoal()), LEAVE_TICKS);
 			} catch (AssertionError e) {
 				throw new AssertionError(e.getMessage() + ": " + String.join(" | ", trace), e);
 			} finally {
@@ -615,8 +616,8 @@ class Vi6FleeIT {
 			}
 			assertNotNull(stopped[0], "the goal changed with no stop: " + String.join(" | ", trace));
 			PaperServer.onMain(() -> {
-				assertTrue(chase.fleeing(), "the thief stopped fleeing");
-				assertEquals(second, chase.fleeGoal(), "second flee goal");
+				assertTrue(chase.thief().fleeing(), "the thief stopped fleeing");
+				assertEquals(second, chase.thief().fleeGoal(), "second flee goal");
 				assertFalse(inMapWrapper(thief.player()).hasLeft(), "the thief left");
 				return null;
 			});
@@ -644,7 +645,7 @@ class Vi6FleeIT {
 				if (inMapWrapper(thiefPlayer).getState() != InMapState.ENTERING) {
 					return;
 				}
-				if (chase.fleeing() && fled[0] == null) {
+				if (chase.thief().fleeing() && fled[0] == null) {
 					fled[0] = "fled at tick " + Bukkit.getCurrentTick();
 				}
 				if (guardInRangeAndSight(thiefPlayer, guardPlayer)) {
@@ -672,9 +673,9 @@ class Vi6FleeIT {
 				game().getPhaseMachine().goTo(Vi6PhaseLobby.class, null);
 				return null;
 			});
-			PaperServer.awaitUntil(() -> !chase.fleeing(), END_TICKS);
+			PaperServer.awaitUntil(() -> !chase.thief().fleeing(), END_TICKS);
 			PaperServer.onMain(() -> {
-				assertNull(chase.fleeGoal(), "flee goal");
+				assertNull(chase.thief().fleeGoal(), "flee goal");
 				assertEquals(WalkStatus.IDLE, chase.roaming().walker(thief).getStatus(), "walker status");
 				assertEquals(Pace.WALK, chase.roaming().walker(thief).getPace(), "pace once halted");
 				assertNull(chase.roaming().goal(), "roaming goal");
@@ -702,7 +703,7 @@ class Vi6FleeIT {
 				assertEquals(TIRED_FOOD, thiefPlayer.getFoodLevel(), "food level");
 				return install(thief);
 			});
-			PaperServer.awaitUntil(chase::fleeing, FLEE_TICKS);
+			PaperServer.awaitUntil(chase.thief()::fleeing, FLEE_TICKS);
 			var sprinted = new String[1];
 			var offPace = new String[1];
 			int[] maxFood = {0};
@@ -719,10 +720,10 @@ class Vi6FleeIT {
 				}
 				maxFood[0] = Math.max(maxFood[0], thiefPlayer.getFoodLevel());
 				var pace = chase.roaming().walker(thief).getPace();
-				if (chase.fleeing() && pace != Pace.FASTEST && offPace[0] == null) {
+				if (chase.thief().fleeing() && pace != Pace.FASTEST && offPace[0] == null) {
 					offPace[0] = pace + " at tick " + Bukkit.getCurrentTick();
 				}
-				var current = chase.fleeGoal();
+				var current = chase.thief().fleeGoal();
 				if (current != null) {
 					double d = current.distance(thiefPlayer.getLocation());
 					if (!current.equals(goal[0])) {
@@ -735,8 +736,8 @@ class Vi6FleeIT {
 				}
 				if (Bukkit.getCurrentTick() % 20 == 0) {
 					trace.add(Bukkit.getCurrentTick() + ": t " + thiefPlayer.getLocation().toVector() + " food "
-							+ thiefPlayer.getFoodLevel() + " fleeing " + chase.fleeing() + " goal " + chase.fleeGoal()
-							+ " walker " + chase.roaming().walker(thief).getStatus());
+							+ thiefPlayer.getFoodLevel() + " fleeing " + chase.thief().fleeing() + " goal "
+							+ chase.thief().fleeGoal() + " walker " + chase.roaming().walker(thief).getStatus());
 				}
 			});
 			try {
@@ -749,7 +750,7 @@ class Vi6FleeIT {
 			assertTrue(maxFood[0] <= TIRED_FOOD, "the food level rose to " + maxFood[0] + ": " + context);
 			assertNull(offPace[0], "the fleeing thief's walker is not at its fastest pace: " + context);
 			PaperServer.onMain(() -> {
-				assertTrue(chase.fleeing(), "the thief stopped fleeing: " + context);
+				assertTrue(chase.thief().fleeing(), "the thief stopped fleeing: " + context);
 				return null;
 			});
 			assertTrue(progress[0] >= TIRED_PROGRESS,
@@ -769,7 +770,7 @@ class Vi6FleeIT {
 					"WALL_FLEE_SPOT is a SolarIndustries spot: the test-bundle map changed");
 			var spot = PaperServer.onMain(() -> WALL_FLEE_SPOT.toLocation(game().getWorld()));
 			double fromGuard = PaperServer.onMain(() -> spot.distance(guard.player().getLocation()));
-			assertTrue(fromGuard <= ChaseBrain.FLEE_RANGE, "the guard spawn is " + fromGuard
+			assertTrue(fromGuard <= ThiefBrain.FLEE_RANGE, "the guard spawn is " + fromGuard
 					+ " blocks from WALL_FLEE_SPOT, beyond FLEE_RANGE: the test-bundle map or its spawns changed");
 			placeThief(guard, thief, List.of(spot), true, List.of());
 			var hits = new Hits();
@@ -787,7 +788,8 @@ class Vi6FleeIT {
 			// thief back on the spot its path starts from, and only
 			// then wake the guard: the race starts with both bots able
 			// to move, however long the search took.
-			PaperServer.awaitUntil(() -> thiefChase.fleeing() && thiefChase.roaming().walker(thief).getPath() != null,
+			PaperServer.awaitUntil(
+					() -> thiefChase.thief().fleeing() && thiefChase.roaming().walker(thief).getPath() != null,
 					PATH_TICKS);
 			Vi6TestHooks.place(thiefPlayer, spot);
 			float rate = PaperServer.onMain(() -> Bukkit.getServerTickManager().getTickRate());
@@ -803,23 +805,24 @@ class Vi6FleeIT {
 			var offPace = new ArrayList<String>();
 			var trace = new ArrayList<String>();
 			var tracer = watch(() -> {
-				fled[0] |= thiefChase.fleeing();
-				if (guardChase.targetLost()) {
+				fled[0] |= thiefChase.thief().fleeing();
+				if (guardChase.guard().targetLost()) {
 					lostTicks[0]++;
 				}
 				var guardPace = guardChase.roaming().walker(guard).getPace();
-				sprinted[0] |= guardChase.target() != null && guardPlayer.isSprinting();
-				if (guardChase.target() != null && guardPace != Pace.FASTEST && offPace.size() < 3) {
+				sprinted[0] |= guardChase.guard().target() != null && guardPlayer.isSprinting();
+				if (guardChase.guard().target() != null && guardPace != Pace.FASTEST && offPace.size() < 3) {
 					offPace.add("guard " + guardPace + " at tick " + Bukkit.getCurrentTick());
 				}
 				var thiefPace = thiefChase.roaming().walker(thief).getPace();
-				if (thiefChase.fleeing() && thiefPace != Pace.FASTEST && offPace.size() < 3) {
+				if (thiefChase.thief().fleeing() && thiefPace != Pace.FASTEST && offPace.size() < 3) {
 					offPace.add("thief " + thiefPace + " at tick " + Bukkit.getCurrentTick());
 				}
 				if (Bukkit.getCurrentTick() % 20 == 0) {
 					trace.add(Bukkit.getCurrentTick() + ": g " + guardPlayer.getLocation().toVector() + " t "
-							+ thiefPlayer.getLocation().toVector() + " target " + guardChase.target() + " lost "
-							+ lostTicks[0] + " fleeing " + thiefChase.fleeing() + " goal " + thiefChase.fleeGoal());
+							+ thiefPlayer.getLocation().toVector() + " target " + guardChase.guard().target() + " lost "
+							+ lostTicks[0] + " fleeing " + thiefChase.thief().fleeing() + " goal "
+							+ thiefChase.thief().fleeGoal());
 				}
 			});
 			try {
