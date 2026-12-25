@@ -2143,6 +2143,8 @@ So that a fix to one move does not need the whole class in mind.
 
 ### Story 8.2: The adopter guide matches the shipped bots API
 
+**Runs after** the bot refactors of `_bmad-output/refactors/bot-branch.md`, which change the API the guide describes, and before Story 8.1 (human decision 2026-12-25).
+
 **Implements:** FR15, adopter-guide requirement (Additional Requirements: Documentation)
 
 As a future Nekotine minigame developer,

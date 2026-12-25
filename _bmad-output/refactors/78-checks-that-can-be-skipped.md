@@ -1,6 +1,6 @@
 # 78. Tests that can pass without checking anything
 
-- **Status:** Test fault. Ready after Epic 8 (owner's decision 2026-12-25, an exception to the `AGENTS.md` rule that settles such tests when found). **The first one before 01**
+- **Status:** Test fault. Ready after Story 8.5 (owner's decision 2026-12-25). **The first one before 01**
 - **Scope:** bot branch, both repositories, tests
 - **Effort:** small. **Risk:** very low
 - **Depends on:** nothing

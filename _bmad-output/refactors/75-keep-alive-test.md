@@ -1,6 +1,6 @@
 # 75. The keep-alive test no longer tests keep-alives
 
-- **Status:** Test fault. Ready after Epic 8 (owner's decision 2026-12-25, an exception to the `AGENTS.md` rule that settles such tests when found)
+- **Status:** Test fault. Ready after Story 8.5 (owner's decision 2026-12-25)
 - **Scope:** bot branch, NekotineCore `bots-test-host`
 - **Effort:** small. **Risk:** very low
 - **Depends on:** nothing

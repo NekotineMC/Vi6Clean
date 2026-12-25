@@ -1,6 +1,6 @@
 # 01. The path carries the geometry of its moves
 
-- **Status:** Ready after Epic 8. First in the queue (human decision 2026-12-25)
+- **Status:** Ready after Story 8.5. First in the queue (human decision 2026-12-25)
 - **Scope:** bot branch, NekotineCore `core`
 - **Effort:** large. **Risk:** high, because it touches how every hop is flown
 - **Depends on:** the tests first: [74](74-walk-tests-hide-exceptions.md), the first row of [78](78-checks-that-can-be-skipped.md), [79](79-split-the-large-tests.md). Includes [49](49-walker-tests-with-real-moves.md) and [76](76-pin-the-hop-records.md)

@@ -8,15 +8,15 @@ You coordinate the refactors of the bots' code, on the `bot` branch of Vi6Clean 
 
 1. Read `AGENTS.md`, `NekotineCore/AGENTS.md`, and the item's own file.
 2. Check what is true now. This was written on 2026-12-25 at Vi6Clean `c45d154`, NekotineCore `8dc950c`. Look at `sprint-status.yaml`, the open pull requests and `git worktree list`.
-3. **Check that Epic 8 is `done`** in `sprint-status.yaml`. If it is not, stop: nothing here starts before that.
-4. Compare the item with the code again. Epic 8 changed it: Story 8.5 reorganised `AStarSearch`, and Story 8.2 rewrote the adopter guide. Correct the item's file before you write a spec.
+3. **Check that Story 8.5 is `done`** in `sprint-status.yaml`. The queue runs between Stories 8.5 and 8.2, inside Epic 8's time (human decision 2026-12-25, later than the first one, which said after Epic 8).
+4. Compare the item with the code again. Story 8.5 reorganised `AStarSearch`, and Story 8.3 changed `RoamingBrain`. Correct the item's file before you write a spec.
 
 ## Decisions already made
 
 Do not reopen these. If one blocks you, ask the human.
 
-- **All of this comes after Epic 8. Then 01 first, and 02 second** (2026-12-25).
-- **The test faults of lane T also wait for the end of Epic 8** (2026-12-25), although `AGENTS.md` normally settles such tests when found. They come first after it.
+- **All of this comes after Story 8.5 and before Story 8.2, the adopter guide. 01 first, and 02 second** (2026-12-25).
+- **The test faults of lane T come before everything else here** (2026-12-25).
 - **NekotineCore is a library.** Do not remove an ability because Vi6Clean or Solar Industries does not use it. Item 04 is rejected for that reason.
 - **A walker follows any Paper `PathResult`,** with or without hints (architecture decision AD-6).
 - **One method per kind of move** in the walker and the search. No class or interface per move (Stories 7.27 and 8.5). The move *description* of item 01 is data, not behaviour, so it does not break this rule.
@@ -32,7 +32,7 @@ The safety net has holes. Close them before you change the walker.
 
 | Order | Item | Start when | Done |
 |---|---|---|---|
-| 1 | [74](74-walk-tests-hide-exceptions.md) Walk tests stay green when the walker throws | Epic 8 done | [ ] |
+| 1 | [74](74-walk-tests-hide-exceptions.md) Walk tests stay green when the walker throws | Story 8.5 done | [ ] |
 | 2 | [78](78-checks-that-can-be-skipped.md) Tests that can pass without checking anything | Same | [ ] |
 | 3 | [75](75-keep-alive-test.md) The keep-alive test, and [77](77-tests-that-depend-on-speed.md) tests that depend on speed | Same | [ ] |
 | 4 | [79](79-split-the-large-tests.md) Split the largest test files | 74, 77 and 78 merged | [ ] |
@@ -54,7 +54,7 @@ The safety net has holes. Close them before you change the walker.
 
 | Order | Item | Start when | Done |
 |---|---|---|---|
-| 1 | [13](13-split-chase-brain.md) Split `ChaseBrain` | Epic 8 done | [ ] |
+| 1 | [13](13-split-chase-brain.md) Split `ChaseBrain` | Story 8.5 done | [ ] |
 | 2 | [12](12-roaming-brain-states.md) `RoamingBrain` names its states | 13 merged | [ ] |
 
 Lane B may run beside lane A: they edit different files. The full checks of the two lanes never run at the same time.
@@ -63,9 +63,9 @@ Lane B may run beside lane A: they edit different files. The full checks of the 
 
 | Item | Start when | Done |
 |---|---|---|
-| [14](14-test-switch-in-bot-body.md) Test switch out of `BotBody` | Epic 8 done | [ ] |
-| [99](99-bots-unchecked-reflection.md) The self-test checks the reflective access | Epic 8 done | [ ] |
-| [50](50-measurements-on-request.md) Measurements only on request | Epic 8 done | [ ] |
+| [14](14-test-switch-in-bot-body.md) Test switch out of `BotBody` | Story 8.5 done | [ ] |
+| [99](99-bots-unchecked-reflection.md) The self-test checks the reflective access | Story 8.5 done | [ ] |
+| [50](50-measurements-on-request.md) Measurements only on request | Story 8.5 done | [ ] |
 
 ### Not in the queue
 
@@ -77,14 +77,14 @@ Lane B may run beside lane A: they edit different files. The full checks of the 
 
 ## For each item
 
-1. **Story.** The items have no story in `epics.md` yet. Suggest a new epic after Epic 8, with 01 and 02 as its first two stories, and show it to the human. Add the stories and their keys in `sprint-status.yaml` in the same commit.
+1. **Story.** The items have no story in `epics.md` yet. They go into a new Epic 9, which runs between Stories 8.5 and 8.2. Add the stories and their keys in `sprint-status.yaml` in the same commit.
 2. **Deferred work.** Search `deferred-work.md` for `PathWalker`, `AStarSearch` or the class you touch. List each hit in the spec as a task or an explicit non-goal.
 3. **Spec.** Short, from the item's file. The `bmad-build` skill fits. Settle the open questions the file names before any code.
 4. **Baseline.** For lane A, run the full route sweep on the code before the change and keep its reports, as [51](51-route-sweep-as-reference.md) explains. One baseline serves until something else changes how bots move.
 5. **Work** in a new worktree from `bot`, with a branch in NekotineCore as well when it changes. One worker edits. Commit in small steps that each leave the tests green.
 6. **Review** by an agent that did not write the code. Give it the item's file and the diff.
 7. **Full checks,** once, on the final code. `AGENTS.md`, "How often to run the tests", says which ones. Never run Gradle in two sessions at once.
-8. **Pull requests** into `bot`, NekotineCore first, then Vi6Clean with the new submodule commit. A human reviews them. Do not merge.
+8. **Pull requests** into `bot`, NekotineCore first, then Vi6Clean with the new submodule commit. Do not merge: the session that coordinates the sprint reviews and merges them, as the human asked.
 9. **Close.** Tick the row here, update the status in the item's file and in [README.md](README.md), and write deferred findings to `deferred-work.md`.
 
 Use Opus for the agents that write or review code.
@@ -109,6 +109,6 @@ For item 01, add: do steps 0 (pin), 1 (carry) and 2 (compare) first, then stop a
 ## Finished when
 
 - Lanes T, A, B and C are ticked.
-- The adopter guide matches the new API. Each item that changes the API (01, 07, 10 and 11) updates it in its own pull request.
+- Each item that changes the API (01, 07, 10 and 11) lists the change in its story, for Story 8.2, which rewrites the adopter guide after this queue.
 - The full sweep gives the same traces as the first baseline, or each difference is written down.
 - A person who has never seen the walker can explain, from the code alone, how a bot makes one jump.

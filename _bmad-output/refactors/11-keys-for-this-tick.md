@@ -1,6 +1,6 @@
 # 11. One "keys for this tick" record
 
-- **Status:** Ready after 02, 12 and 13. It changes the public API, so the adopter guide written in Story 8.2 changes in the same pull request
+- **Status:** Ready after 02, 12 and 13. It changes the public API, so list the change for Story 8.2, which rewrites the adopter guide afterwards
 - **Scope:** bot branch, NekotineCore `core` and `bots`, and Vi6Clean's brains
 - **Effort:** medium. **Risk:** medium
 - **Depends on:** [02](02-track-as-a-list-of-points.md), to avoid conflicts in `PathWalker`; [12](12-roaming-brain-states.md) and [13](13-split-chase-brain.md), because it edits the brains

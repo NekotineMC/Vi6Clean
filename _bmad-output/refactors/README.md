@@ -10,15 +10,15 @@
 ## Rules from the owner
 
 1. **NekotineCore is a library, not a part of Vi6Clean.** "Vi6Clean does not use it" is never a reason to remove something from it. This rejected 04 and reshaped 03, 34 and 39.
-2. **Everything here starts after Epic 8.** Then, for the bots, 01 comes first and 02 second, on the `bot` branch. Only 53 and 54 happen earlier, because Story 8.5 already covers them.
-3. **The test faults 74, 75, 77 and 78 wait for the end of Epic 8 too** (2026-12-25). This is an exception to the rule in `AGENTS.md` that settles such tests when they are found.
+2. **The bot refactors run between Stories 8.5 and 8.2** (2026-12-25), on the `bot` branch: the test faults, then 01, then 02. **The older code waits for the end of Epic 8.** 53 and 54 were covered by Story 8.5.
+3. **The test faults 74, 75, 77 and 78 come first** (2026-12-25).
 
 ## Status words
 
 | Word | Meaning |
 |---|---|
-| Ready | Can start after Epic 8, once what it depends on is done |
-| Test fault | A test that may pass or fail wrongly. Fixed first, right after Epic 8 |
+| Ready | Can start once what it depends on is done: after Story 8.5 for the bot branch, after Epic 8 for the older code |
+| Test fault | A test that may pass or fail wrongly. Fixed first, right after Story 8.5 |
 | In 8.5 | Story 8.5 covers it, inside Epic 8. Check afterwards what is left |
 | In 01 | Done as part of 01, never alone |
 | Parked | Needs a measurement, a decision or a reason first |

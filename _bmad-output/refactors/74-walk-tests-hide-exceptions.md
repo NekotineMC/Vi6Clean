@@ -1,6 +1,6 @@
 # 74. Walk tests stay green when the walker throws
 
-- **Status:** Test fault. Ready after Epic 8 (owner's decision 2026-12-25, an exception to the `AGENTS.md` rule that settles such tests when found). **Before 01**
+- **Status:** Test fault. Ready after Story 8.5 (owner's decision 2026-12-25). **Before 01**
 - **Scope:** bot branch, NekotineCore `bots-test-host`
 - **Effort:** small. **Risk:** very low
 - **Depends on:** nothing. Blocks [01](01-path-carries-move-geometry.md)

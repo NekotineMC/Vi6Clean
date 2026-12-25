@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 25-12-2026 11:06
+last_updated: 25-12-2026 11:18
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -123,7 +123,7 @@ development_status:
   epic-8: in-progress
   8-4-which-jumps-sneaking-makes-possible: done
   8-3-bots-say-in-chat-when-they-cannot-play-or-play-degraded: done
-  8-5-the-path-search-reads-from-top-to-bottom: review
+  8-5-the-path-search-reads-from-top-to-bottom: done
   8-2-the-adopter-guide-matches-the-shipped-bots-api: backlog
   8-1-bots-fill-a-2v2-in-front-of-real-players: backlog
   epic-8-retrospective: optional
