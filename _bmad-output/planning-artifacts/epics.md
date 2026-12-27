@@ -2455,7 +2455,7 @@ So that the suite is shorter and shows its real tests.
 
 ### Story 9.13: A bot's keys are one record
 
-**Items:** [11](../refactors/11-keys-for-this-tick.md). **Runs after** Stories 9.8 and 9.10.
+**Items:** [11](../refactors/11-keys-for-this-tick.md). **Runs after** Story 9.14 (swapped 2026-12-27, while AD-4 waits for the human). **Last in the epic**.
 
 As a maintainer,
 I want the movement keys of a tick in one record,
@@ -2471,9 +2471,13 @@ So that nothing stays held by accident.
 **When** the control surface changes
 **Then** the human agrees to its new words first, and they land in the same pull request
 
+**Given** the last story of the epic
+**When** its code is final
+**Then** everything runs 3 times in a row, the full sweep and `ParkourReachIT` included
+
 ### Story 9.14: The body's size and the heading formula have one source
 
-**Items:** [09](../refactors/09-shared-body-constants.md). **Runs after** Story 9.13. **Last in the epic**.
+**Items:** [09](../refactors/09-shared-body-constants.md). **Runs after** Story 9.8, before Story 9.13.
 
 As a maintainer,
 I want facts about a body written once,
@@ -2485,6 +2489,3 @@ So that they cannot drift apart.
 **When** they use one source
 **Then** no trace of the sweep changes
 
-**Given** the last story of the epic
-**When** its code is final
-**Then** everything runs 3 times in a row, the full sweep and `ParkourReachIT` included
