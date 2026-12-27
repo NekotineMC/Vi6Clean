@@ -95,7 +95,7 @@ These come from the spec-bots constraints and bind here unchanged:
   | Group | Controls |
   | --- | --- |
   | Lifecycle | spawn (name, location, wipe flags; see AD-10), remove, list, `Player` handle |
-  | Movement | movement heading (yaw), forward/back, strafe, jump, sneak, sprint |
+  | Movement | the movement keys of a tick, written whole: heading (yaw), forward/back, strafe, jump, sneak, sprint. A key left out is released |
   | Aim | look (yaw/pitch) |
   | Hands | hotbar slot, use item, use item on block + face, left-click/start-break, attack entity, interact entity, swap hands |
   | Other | send command (a real chat-command packet through `handleChatCommand`), send chat (an unsigned chat packet through `handleChat`), respawn |
@@ -125,7 +125,7 @@ These come from the spec-bots constraints and bind here unchanged:
 - **Rule:**
   - Pathfinders return `com.destroystokyo.paper.entity.Pathfinder.PathResult`.
   - Walkers accept any `PathResult`, including a vanilla mob's. They treat it as read-only and keep their own progress cursor.
-  - Walkers infer each move (step, jump, drop, door) from point geometry and the world. A pathfinder may implement a Nekotine sub-interface with per-point hints; a walker may read it but must work without it. A hint may carry the geometry of its move (for a hop: its reach, its apex, its take-off, the band it lands in, the pillar it swings round). A walker that has it does not look for it in the blocks again; what follows from its own line, such as whether that line meets the pillar, stays its question. A path that names a parkour hop gives its geometry.
+  - Walkers infer each move (step, jump, drop, door) from point geometry and the world. A pathfinder may implement a Nekotine sub-interface with per-point hints; a walker may read it but must work without it. A hint may carry the geometry of its move (for a hop: its reach, its apex, its take-off, the band it lands in, the pillar it swings round). A walker that has it does not look for it in the blocks again; what follows from its own line, such as whether that line meets the pillar, and from the edges of the plate it leaves, stays its question. A path that names a parkour hop gives its geometry.
 
 ### AD-7: The pathfinder is one port with swappable implementations [ADOPTED]
 

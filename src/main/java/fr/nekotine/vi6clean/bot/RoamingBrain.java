@@ -18,6 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.module.ModuleManager;
+import fr.nekotine.core.navigation.MovementKeys;
 import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathRule;
@@ -426,9 +427,9 @@ public class RoamingBrain implements BotBrain {
 			// A fallback spot outside the box: walk on through the face it shares with the
 			// box, real keys only
 			stopWalk(walker);
-			bot.setHeading(MathUtil.yaw(spot.through().getBlockX() - spot.location().getBlockX(),
-					spot.through().getBlockZ() - spot.location().getBlockZ()));
-			bot.setForward(true);
+			bot.setMovement(
+					MovementKeys.NONE.withHeading(MathUtil.yaw(spot.through().getBlockX() - spot.location().getBlockX(),
+							spot.through().getBlockZ() - spot.location().getBlockZ())).withForward(true));
 			activity = new Pushing(leaving, PUSH_THROUGH_TICKS);
 			status = null;
 			return;
@@ -450,7 +451,7 @@ public class RoamingBrain implements BotBrain {
 			activity = new Pushing(pushing.leaving(), pushing.ticksLeft() - 1);
 			return;
 		}
-		releasePush(bot);
+		bot.setMovement(MovementKeys.NONE);
 		walkToExit(walker(bot), pushing.leaving().next(), map);
 	}
 
@@ -531,12 +532,6 @@ public class RoamingBrain implements BotBrain {
 		walkTo(walker, spot, Vi6PathRules.thiefInside(map, true));
 	}
 
-	/** Releases the keys a walk-on through a fallback spot's face holds. */
-	private void releasePush(Bot bot) {
-		bot.setForward(false);
-		bot.setHeading(null);
-	}
-
 	private static PathRule rule(Mode mode, Vi6Map map) {
 		return switch (mode) {
 			case GUARD -> Vi6PathRules.guard(map);
@@ -551,7 +546,7 @@ public class RoamingBrain implements BotBrain {
 	 */
 	private void idle(Bot bot) {
 		if (activity instanceof Pushing) {
-			releasePush(bot);
+			bot.setMovement(MovementKeys.NONE);
 		}
 		if (walker != null) {
 			stopWalk(walker);
