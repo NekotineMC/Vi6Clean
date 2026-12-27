@@ -40,50 +40,68 @@ context: []
 | `x`, `y`, `z` | The block of the body's feet | |
 | `aimX`, `aimZ` | Where the body aims | |
 | `band` (`Hop.Band`) | Where the body's centre must be to reach the point, past a post or on a plate. It aims at the middle | Anywhere in the block; the body aims at the centre |
-| `plate` (`acrossX`, `from`, `to`, `aimedAt`) | The leaf's plate it stands on, with its own ends, and whether the body aims at it | The point is on no plate |
+| `plate` (`acrossX`, `low`, `high`, `aimedAt`) | The leaf's plate it stands on, from where to where the body's centre may be on it, and whether the body aims at it | The point is on no plate |
 | `sneak`, `climb`, `drop` | How the body takes the point | |
-| `hop` (`Hop`) | What the path says of its parkour hop | The path names no hop |
-| `gap` (`diagonal`, `seam`, `pillar`) | How the body leaps to it: off both axes or not, where it presses jump, what it swings round | The body does not leap to it |
+| `hop` (`Hop`) | What the path says of its parkour hop. Also there where the body does not leap, if another maker of paths names a hop to the next block | The path names no hop |
+| `leap` (`diagonal`, `seam`, `pillar`) | How the body leaps to it: off both axes or not, where it presses jump, what it swings round | The body does not leap to it |
 
 - **`leaves` and `plates`** were "aims at the plate" and "is on a plate". They are `point.aimsAtPlate()` and `point.plate() != null`. Where posts took over the aim, `aimedAt` is false and the plate keeps its ends, which the seam needs.
 - **`Hop.Band` serves** for posts and leaves: an axis and two ends. A landing's band goes from the path into its point as it is. The walker had its own axis, `alongX`, the opposite of `Hop.Band`'s `acrossX`. Only `acrossX` is left.
 - **The reading** keeps positions, hops, leaps, plates and bands in local variables while posts share their room with their neighbours, then makes each point once, after the one before it.
 - `shared(a, b)`, the common part of two bands, replaces the same comparison written three times.
-- A move names the point it leaves `from` and the one it goes to `to`.
+- In a leap the two points are `takeOff` and `landing`; elsewhere the point at the cursor is `next` and the one before it `behind`. `from` and `to` are only the ends of a band.
 
 | | Before | After |
 |---|---|---|
 | Components of `Track` | 21, 18 of them arrays | 4 |
-| Components of `Point`, `Plate`, `Gap` | | 12, 4, 3 |
-| Lines of `PathWalker.java` | 2979 | 2999 |
-| Lines of `readTrack` | 276 | 265 |
+| Components of `Point`, `Plate`, `Leap` | | 12, 4, 3 |
+| Lines of `PathWalker.java` | 2979 | 3010 |
+| Lines of `readTrack` | 276 | 263 |
 
-The file is 20 lines longer: the Javadoc of three small types, and lines that name the points.
+The file is longer by the Javadoc of three small types, and by lines that name the points.
 
 ## Proofs
 
-Old is the walker of `bot`, new is this one. In lockstep both read the same body, and every key, look, click, search, status, path and thrown error of each call is compared.
+Old is the walker of `bot`, new is this one. In lockstep both read the same body, and every key, look, click, search, status, path and thrown error of each call is compared. All of it was run again on the final code, after the review; the numbers are of that run. A server run makes a few calls more or less each time, as searches land on other ticks. Count files: `build/9-5/counts/`.
 
 | What | Result |
 |---|---|
 | Lockstep, the 661 unit tests of `core` | 3,009 calls, no difference |
-| Lockstep, `PathWalkerIT`, `HopInATurnIT`, `LandingCeilingIT`, `OneBlockLandingIT`, `HopBesidePostsIT` and the throwaway hop courses of Story 9.4 | 413,334 calls, no difference |
-| Lockstep, the sweep's sample and `Vi6ParkourIT` | 18,245 calls, no difference |
-| Old and new reading of the same path, part by part, on 1,060,000 random worlds, each path with its hints and as a plain one, from three body places | 7,440,000 readings, 19,274,796 points, no difference. 2,662,383 points have a band, 1,572,624 a plate (40,671 not aimed at), 2,558,409 a gap, 73,629 a pillar, 46,935 a seam pressed early |
+| Lockstep, `PathWalkerIT`, `HopInATurnIT`, `LandingCeilingIT`, `OneBlockLandingIT`, `HopBesidePostsIT` and the throwaway hop courses of Story 9.4 | 413,336 calls, no difference |
+| Lockstep, the sweep's sample and `Vi6ParkourIT` | 18,235 calls, no difference |
+| Old and new reading of the same path, part by part, on 1,060,000 random worlds, each path with its hints and as a plain one, from three body places | 7,440,000 readings, 19,274,796 points, no difference. 2,662,383 points have a band, 1,572,624 a plate (40,671 not aimed at, 40,020 of them with a band across the plate's other axis), 2,558,409 a leap, 73,629 a pillar, 46,935 a seam pressed early |
 | The sweep's sample against `baseline-9-5` | Its five files are the same, byte for byte |
-| `:core:test` | 661 green after each of the three commits; 1.0 s before and after |
+| `:core:test` | 661 green after each commit of the walker; 1.0 s before and after |
 | `PathWalkerIT` 96, `HopInATurnIT` 3, `LandingCeilingIT` 2, `OneBlockLandingIT` 4, `HopBesidePostsIT` 4 | Green |
 | `ParkourReachIT` with `-Pnekotine.measurePhysics` | Green, 7 tests |
-| `Vi6NodeBudgetIT`, three runs each, in turn | 5.1 to 5.2 s with the new walker, 5.1 to 5.3 s with the old one. It times searches only and never walks |
+| `Vi6NodeBudgetIT`, three runs each, in turn, before the review | 5.1 to 5.2 s with the new walker, 5.1 to 5.3 s with the old one. It times searches only and never walks |
+
+The old reading kept the plate's own axis in a local variable only. The throwaway copy of the old walker hands it out, so the axis is compared for every plate, also where posts took over the aim.
 
 No test is edited.
 
 **Nothing new is allocated in `tick`:** by reading, the diff adds no `new` outside `readTrack` and the two helpers it calls (`shared`, `besidePosts`), and the loops over points go by index, so they make no iterator.
 
+## Review
+
+An independent review found no change of behaviour. Its findings are about reading, and all are fixed, with no change of logic.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | `from` and `to` were both the points of a move and the ends of a band | `takeOff` and `landing`, `behind` and `next`; a plate goes from `low` to `high`; the indexes of `readTrack` are `firstBeside` and `lastBeside`. `behind` and not `last`: `last` is already the index of the path's last point |
+| 2 | `gap` was set for a diagonal hop too | `Point.leap`, record `Leap`. The key of `leapMisses` is `LeapEnds`, its field `pressedLeap`. `hop` says where it is set without a leap |
+| 3 | A comment broken by the formatter | Rewrapped; it was the only one |
+| 4 | Two `drop`s and two `hop`s in `readTrack` | `fromAbove`, `parkourLeap`, and `landingBand` for the band of its landing |
+| 5 | `plates` held bands | `plateBands` |
+| 6 | What a plate's ends are | In `Plate`'s Javadoc and in `runUp`; `edge` is `takeOffPlate` in the seam |
+| 7 | When a pillar is null | Its Javadoc names the landing among posts |
+| 8 | `Hop.Band` spoke of posts only | Its Javadoc is wider; `Hop.band` is still for posts |
+| 9 | `inBand` needs a band | Said in a line |
+
 ## Departures
 
-- **`hop` stays on the point, not in `gap`.** A path of another maker may name a parkour hop to the next block along an axis, which is no leap. Today the walker does not climb such a point as a bank, and that stays.
-- `isGap`, `isDrop` and `isDiagonal` are `gap != null`, `drop` and `gap.diagonal()`, worked out with the track. `needsGround()` combines two of them when asked.
+- **`hop` stays on the point, not in `leap`.** A path of another maker may name a parkour hop to the next block along an axis, which is no leap. Today the walker does not climb such a point as a bank, and that stays.
+- `isGap`, `isDrop` and `isDiagonal` are `leap != null`, `drop` and `leap.diagonal()`, worked out with the track. `needsGround()` combines two of them when asked.
 - `reached` and `lineMayPass` keep an index: they look at the point before. `distanceTo`, `horizontalDistanceTo` and `inBand` moved onto the point.
 
 ## Not checked
