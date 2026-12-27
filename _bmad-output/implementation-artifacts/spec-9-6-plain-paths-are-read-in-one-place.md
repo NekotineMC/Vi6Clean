@@ -18,3 +18,17 @@ context: []
 
 - No behaviour changes and no test is edited.
 - The promise of AD-6 is held by `PathWalkerIT.aVanillaZombiePathIsWalked`, on a path of Paper's own mob pathfinder, and by the plain rows of the `PathWalker` unit tests. Both stay green, unchanged.
+
+## Done
+
+`readTrack` has one section, `THE MOVES`, the only code that asks a path for hints. It fills the hops, leaps, sneaks and climbs of every point, and its comment says what a plain path does not say. The points are then made from these. No type and no method is added.
+
+| Proof | Result |
+|---|---|
+| Unit tests of `PathWalker*` | Green, unchanged |
+| `PathWalkerIT` (with `aVanillaZombiePathIsWalked`), route sweep | See the checks of Story 9.8, run on the final code |
+
+## Departures
+
+- The place is before the blocks are read, not where the points are made: the plates and the posts need the hops and leaps first. So the sneaks and climbs moved up. Their conditions are the same.
+- The section still looks for sneaks and climbs on a hinted path too, as before.
