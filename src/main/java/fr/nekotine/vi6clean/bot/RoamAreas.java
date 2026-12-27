@@ -15,8 +15,8 @@ import org.bukkit.block.Block;
 import org.bukkit.util.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 
-import fr.nekotine.core.navigation.astar.BlockModel;
-import fr.nekotine.core.navigation.astar.BlockModel.Kind;
+import fr.nekotine.core.navigation.physics.BlockModel;
+import fr.nekotine.core.navigation.physics.BlockModel.Kind;
 import fr.nekotine.vi6clean.map.RoomCaptor;
 import fr.nekotine.vi6clean.map.Vi6Map;
 import fr.nekotine.vi6clean.map.artefact.Artefact;

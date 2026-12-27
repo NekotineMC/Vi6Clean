@@ -10,7 +10,7 @@
 
 The take-off distance now has one source (`ParkourReach.GAP_TAKEOFF`). What is left:
 
-- **Half the body's width, 0.3:** `BlockModel.BODY_HALF_WIDTH` (`NekotineCore/core/src/main/java/fr/nekotine/core/navigation/astar/BlockModel.java` line 95), and written again in `NekotineCore/core/src/main/java/fr/nekotine/core/navigation/PathLine.java` (39), `NekotineCore/core/src/main/java/fr/nekotine/core/navigation/PathWalker.java` (371, minus a tiny margin) and `src/main/java/fr/nekotine/vi6clean/bot/GuardBrain.java` (104).
+- **Half the body's width, 0.3:** `BlockModel.BODY_HALF_WIDTH` (`NekotineCore/core/src/main/java/fr/nekotine/core/navigation/physics/BlockModel.java` line 95), and written again in `NekotineCore/core/src/main/java/fr/nekotine/core/navigation/PathLine.java` (39), `NekotineCore/core/src/main/java/fr/nekotine/core/navigation/PathWalker.java` (371, minus a tiny margin) and `src/main/java/fr/nekotine/vi6clean/bot/GuardBrain.java` (104).
 - **The yaw toward a point:** the same `atan2` line in `PathWalker` (2155), `NekotineCore/core/src/main/java/fr/nekotine/core/combat/MeleeController.java` (276), `GuardBrain` (257) and `src/main/java/fr/nekotine/vi6clean/bot/RoamingBrain.java` (518). The first three add `0f` to avoid `-0.0`; `RoamingBrain` does not.
 
 ## What needs to change
