@@ -2,7 +2,7 @@
 title: 'The walker follows a list of points'
 type: 'refactor'
 created: '2026-12-27'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -98,6 +98,19 @@ An independent review found no change of behaviour. Its findings are about readi
 | 8 | `Hop.Band` spoke of posts only | Its Javadoc is wider; `Hop.band` is still for posts |
 | 9 | `inBand` needs a band | Said in a line |
 
+## Full checks, once, on the final code
+
+2026-12-27, with `bot` as of `794919d` taken in, each run on a freshly staged server.
+
+| | Result |
+|---|---|
+| NekotineCore | `gradlew build` green, 661 unit tests; whole integration suite with `-Pnekotine.measurePhysics` green, 308 tests, none skipped |
+| Vi6Clean | `gradlew build` green, 122 unit tests; whole integration suite with the full sweep green, 228 tests, none skipped |
+| Full sweep against Story 9.4 | All ten reports the same, byte for byte: traces (90,686 lines), moves, failed walks, summary, known failures |
+| Full sweep against the baseline before Story 9.4 | The same, but for the parts of each hop that 9.4 added to `*-moves.txt` |
+
+Story 9.4's last full run had started in the world of the run before it, a fault of the harness since fixed. This sweep confirms its comparison on a fresh world.
+
 ## Departures
 
 - **`hop` stays on the point, not in `leap`.** A path of another maker may name a parkour hop to the next block along an axis, which is no leap. Today the walker does not climb such a point as a bank, and that stays.
@@ -106,7 +119,6 @@ An independent review found no change of behaviour. Its findings are about readi
 
 ## Not checked
 
-- The full sweep and the full suites: the orchestrator runs them once, on the final code.
 - Allocation was read, not measured.
 
 ## Open work
