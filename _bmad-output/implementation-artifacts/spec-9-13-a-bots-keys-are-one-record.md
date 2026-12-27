@@ -2,7 +2,7 @@
 title: "A bot's keys are one record"
 type: 'refactor'
 created: '2026-12-27'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -58,15 +58,15 @@ Stage 1, while Story 8.6 changes `PathWalker` in another session. No Gradle run.
 
 Stage 2, once Story 8.6 is merged:
 
-- [ ] Take `origin/bot` in, in both repositories.
-- [ ] Before any shipped code changes: the test-only commit green, and the reports of a full sweep kept as the baseline.
-- [ ] `MovementKeys`, `BodyControls`, `ControlArbiter`, `BotControlPort`, `BotBody`, `Bot`; then `PathWalker`; then `RoamingBrain` and `Vi6Bots`.
-- [ ] Tests that write single keys on the port move to whole writes: `ControlArbiterTest`, `BotControlPortIT`. Tests that use `Bot`'s single setters stay as they are.
-- [ ] New tests: a write releases the keys it leaves out, on the arbiter and on a bot on the server; the record refuses a heading that is not finite; a single setter of `Bot` leaves the other keys held.
-- [ ] AD-4 and AD-6 in `ARCHITECTURE-SPINE.md`, in the words above. The French `README.md` of NekotineCore, which lists the setters, names `setMovement`.
-- [ ] The API changes in the notes for Story 8.2 (`epic-9-api-changes.md`).
-- [ ] Independent review of the diff, its findings fixed.
-- [ ] Final runs, then `review` in `sprint-status.yaml`, and one pull request in each repository.
+- [x] Take `origin/bot` in, in both repositories.
+- [x] Before any shipped code changes: the test-only commit green (667 unit tests), with Story 8.6's new helper `brakes`. The baseline is `baseline-9-5`: 8.6 left its ten reports the same.
+- [x] `MovementKeys`, `BodyControls`, `ControlArbiter`, `BotControlPort`, `BotBody`, `Bot`; then `PathWalker`; then `RoamingBrain` and `Vi6Bots`.
+- [x] Tests that write single keys on the port move to whole writes: `ControlArbiterTest`, `BotControlPortIT`. Tests that use `Bot`'s single setters stay as they are.
+- [x] New tests: a write releases the keys it leaves out, on the arbiter and on a bot on the server; the record refuses a heading that is not finite; a single setter of `Bot` leaves the other keys held.
+- [x] AD-4 and AD-6 in `ARCHITECTURE-SPINE.md`, in the words above. The French `README.md` of NekotineCore, which lists the setters, names `setMovement`.
+- [x] The API changes in the notes for Story 8.2 (`epic-9-api-changes.md`).
+- [x] Independent review of the diff, its findings fixed.
+- [x] Final runs, then `review` in `sprint-status.yaml`, and one pull request in each repository.
 
 ## Proof
 
@@ -74,15 +74,56 @@ Stage 2, once Story 8.6 is merged:
 - Old and new walker in lockstep, as in Story 9.5, comparing the keys held at the end of each tick.
 - As the last story of the epic, on the final code, 3 times in a row: `gradlew build` and the whole `integrationTest` in both repositories, the full sweep, and `ParkourReachIT` with `-Pnekotine.measurePhysics`.
 
+### Lockstep
+
+Old is the walker after Story 8.6 (`1d3a82f`), new is this one. Both read the same body. The rig compares the keys held at the end of each call, and every look, click, search, status, path and thrown error. It ran before the review, whose fixes touch no shipped logic.
+
+| What | Result |
+|---|---|
+| The unit tests of `core` | 3,039 calls, no difference |
+| `PathWalkerIT`, `HopInATurnIT`, `LandingCeilingIT`, `OneBlockLandingIT`, `HopBesidePostsIT` and the throwaway hop courses of Story 9.4 | 513,446 calls, no difference |
+| The sweep's sample and `Vi6ParkourIT` | 18,238 calls, no difference; the sample's five reports the same, byte for byte |
+| Check of the rig: sneak and sprint swapped on purpose | 201 walkers differ |
+
 ## Corrections to the draft
 
-- **One expectation does change.** The draft said that what the tests expect stays. `BotControlPortIT.higherMovementWriterKeepsTheLowerPersistedKeys` holds forward, then has the brain write sneak only, and expects forward to stay held. That is the accident this story removes: it will expect forward released. `ControlArbiterTest.higherWriterSettingOneKeyDropsLowerMovementWrites` keeps its meaning, with whole writes.
+- **One expectation does change.** The draft said that what the tests expect stays. `BotControlPortIT.higherMovementWriterKeepsTheLowerPersistedKeys` holds forward, then has the brain write sneak only, and expects forward to stay held. That is the accident this story removes: it expects forward released, and is now `aMovementWriteReleasesTheKeysItLeavesOut`. `ControlArbiterTest.higherWriterSettingOneKeyDropsLowerMovementWrites` keeps its meaning, with whole writes, as `higherMovementWriteDropsTheLowerOne`.
 - **The arbiter needs no change of its rules** for the last write to count: it already replays in order.
 - **Every key needs its `with` method**, because `Bot`'s setters use them all.
 
 ## Reads that cover more than one tick
 
 The fixture used to give the writes of all ticks since the last read; it now gives the keys at the end, so a check over several ticks would see less. Every read in the five `PathWalker*Test` classes was looked at with a script, their helper methods by hand. Five cover more than one tick, and all five throw the result away, to start afresh (`PathWalkerHopTest` 513, `PathWalkerTest` 229, 328 and 1430, `PathWalkerWaterTest` 852). No check loses anything.
+
+## Review, 2026-12-27
+
+One independent reviewer: no change of behaviour in any shipped caller.
+
+| Finding | Outcome |
+|---|---|
+| Medium: the Javadoc of `Body` still said that keys the winner did not set stay held | Rewritten, with an example that is still true |
+| Low: two checks of what the server sees, in the new `BotControlPortIT` test, could not fail | The server is seen to have forward before it loses it; the sneak check, already true before, is gone |
+| Low: the Javadoc of `Bot.getHeading` named only `setHeading` | "The movement yaw held" |
+
+`RoamingBrain.releasePush` had become one line, and is written where it was called.
+
+## A test that could fail wrongly
+
+The first final rounds failed in `SwimReachIT` (rounds 2 and 3), which asks that three walks of a row are the same to the bit. The bot does not move differently: in the trace of round 3 one walk of 68 differs, in its air alone, 289 at the first tick where the others have 296. Every position, key and tick is the same.
+
+The test registered the walker's listener in a later server task than the spawn, and a body standing under water loses air on every tick between the two. The race is older than this story; two servers at once on one computer made it show. The spawn and the listeners are now one task. The class ran 3 times in a row, every compared row the same in its three walks.
+
+## Full checks, 3 times in a row, on the final code
+
+2026-12-27, on NekotineCore `cad0106` and this branch's code, each run on a freshly staged server. The rounds of a repository ran one after the other; the two repositories ran side by side, each in a checkout of its own.
+
+| | Each of the 3 rounds |
+|---|---|
+| NekotineCore, `build integrationTest -Pnekotine.measurePhysics` | Green: 669 unit tests, 312 integration tests, none skipped, `ParkourReachIT` included |
+| Vi6Clean, `build integrationTest -Pvi6.fullSweep` | Green: 122 unit tests, 228 integration tests, none skipped |
+| Full sweep against `baseline-9-5` | All ten reports the same, byte for byte |
+
+The three rounds before these are not counted. NekotineCore's had the failures of `SwimReachIT` told above. Vi6Clean's passed every test, with the ten reports the same, but `spotlessCheck` refused the format of one statement in `RoamingBrain`.
 
 ## Open work
 
