@@ -95,10 +95,10 @@ These come from the spec-bots constraints and bind here unchanged:
   | Group | Controls |
   | --- | --- |
   | Lifecycle | spawn (name, location, wipe flags; see AD-10), remove, list, `Player` handle |
-  | Movement | movement heading (yaw), forward/back, strafe, jump, sneak, sprint |
+  | Movement | the movement keys of a tick, written whole: heading (yaw), forward/back, strafe, jump, sneak, sprint. A key left out is released |
   | Aim | look (yaw/pitch) |
   | Hands | hotbar slot, use item, use item on block + face, left-click/start-break, attack entity, interact entity, swap hands |
-  | Other | send command (a real chat-command packet through `handleChatCommand`), respawn |
+  | Other | send command (a real chat-command packet through `handleChatCommand`), send chat (an unsigned chat packet through `handleChat`), respawn |
 
   - Every control becomes a real serverbound packet. Packets are sent on change, the way a client sends them.
   - Movement keys and sneak/sprint persist until changed. Look and slot persist until changed. Hands actions and commands fire once, in the next apply step.
@@ -125,7 +125,7 @@ These come from the spec-bots constraints and bind here unchanged:
 - **Rule:**
   - Pathfinders return `com.destroystokyo.paper.entity.Pathfinder.PathResult`.
   - Walkers accept any `PathResult`, including a vanilla mob's. They treat it as read-only and keep their own progress cursor.
-  - Walkers infer each move (step, jump, drop, door) from point geometry and the world. A pathfinder may implement a Nekotine sub-interface with per-point hints; a walker may read it but must work without it.
+  - Walkers infer each move (step, jump, drop, door) from point geometry and the world. A pathfinder may implement a Nekotine sub-interface with per-point hints; a walker may read it but must work without it. A hint may carry the geometry of its move (for a hop: its reach, its apex, its take-off, the band it lands in, the pillar it swings round). A walker that has it does not look for it in the blocks again; what follows from its own line, such as whether that line meets the pillar, and from the edges of the plate it leaves, stays its question. A path that names a parkour hop gives its geometry.
 
 ### AD-7: The pathfinder is one port with swappable implementations [ADOPTED]
 
@@ -303,5 +303,5 @@ sequenceDiagram
 - **Inventory-click and drop controls:** added when a consumer needs them.
 - **Publishing versioned artifacts to a Maven repository:** revisit when a second minigame wants pinned releases rather than a submodule.
 - **`ClientTrackModule` (Vi6 Recall) with bots:** whether ProtocolLib hands it the bot's own player for its `HashMap<Player, …>` lookup, and whether its `PacketContainer` reads work on bot packets. It also misses sneak on 26.2 for humans too (logged in `implementation-artifacts/deferred-work.md`). Fixed one by one after the bots work is complete.
-- **Adopter guide refresh:** `bots-adopter-guide.md` is rewritten against the real API once the bots work is complete.
+- **Adopter guide refresh:** done in Story 8.2 (2026-12-27). The guide is `NekotineCore/bots/README.md`, written from the shipped API; `bots-adopter-guide.md` points to it.
 - **Entity interaction beyond attack and interact** (minimap ArmorStand): outside the first scope, per the spec.
