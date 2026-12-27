@@ -23,8 +23,8 @@ The human accepted every proposed answer.
 
 1. **AD-6** gets, after its sentence on hints: "A hint may carry the geometry of its move (for a hop: its reach, its apex, its take-off, the band it lands in, the pillar it swings round). A walker that has it does not look for it in the blocks again; what follows from its own line, such as whether that line meets the pillar, stays its question. A path that names a parkour hop gives its geometry."
 2. **A `PARKOUR` point without a description** is refused, with an error that reaches the log: `IllegalStateException`, since `PathWalker.tick` catches `IllegalArgumentException` at adoption and ends STUCK without a word.
-3. **1b** keeps today's flight. The air brake is fixed later, in a story of its own.
-4. **2a, 2b, 2c, 2d, 2e:** the walker follows the path. Bots try these hops, which they refuse today; no path of the map takes one.
+3. **1b** keeps today's flight. The air brake is fixed later, in Story 8.6, "A bot lands its diagonal hops beside posts".
+4. **2a, 2b, 2c, 2d, 2e:** the walker follows the path. Bots try these hops, which they refuse today; no path of the map takes one. 2d out of a turn lands 94 of 224 (29 of 112 at 2 long, 65 of 112 at 3 long), known and accepted.
 5. **2c':** the search stops offering that hop, in its own commit, before the switch.
 6. **4, a block that changes between the search and the adoption:** accepted, as for the path's points.
 
@@ -178,7 +178,7 @@ Read from the code.
    - *Keep today's flight for now.* The walker must then also not swing when the open column is the landing itself and the hop has a band: both are in the `Hop`, so it reads no block. Nothing a bot does changes with the switch, and the traces can be compared byte for byte.
    - *Follow the path.* 105 of 110 instead of 48, for a reason that is mostly the brake's.
    - *Fix the brake first*, as a story of its own, and measure 1b again: 103 against 105 says little is left for the swing.
-   - Suggested: the first, with the brake as a story of its own.
+   - Suggested: the first, with the brake as a story of its own (now Story 8.6).
 2. **2c', 3 long and up under a slab.** Following the path turns a STUCK into a fall. The search should not offer it, posts or not. Suggested: refuse it in the search, in its own commit or story, before the switch.
 3. **2d, up past a ladder.** Follow the path, as the walker already does where no post stands, and treat the ladder as a defect of its own; or have the search refuse those hops first. Suggested: follow the path.
 4. **2e, back over a start the rule forbids.** Follow the path, since the search let the body stand there; or have the search refuse it. Suggested: follow the path.
@@ -189,15 +189,142 @@ Read from the code.
 - The next point's posts narrow the landing's band in 4,267 hops (`7 4 7 -> 4 4 7`). The path's band is what that work starts from.
 - A seam is pulled back off a side plate in 73 hops, straight ones between plates nailed on opposite sides (`4 4 4 -> 4 4 6`). The seam is the walker's.
 
+## Part 2, done
+
+In NekotineCore, each commit with green unit tests: the search's rule, the search's tests, the fixtures, the switch, the deletion, the error's own type. In Vi6Clean: AD-6, the gitlinks, the sweep's report.
+
+- **`readTrack`** reads a `Hop` where the path names a parkour hop, or throws. The pillar search, the ceiling loop, the landing's own post reading, `Neo`, `capped`, `unflyable`, `charged` and `apex` are gone. `Track` holds `Hop[] hops` and `Hop.Pillar[] pillars`, the pillars the body's own line runs into. `runUp` and `fly` read the `Hop.Pillar` itself; no adapter turns a `Hop` into the old arrays.
+- **Still asked of the blocks for a hop:** the head block of its landing, as for every point (a floor to sneak under); the floor under it (a leaf's plate); the posts beside the point *after* the landing.
+- **1b:** a pillar is not swung round where its open column is the landing itself and the hop has a band.
+- **2c':** `parkourJumps` offers no hop three blocks out onto anything higher than the floor left, where the take-off and the gap leave the jump 0.70 to rise or less. The posts play no part.
+- **An undescribed hop:** `follow` throws `IllegalStateException`. A searched path makes `tick` throw it, and the server logs what a listener throws. A walk that needed that path is then `STUCK`; one that has a path keeps it.
+- **`*-moves.txt`** names the parts of each hop: `PARKOUR FASTEST a -> b by c [near plate, ceiling, posts, pillar]: arrived`. The traces keep their format, and the lists of known failures are not touched.
+
+### What stays identical
+
+| What | Against | Result |
+|---|---|---|
+| The search's answers for the 45,320 pairs: points, moves, cost, expanded nodes, charge, apex, plate | Part 1's record, taken after the 2c' rule | Same file, md5 `24665f41...` |
+| `sample-traces.txt`, `sample.txt`, `sample-summary.txt`, `sample-failed-walks.txt` | The baseline | Same files, byte for byte, in each of 3 runs |
+| `sample-moves.txt` without the new parts | The baseline | Same lines |
+| Old and new walker in lockstep, the sweep's sample and `Vi6ParkourIT` | Every write, status, search asked and exception | 18,231 calls, no difference |
+
+The full sweep runs once, on the final code, by the orchestrator.
+
+### What changes on purpose
+
+| | Before | Now | Test |
+|---|---|---|---|
+| 2a, down beside water | STUCK | Flown | `PathWalkerHopTest.aHopDownBesideAPostIsFlownOverWaterOrAPostBesideItsLanding`; on a bot, `HopBesidePostsIT.aHopOverWaterBesideItsLandingLands` |
+| 2b, down over a post | STUCK | Flown | The same unit test; `HopBesidePostsIT.aHopOverAFenceBesideItsLandingLands` |
+| 2c, 2 long and up under a slab | STUCK | Flown | `PathWalkerHopTest.aHopUpBesideAPostIsFlownUnderASlabAndPastARung`; `HopBesidePostsIT.aHopUpUnderASlabLands` |
+| 2d, up past a ladder | STUCK | Flown | The same unit test; `HopBesidePostsIT.aHopUpPastALadderLandsFromAStraightRunUp` |
+| 2e, back over a start the rule forbids | STUCK | Flown | `PathWalkerHopTest.aHopBesideAPostIsFlownBackOverAStartTheRuleForbids`. Not on a bot: it is a question about the rule, and the flight is that of any hop beside a post |
+| 2c', 3 long and up under a slab | Offered | Not offered | `AStarSearchHopTest.noHopThreeOutAndUpUnderASlab`, which also pins that 2 long, and 3 long under a closed trapdoor, stay offered |
+| A `PARKOUR` point without a `Hop` | Flown on a guess | Refused | `PathWalkerHopTest.aPathThatDoesNotDescribeItsHopIsRefused`, `aSearchedPathThatDoesNotDescribeItsHopIsNoSilentStuck`; in the log, `PathWalkerIT.aSearchedHopWithNoDescriptionIsToldInTheServerLog` |
+
+**2d from the side lands 94 of 224** (29 of 112 at 2 long, 65 of 112 at 3 long). The human accepted it on 2026-12-27. It is the ladder's, with posts or without, and has its entry in `deferred-work.md`: not a regression to look for.
+
+### 2c', the rule and the rows behind it
+
+At `FASTEST`, 27 straight starts and 28 out of a turn for each rise. Rise is what the ceiling leaves of the jump.
+
+| 3 long, up | 0.70 of rise | 1.0125 (closed trapdoor) |
+|---|---|---|
+| 1/16 | 0 of 55 | |
+| 1/8 | 0 of 55, off a floor and off a slab | 17 of 55 |
+| 3/16 | 0 of 55, and 0 of 110 beside posts | 17 of 55 |
+| 1/4 | 0 of 55, off a floor and off a slab | 0 of 55 |
+| 3/8 | not offered before either | 0 of 55 |
+| 1/2 | not offered before either | 19 of 55 |
+| 5/8, 3/4 | not offered before either | 0 of 55 each |
+
+- 0 of 440 at 0.70. 2 long, every one of these rises that the search offers lands 55 of 55.
+- The rule stops at 0.70: above it some land. It takes only a rise: a level hop of 3 there never lands either with air behind it, but the decision is about rises. Both are in `deferred-work.md`.
+- A ceiling over the landing alone does not count, since no such row was flown.
+- The misses are of the shipped walker, brake included: 22 of 27 straight starts landed with the brake off. Story 8.6 may look again.
+- Old search against new, on 400,000 random worlds (1,600,000 searches) and 12,000,000 small made worlds: the answers differ in 166 and 109 searches, all of which are offered such a hop; no path takes one any more, 16 and 39 did.
+
+### Lockstep
+
+The harness of Story 7.27, changed to write down each difference with its cause and go on, instead of stopping at the first. After a difference that walker is not compared further. The old walker gets the same charge and apex through `getHop`.
+
+| Run | Calls compared | Walkers that differ | Cause |
+|---|---|---|---|
+| `PathWalker*Test`, searched paths included | 2,364 | 7 | 5 the band (decision 4), 2 the refusal (decision 2) |
+| `HopInATurnIT`, `LandingCeilingIT`, `OneBlockLandingIT`, `PathWalkerIT`, `HopBesidePostsIT` and part 1's courses round pillars, beside posts, onto plates and past ladders | 377,203 | 1,347 | 1,346 the band, 1 the refusal |
+| The sweep's sample, `Vi6ParkourIT` | 18,231 | 0 | |
+
+Every band difference is the same tick: on the take-off, the old walker ends `STUCK` and the new one goes on. None has another cause.
+
+**Every hop of the made worlds, read by both walkers** at adoption, the body in two places: 733,375 hops of the random worlds and 1,939,380 of the small ones. The aims, bands, seams, leaves, sneaks, climbs, charges and pillars are equal to the last bit, but for the 389 hops the old walker refused.
+
+### Rows of `PathWalkerHopTest`
+
+By the old line of item 49.
+
+| Row | What became of it |
+|---|---|
+| 4251, a ceiling over each column | Gone. Which columns cap: `AStarSearchHopTest.aCeilingOverAnyColumnOfAHopCapsItAndARungDoesNot` (new). That a walk refuses the apex: `aHopRecordedUnderACappedApexIsStuckAtWalkAndFlownAtSprint` and `aCeilingStopsAWalkWhateverTheReachAndASprintByItsReach` (new) |
+| 4340, a rung at the ceiling | Gone, to the same search test |
+| 4442, 4449, the blocks read for a hop | Gone. Now none: `aHopsPillarCeilingAndPostsAreNotLookedForInTheBlocks` (new) |
+| 4537, a pillar in the file | Gone. The search never offers it (`aNeoSwingsRoundAPillarOnTheTakeOffsRowNotItsFile`), bodies jump onto such a pillar, and `Hop.Pillar` is a pillar in the row |
+| 4694 two pillars, 4710 a block at the open column's head, 4731 a leaf, a post, a door or a slab, 4760 a wall the rule opens | Gone, to `AStarSearchHopTest.aNeoSwingsPastNothingButAFullWall`, which now has each |
+| 4831, the line to the aim, not to the centre | Replaced by `aHopWhoseLineMissesItsPillarIsNotSwungRoundIt`, on searched paths: 1a and 1d |
+| 5260, a landing with no band | Gone. The search offers none (`noHopLandsInOrAcrossAPost`), and the walker takes the path's word |
+| 4501, 5174, round a pillar | Run at `SPRINT`, with their true charge |
+| 5784, round a pillar | Its walking row takes the `1x1` hop, which a walk reaches; the others were at `FASTEST` |
+| 4268, 4303, 4920 | Describe their apex, 0.2. 4303 stays an integer stand-in, as it says: no jump of 0.2 rises a block |
+| 4009, 5739, 5754, off a plate | Say their plate, and the near one its charge |
+| 5010, 5044, 5080, 5119, 5135, 5237, 5907, 5935, 5959 | Describe the band before the pane |
+| 5662, the brake over a gap | A plain path: a hop of 5 has no charge a body reaches |
+| The other rows | Unchanged but for a true charge |
+
+New besides those: `aHopRoundAPillarOntoPostsIsNotSwungIntoThem` (1b) and `aPathThatTurnsPastItsLandingStaysOnTheHopsSideOfThePosts`; in `AStarSearchHopTest`, `aCeilingOverALeapOffRungsCapsIt` (4920's case) and a pillar three blocks high, which caps nothing (4806's). No row on plain points changed.
+
+### Proofs of the tests
+
+- The old walker fails the tests of 2a to 2e, of the refusal and of the blocks not asked for.
+- Eleven changes to the new one, one at a time: always swing, never swing, swing onto posts, the pillar's other face, the band's other axis, the other side for the next point, one more look at the landing, no refusal, no `STUCK` after it, the apex ignored by a sprint, and by a walk. Each fails at least one test. The last two and the next point's side did not at first: three tests were added.
+
+### Leaf and post bands on hinted paths: they stay in the walker
+
+- Which side of a walked post depends on where the body stands when it adopts the path (`bodyAt`), which no search knows.
+- The band of a leaf is one reading of the plate and its neighbours, needed for plain paths too. Carrying it would add to `Hop`'s kind and delete nothing.
+
+### Results of the final code
+
+| What | Result |
+|---|---|
+| `:core:test`, `spotlessCheck` in both repositories | Green, 653 tests |
+| `AStarSearchHopTest` and `PathWalker*Test`; `HopBesidePostsIT` (4) and `PathWalkerIT` (96); `Vi6RouteSweepIT`, the sample | Green, 3 times in a row each |
+| `HopInATurnIT` (3), `LandingCeilingIT` (2), `OneBlockLandingIT` (4), `PathFinderIT` (69) | Green, once |
+| `ParkourReachIT` with `-Pnekotine.measurePhysics` (7) | Green, once. `near-panel-far-1` is flown as before: short at a walk, landed at a sprint |
+| `Vi6NodeBudgetIT`, `Vi6ParkourIT` | Green, once |
+
+### Departures of part 2
+
+- **`ParkourReachIT`'s hops off a near panel** are `GAP_JUMP` points with no `Hop`, not hops that say a near plate. Item 01 asks for both. A plain gap has no description to say it in, and a `PARKOUR` with the true charge would be refused at a walk (2.0125 against 1.85), so the row would no longer measure its landing. Nothing says "a full block" any more.
+- `HopBesidePostsIT` is new, so that the hops of decision 4 are landed by a bot and not only pressed in a unit test. It uses a pane: beside a fence some starts miss, as part 1 measured.
+- The `STUCK` of an undescribed searched path needs its own exception type, private to the walker: the `IllegalStateException` of a rule that returns a null passage keeps what it did.
+- `Vi6SearchRecordIT` and the lockstep are throwaway, as before: `build/9-4/p2` and `build/9-4/lock`.
+
+### Not checked in part 2
+
+- The full suites and the full sweep.
+- 2d out of a turn has no committed test: it misses often, by the ladder, and a rate is no assertion.
+- 2e on a bot.
+- That the lockstep covers a hop with a changed block (kind 4): the harness reads the same world twice.
+
 ## Bugs seen, left alone
 
 Each has its entry in `deferred-work.md`, with the rates. No path of the 45,320 pairs takes any of them; some are offered on the map, as said there.
 
-1. The brake in the air drops a body short of a diagonal landing beside posts.
+1. The brake in the air drops a body short of a diagonal landing beside posts. Story 8.6 fixes it.
 2. The search takes a hop round a pillar in any column of the row, where only those at the landing's column were measured.
 3. Hops round a pillar onto some plates often miss.
 4. A `3x0` hop up half a block onto a landing beside posts misses out of a turn.
-5. A 3-long hop up 3/16 under a slab is offered and never made.
+5. A 3-long hop up 3/16 under a slab is offered and never made. Closed by part 2.
 6. A rise past a ladder beside its landing often misses out of a turn.
 7. A `2x0` rise of one block onto a landing with a fence post misses half its straight starts at `FASTEST`.
 
