@@ -2,7 +2,7 @@
 title: 'A bot lands its diagonal hops beside posts'
 type: 'bugfix'
 created: '2026-12-27'
-status: 'review'
+status: 'done'
 context: []
 ---
 
