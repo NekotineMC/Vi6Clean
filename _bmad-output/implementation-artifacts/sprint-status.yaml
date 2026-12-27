@@ -136,9 +136,9 @@ development_status:
   9-3-path-prices-are-tested-once: done
   9-4-the-path-carries-the-geometry-of-its-moves: done
   9-5-the-walker-follows-a-list-of-points: done
-  9-6-plain-paths-are-read-in-one-place: in-progress
-  9-7-the-search-has-one-entry-point: in-progress
-  9-8-the-movement-physics-have-their-own-package: in-progress
+  9-6-plain-paths-are-read-in-one-place: review
+  9-7-the-search-has-one-entry-point: review
+  9-8-the-movement-physics-have-their-own-package: review
   9-9-the-guard-and-the-thief-have-their-own-brains: done
   9-10-the-roaming-brain-names-what-it-is-doing: done
   9-11-the-bots-module-holds-no-test-switch-and-checks-its-reflection: done
