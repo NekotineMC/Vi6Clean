@@ -2169,7 +2169,7 @@ So that it does not fall where a player would not.
 
 **Non-goals:** the other hop faults Story 9.4 recorded in `deferred-work.md`; new moves.
 
-**Runs after** the last story of Epic 9 and before Story 8.2. **Origin:** human decision 2026-12-27 (Story 9.4, difference 1b): keep today's flight in the refactor, fix the brake in a story of its own. No path of Solar Industries takes such a hop.
+**Runs after** Story 9.14 and before Story 8.2 (before Story 9.13 too, if that one still waits for the human). **Origin:** human decision 2026-12-27 (Story 9.4, difference 1b): keep today's flight in the refactor, fix the brake in a story of its own. No path of Solar Industries takes such a hop.
 
 ### Story 8.2: The adopter guide matches the shipped bots API
 
