@@ -125,7 +125,7 @@ These come from the spec-bots constraints and bind here unchanged:
 - **Rule:**
   - Pathfinders return `com.destroystokyo.paper.entity.Pathfinder.PathResult`.
   - Walkers accept any `PathResult`, including a vanilla mob's. They treat it as read-only and keep their own progress cursor.
-  - Walkers infer each move (step, jump, drop, door) from point geometry and the world. A pathfinder may implement a Nekotine sub-interface with per-point hints; a walker may read it but must work without it.
+  - Walkers infer each move (step, jump, drop, door) from point geometry and the world. A pathfinder may implement a Nekotine sub-interface with per-point hints; a walker may read it but must work without it. A hint may carry the geometry of its move (for a hop: its reach, its apex, its take-off, the band it lands in, the pillar it swings round). A walker that has it does not look for it in the blocks again; what follows from its own line, such as whether that line meets the pillar, stays its question. A path that names a parkour hop gives its geometry.
 
 ### AD-7: The pathfinder is one port with swappable implementations [ADOPTED]
 
