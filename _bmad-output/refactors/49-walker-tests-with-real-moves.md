@@ -1,6 +1,6 @@
 # 49. Walker tests describe real moves
 
-- **Status:** Part of [01](01-path-carries-move-geometry.md). Do not start it alone
+- **Status:** Done 2026-12-27, Story 9.4
 - **Scope:** bot branch, NekotineCore `core`, tests
 - **Effort:** medium. **Risk:** low
 - **Depends on:** the new move description of 01
