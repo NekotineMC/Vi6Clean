@@ -2,7 +2,7 @@
 title: 'The search has one entry point'
 type: 'refactor'
 created: '2026-12-27'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -49,3 +49,7 @@ In a commit of its own, `fix(navigation): a search reads its two ends when it is
 ## Review
 
 An independent review of Stories 9.6 to 9.8 found no change of behaviour. One point here: an assertion of `AStarSearchTest`, on a search with no step height given, had come to check only the default of the test's own helper. It is removed, with its comment.
+
+## Full checks, once, on the final code
+
+Stories 9.6, 9.7 and 9.8 together, 2026-12-27, on freshly staged servers. NekotineCore: `gradlew build` green, 662 unit tests; whole integration suite with `-Pnekotine.measurePhysics` green, 309 tests, none skipped. Vi6Clean: `gradlew build` green, 122 unit tests; whole integration suite with the full sweep green, 228 tests, none skipped. All ten reports of the sweep are the same as Story 9.5's, byte for byte, and so are the search's answers for the 45,320 pairs (md5 `24665f41...`).

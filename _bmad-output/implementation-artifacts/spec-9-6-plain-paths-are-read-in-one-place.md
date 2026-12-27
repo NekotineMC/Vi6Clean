@@ -2,7 +2,7 @@
 title: 'Plain paths are read in one place'
 type: 'refactor'
 created: '2026-12-27'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -36,3 +36,7 @@ context: []
 ## Review
 
 An independent review of Stories 9.6 to 9.8 found no change of behaviour. It had no point on this story.
+
+## Full checks, once, on the final code
+
+Stories 9.6, 9.7 and 9.8 together, 2026-12-27, on freshly staged servers. NekotineCore: `gradlew build` green, 662 unit tests; whole integration suite with `-Pnekotine.measurePhysics` green, 309 tests, none skipped. Vi6Clean: `gradlew build` green, 122 unit tests; whole integration suite with the full sweep green, 228 tests, none skipped. All ten reports of the sweep are the same as Story 9.5's, byte for byte, and so are the search's answers for the 45,320 pairs (md5 `24665f41...`).
