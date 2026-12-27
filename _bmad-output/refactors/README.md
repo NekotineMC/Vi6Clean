@@ -42,7 +42,7 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 | [06](06-cache-the-block-grid.md) | Cache a map's block grid between searches | Parked | Medium |
 | [07](07-physics-package.md) | Move the movement physics into its own package | Done, Story 9.8 | Small |
 | [08](08-navigation-module.md) | Make navigation its own Gradle module | Parked | Medium |
-| [09](09-shared-body-constants.md) | One source for the body's size and the heading formula | Ready after 11 | Small |
+| [09](09-shared-body-constants.md) | One source for the body's size and the heading formula | Done, Story 9.14 | Small |
 | [10](10-one-search-entry-point.md) | One way to start a search | Done, Story 9.7 | Small |
 | [53](53-astarsearch-comments.md) | Clean up the comments of `AStarSearch` | Closed by 8.5 | Medium |
 | [54](54-expand-by-standing-place.md) | Split `expand` by where the body stands | Closed by 8.5 | Medium |

@@ -1,6 +1,6 @@
 # 09. One source for the body's size and the heading formula
 
-- **Status:** Ready after 11, small job
+- **Status:** Done 2026-12-27, Story 9.14
 - **Scope:** bot branch, NekotineCore `core` and Vi6Clean's `bot` package
 - **Effort:** small. **Risk:** low
 - **Depends on:** nothing in the code. It comes last because it edits a line in the walker and in both brains
