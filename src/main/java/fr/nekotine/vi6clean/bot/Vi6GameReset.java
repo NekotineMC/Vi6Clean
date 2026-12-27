@@ -9,7 +9,6 @@ import fr.nekotine.core.bot.BotRoster;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.module.ModuleManager;
 import fr.nekotine.core.wrapper.WrappingModule;
-import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.game.Vi6Game;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseLobby;
 import fr.nekotine.vi6clean.wrapper.LobbyPhasePlayerWrapper;
@@ -24,23 +23,11 @@ public final class Vi6GameReset {
 	}
 
 	/**
-	 * {@link #clearBots()}, then reloads {@code config.yml} (undoing in-memory
-	 * changes). The test hooks' reset.
-	 *
-	 * @throws IllegalStateException
-	 *             off the main thread
-	 */
-	public static void reset() {
-		clearBots();
-		Ioc.resolve(ConfigManager.class).tryLoad();
-	}
-
-	/**
 	 * Aborts the active unattended run, removes every bot through the roster (which
 	 * deletes their saved files), forgets their Vi6 brains, goes back to the lobby
 	 * and resets the game scoreboard entries of the removed bots. Humans stay in
 	 * the game, unready, so the bots' quits cannot start a game for the humans
-	 * left; the live config is kept. The reset of the run and stop commands.
+	 * left; the live config is kept.
 	 *
 	 * @return the names of the bots removed, in roster order
 	 *

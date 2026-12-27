@@ -263,10 +263,14 @@ public final class Vi6TestHooks {
 		});
 	}
 
-	/** Resets the game with {@link Vi6GameReset#reset()}, then lets it settle. */
+	/**
+	 * Puts the game back to a lobby without bots and reloads {@code config.yml}
+	 * (undoing the changes tests made to it), then lets it settle.
+	 */
 	public static void reset() throws Exception {
 		PaperServer.onMain(() -> {
-			Vi6GameReset.reset();
+			Vi6GameReset.clearBots();
+			Ioc.resolve(ConfigManager.class).tryLoad();
 			return null;
 		});
 		PaperServer.awaitTicks(2);
