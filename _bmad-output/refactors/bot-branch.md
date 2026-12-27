@@ -47,7 +47,7 @@ The safety net has holes. Close them before you change the walker.
 | 3 | [03](03-plain-paths-read-in-one-place.md) Plain paths are read in one place | 02 merged | [x] |
 | 4 | [10](10-one-search-entry-point.md) One way to start a search | 03 merged | [x] |
 | 5 | [07](07-physics-package.md) Physics in its own package | 10 merged | [x] |
-| 6 | [11](11-keys-for-this-tick.md) One "keys for this tick" record | 07 and lane B merged | [ ] |
+| 6 | [11](11-keys-for-this-tick.md) One "keys for this tick" record | 07 and lane B merged | [x] |
 | 7 | [09](09-shared-body-constants.md) Shared body size and heading formula | 11 merged | [x] |
 
 ### Lane B: the brains in Vi6Clean, one after the other

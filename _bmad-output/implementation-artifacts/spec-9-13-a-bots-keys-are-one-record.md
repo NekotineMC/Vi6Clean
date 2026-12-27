@@ -2,7 +2,7 @@
 title: "A bot's keys are one record"
 type: 'refactor'
 created: '2026-12-27'
-status: 'review'
+status: 'done'
 context: []
 ---
 
