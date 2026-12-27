@@ -191,12 +191,12 @@ Read from the code.
 
 ## Part 2, done
 
-In NekotineCore, each commit with green unit tests: the search's rule, the search's tests, the fixtures, the switch, the deletion, the error's own type; after the review, the narrower rule, what `ParkourReach` gives, and the walker's lost cases. In Vi6Clean: AD-6, the gitlinks, the sweep's report.
+In NekotineCore, each commit with green unit tests: the search's rule, the search's tests, the fixtures, the switch, the deletion, the error's own type; after the review, the narrower rule, what `ParkourReach` gives, the walker's lost cases, and the rule's last form. In Vi6Clean: AD-6, the gitlinks, the sweep's report.
 
 - **`readTrack`** reads a `Hop` where the path names a parkour hop, or throws. The pillar search, the ceiling loop, the landing's own post reading, `Neo`, `capped`, `unflyable`, `charged` and `apex` are gone. `Track` holds `Hop[] hops` and `Hop.Pillar[] pillars`, the pillars the body's own line runs into. `runUp` and `fly` read the `Hop.Pillar` itself; no adapter turns a `Hop` into the old arrays.
 - **Still asked of the blocks for a hop:** the head block of its landing, as for every point (a floor to sneak under); the floor under it (a leaf's plate); the posts beside the point *after* the landing.
 - **1b:** a pillar is not swung round where its open column is the landing itself and the hop has a band.
-- **2c':** `parkourJumps` offers no hop three blocks out onto anything higher than the floor left, where the take-off and the gap leave the jump 0.70 to rise or less and nothing is behind the landing. The posts play no part.
+- **2c':** `parkourJumps` offers no hop three blocks out onto anything higher than the floor left, where the take-off and the gap leave the jump 0.70 to rise or less, but a rise of 3/16 at most with a floor, a wall or a post behind the landing. The posts beside the landing play no part.
 - **An undescribed hop:** `follow` throws `IllegalStateException`. A searched path makes `tick` throw it, and the server logs what a listener throws. A walk that needed that path is then `STUCK`; one that has a path keeps it.
 - **`*-moves.txt`** names the parts of each hop: `PARKOUR FASTEST a -> b by c [near plate, ceiling, posts, pillar]: arrived`. The traces keep their format, and the lists of known failures are not touched.
 
@@ -220,7 +220,7 @@ The full sweep runs once, on the final code, by the orchestrator.
 | 2c, 2 long and up under a slab | STUCK | Flown | `PathWalkerHopTest.aHopUpBesideAPostIsFlownUnderASlabAndPastARung`; `HopBesidePostsIT.aHopUpUnderASlabLands` |
 | 2d, up past a ladder | STUCK | Flown | The same unit test; `HopBesidePostsIT.aHopUpPastALadderLandsFromAStraightRunUp` |
 | 2e, back over a start the rule forbids | STUCK | Flown | `PathWalkerHopTest.aHopBesideAPostIsFlownBackOverAStartTheRuleForbids`. Not on a bot: it is a question about the rule, and the flight is that of any hop beside a post |
-| 2c', 3 long and up under a slab, nothing behind the landing | Offered | Not offered | `AStarSearchHopTest.noHopThreeOutAndUpUnderASlabOntoALandingWithNothingBehindIt`, which also pins that 2 long, 3 long under a closed trapdoor, and 3 long with a floor behind stay offered |
+| 2c', 3 long and up under a slab, with nothing behind the landing that catches the body, or more than 3/16 up | Offered | Not offered | `AStarSearchHopTest.aHopThreeOutAndUpUnderASlabNeedsALowRiseAndSomethingBehindItsLanding`, which also pins that 3/16 with a floor behind, 2 long, and 3 long under a closed trapdoor stay offered; `whatCatchesABodyBehindALandingIsTheSameForTheSearchAndTheWalker` |
 | A `PARKOUR` point without a `Hop` | Flown on a guess | Refused | `PathWalkerHopTest.aPathThatDoesNotDescribeItsHopIsRefused`, `aSearchedPathThatDoesNotDescribeItsHopIsNoSilentStuck`; in the log, `PathWalkerIT.aSearchedHopWithNoDescriptionIsToldInTheServerLog` |
 
 **2d from the side lands 94 of 224** (29 of 112 at 2 long, 65 of 112 at 3 long). The human accepted it on 2026-12-27. It is the ladder's, with posts or without, and has its entry in `deferred-work.md`: not a regression to look for.
@@ -239,13 +239,22 @@ The full sweep runs once, on the final code, by the orchestrator.
 | 1/2 | not offered before either | the same | 19 of 55 |
 | 5/8, 3/4 | not offered before either | the same | 0 of 55 each |
 
-- **The rule refuses what no start landed:** 0.70 of rise or less over the take-off and the gap, anything higher than the floor left, and nothing behind the landing, from a step below it to the head's level. 0 of 495 at each pace. 2 long, every rise of these that the search offers lands 55 of 55.
-- **Nothing behind the landing** is where the walker brakes in the air. The first form of the rule left that condition out, and also refused the hops with a floor behind, of which a straight run-up lands 22 of 27 up to 3/16.
-- Those stay offered, as before this story. Out of a turn, and at 1/4, none lands: that is in `deferred-work.md`. **Beside posts it is new:** with a floor behind, the old walker ended `STUCK` on them, the new one flies them, and out of a turn it falls.
+What is behind the landing, off a floor, 27 straight starts and 28 out of a turn, the same at both paces:
+
+| Behind | 1/8 and 3/16 up, each | 1/4 up |
+|---|---|---|
+| A floor, or a wall two blocks high | 22 of 27, 0 of 28 | 0 of 27, 0 of 28 |
+| Water, an open trapdoor (under the landing's level on either side, or at it), a ladder, a door, a cobweb | 0 of 27, 0 of 28 | 0 of 27, 0 of 28 |
+
+- **The rule refuses what no start landed,** at 0.70 of rise or less over the take-off and the gap, onto anything higher than the floor left: every landing with nothing behind it that catches the body, and every rise over 3/16. 2 long, every rise of these that the search offers lands 55 of 55.
+- **What catches the body** is what `PathWalker.fly` looks for before it brakes in the air: a floor, scaffolding or a post, from two blocks under the landing's feet to its head. Water, a panel, a rung, a door or a cobweb is none, and the starts miss as over air. Scaffolding or a post behind was not flown.
+- **Rises over 3/16 the search could offer here,** from the tops and bottoms of every block state of this version: 1/4 only, flown. The law would also reach 9/32, from an end portal frame onto a lily pad under a cocoa, but a lily pad is narrower than its block, which charges the hop 1/16 more, past its reach: asked on a server, it is not offered.
+- The rule had two earlier forms: one refused every landing, the other only one with plain air behind it.
+- **What stays offered falls out of a turn:** up to 3/16, with something behind. It is in `deferred-work.md`. Beside posts the old walker ended `STUCK` on it, the new one flies it: straight, 22 of 27 land.
 - A level hop of 3 there never lands either with air behind it, but the decision is about rises. It is in `deferred-work.md`.
 - A ceiling over the landing alone does not count, since no such row was flown.
 - The misses are of the shipped walker, brake included. Story 8.6 may look again.
-- Old search against new, on 400,000 random worlds (1,600,000 searches) and 12,000,000 small made worlds: the answers differ in 35 and 74 searches, all of which are offered such a hop; no path takes one any more, 3 and 27 did.
+- Old search against new, on 400,000 random worlds (1,600,000 searches) and 12,000,000 small made worlds: the answers differ in 79 and 81 searches, all of which are offered such a hop; no path takes one any more, 4 and 30 did.
 
 ### Lockstep
 
@@ -322,18 +331,27 @@ One independent review, 2026-12-27. It found no change for any path the library'
 | `UndescribedHop` against all `IllegalStateException` | Left: it would change what a null passage does |
 | The wording of AD-6 on the take-off | Left to the human |
 
+The re-review of those fixes, the same day, was clean but for two points:
+
+| Finding | Answer |
+|---|---|
+| "Nothing behind the landing" was plain air for the search, and no floor, scaffolding or post for the walker | Flown with water, open trapdoors, a ladder, a door and a cobweb behind: none lands. The search reads it as the walker does |
+| `getHop`'s Javadoc did not say that a `Hop` built inside it can fail without a word | Said: build it when the path is made |
+
+With it, the coordinator asked to refuse 1/4 with a floor behind, which never landed either. The search did offer it.
+
 Proofs after the review:
 - Seven more changes to the walker, one at a time, each fail a test: the axis ignored in each of the three places and in the width of the line, a point one block off taken for a hop in either half of the post section, the refusal not caught.
 - **Any pillar, told by hand:** in the 12,000,000 made worlds, every hop of 1 to 3 blocks each way with one wall in its row or file and an open column beside it. The old walker finds it in the blocks, the new one is told of it. Both swing round the same one, 6,829,068 in the row and 6,837,439 in the file, and leave the same 5,063,237 alone. No difference.
 - **No search makes a `Hop` of 0:** a check on every hop offered, over those worlds and searches, never failed.
 - A grounded body on an equal diagonal is told off its take-off along x only (`onTakeOff`), so a pillar in the row and one in the file differ there. Older than the story, and the same in the old walker.
-- `Hop`'s refusal is an `IllegalArgumentException`. A path that builds its `Hop` inside `getHop` with a charge of 0 throws it while the walker reads the path, and `tick` takes that one for no path, without a word.
+- `Hop`'s refusal is an `IllegalArgumentException`. A path that builds its `Hop` inside `getHop` with a charge of 0 throws it while the walker reads the path, and `tick` takes that one for no path, without a word. `getHop`'s Javadoc warns of it.
 
 ### Results of the final code
 
 | What | Result |
 |---|---|
-| `:core:test`, `spotlessCheck` in both repositories | Green, 660 tests |
+| `:core:test`, `spotlessCheck` in both repositories | Green, 661 tests |
 | `AStarSearchHopTest` and `PathWalker*Test`; `HopBesidePostsIT` (4) and `PathWalkerIT` (96); `Vi6RouteSweepIT`, the sample | Green, 3 times in a row each |
 | `HopInATurnIT` (3), `LandingCeilingIT` (2), `OneBlockLandingIT` (4), `PathFinderIT` (69) | Green, once |
 | `ParkourReachIT` with `-Pnekotine.measurePhysics` (7) | Green, once. `near-panel-far-1`, now a plain gap, is still flown, not refused: short at a walk, landed at a sprint |
