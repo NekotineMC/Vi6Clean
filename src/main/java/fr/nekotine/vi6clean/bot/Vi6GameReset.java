@@ -24,17 +24,14 @@ public final class Vi6GameReset {
 	}
 
 	/**
-	 * {@link #clearBots()}, then clears the KoTH override and reloads
-	 * {@code config.yml} (undoing in-memory duration changes). The test hooks'
-	 * reset.
+	 * {@link #clearBots()}, then reloads {@code config.yml} (undoing in-memory
+	 * changes). The test hooks' reset.
 	 *
 	 * @throws IllegalStateException
 	 *             off the main thread
 	 */
 	public static void reset() {
 		clearBots();
-		var game = Ioc.resolve(Vi6Game.class);
-		game.setForcedKoths(null);
 		Ioc.resolve(ConfigManager.class).tryLoad();
 	}
 
@@ -43,8 +40,7 @@ public final class Vi6GameReset {
 	 * deletes their saved files), forgets their Vi6 brains, goes back to the lobby
 	 * and resets the game scoreboard entries of the removed bots. Humans stay in
 	 * the game, unready, so the bots' quits cannot start a game for the humans
-	 * left; the live config and the KoTH override are kept. The reset of the run
-	 * and stop commands.
+	 * left; the live config is kept. The reset of the run and stop commands.
 	 *
 	 * @return the names of the bots removed, in roster order
 	 *

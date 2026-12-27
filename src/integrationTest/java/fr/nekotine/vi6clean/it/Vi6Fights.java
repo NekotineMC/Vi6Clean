@@ -85,7 +85,7 @@ final class Vi6Fights {
 		var guard = bots.getFirst();
 		var thiefBots = bots.subList(1, bots.size());
 		Vi6TestHooks.putOnTeams(List.of(guard.player()), thiefBots.stream().map(Bot::player).toList());
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		PaperServer.onMain(() -> {
 			var config = Ioc.resolve(ConfigManager.class).getConfig().game().infiltration();
 			config.lostDuration(Duration.ofSeconds(300));

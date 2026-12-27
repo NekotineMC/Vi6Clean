@@ -212,7 +212,7 @@ class Vi6BotRunIT {
 		Vi6TestHooks.reset();
 		var hooks = Vi6TestHooks.spawnBots(2);
 		Vi6TestHooks.putOnTeams(List.of(hooks.get(0).player()), List.of(hooks.get(1).player()));
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		Vi6TestHooks.goToPreparation();
 		try (var capture = new LogCapture()) {
 			assertEquals(List.of("Run refusé: la partie n'est pas dans le lobby"), run("bot run 4"));

@@ -90,7 +90,7 @@ class Vi6NodeBudgetIT {
 		Vi6TestHooks.reset();
 		var bots = Vi6TestHooks.spawnBots(2);
 		Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(bots.get(1).player()));
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		var spawn = PaperServer.onMain(Vi6MapSpots::spawnWithEntranceAndExit);
 		Vi6TestHooks.goToInfiltration(spawn);
 	}

@@ -210,7 +210,7 @@ class Vi6SpawnSelectIT {
 			game().removePlayer(outsider.player());
 			return null;
 		});
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		if (preparation) {
 			Vi6TestHooks.goToPreparation();
 		}

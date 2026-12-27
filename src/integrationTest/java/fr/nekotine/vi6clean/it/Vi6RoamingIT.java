@@ -171,7 +171,7 @@ class Vi6RoamingIT {
 		var guards = List.of(bots.get(0), bots.get(1));
 		var thieves = List.of(bots.get(2), bots.get(3));
 		Vi6TestHooks.putOnTeams(guards.stream().map(Bot::player).toList(), thieves.stream().map(Bot::player).toList());
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		var tracks = PaperServer.onMain(() -> {
 			var result = new LinkedHashMap<Bot, Track>();
 			for (var bot : bots) {
@@ -232,7 +232,7 @@ class Vi6RoamingIT {
 		var bots = Vi6TestHooks.spawnBots(2);
 		var guard = bots.get(0);
 		Vi6TestHooks.putOnTeams(List.of(guard.player()), List.of(bots.get(1).player()));
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		var brain = PaperServer.onMain(() -> {
 			var roaming = vi6Bots().roamingBrain();
 			vi6Bots().setBrain(guard, new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, roaming));
@@ -261,7 +261,7 @@ class Vi6RoamingIT {
 		var bots = Vi6TestHooks.spawnBots(2);
 		var guard = bots.get(0);
 		Vi6TestHooks.putOnTeams(List.of(guard.player()), List.of(bots.get(1).player()));
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		Vi6TestHooks.goToInfiltration(PaperServer.onMain(Vi6MapSpots::spawnWithEntranceAndExit));
 		var calls = new AtomicInteger();
 		PathFinder failing = (_, _, _) -> {

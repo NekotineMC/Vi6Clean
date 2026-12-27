@@ -29,7 +29,6 @@ import fr.nekotine.vi6clean.bot.Vi6Bots;
 import fr.nekotine.vi6clean.bot.Vi6GameReset;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.game.Vi6Game;
-import fr.nekotine.vi6clean.game.Vi6Game.ForcedKoth;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInfiltration;
 import fr.nekotine.vi6clean.game.phase.Vi6PhasePreparation;
 import fr.nekotine.vi6clean.map.ThiefSpawn;
@@ -229,13 +228,10 @@ public final class Vi6TestHooks {
 		PaperServer.awaitTicks(ACK_TICKS);
 	}
 
-	/**
-	 * Spawns exactly these KoTHs, with these effects, in the next map phases (none
-	 * for no argument), until {@link #reset()}.
-	 */
-	public static void forceKoths(ForcedKoth... koths) throws Exception {
+	/** Spawns no KoTH in the next map phases, until {@link #reset()}. */
+	public static void noKoths() throws Exception {
 		PaperServer.onMain(() -> {
-			game().setForcedKoths(List.of(koths));
+			Ioc.resolve(ConfigManager.class).getConfig().game().map().koth().limit(0);
 			return null;
 		});
 	}
@@ -385,7 +381,7 @@ public final class Vi6TestHooks {
 			return null;
 		});
 		shortLobbyReadyDelay();
-		forceKoths();
+		noKoths();
 	}
 
 	/**

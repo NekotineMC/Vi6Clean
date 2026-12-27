@@ -37,7 +37,7 @@ class Vi6LeaveCompletionIT {
 		Vi6TestHooks.reset();
 		var bots = Vi6TestHooks.spawnBots(3);
 		Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(bots.get(1).player(), bots.get(2).player()));
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		try (var capture = new LogCapture()) {
 			PaperServer.onMain(() -> {
 				var wrapping = Ioc.resolve(WrappingModule.class);
@@ -60,7 +60,7 @@ class Vi6LeaveCompletionIT {
 		Vi6TestHooks.reset();
 		var bots = Vi6TestHooks.spawnBots(3);
 		Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(bots.get(1).player(), bots.get(2).player()));
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		Vi6TestHooks.goToPreparation();
 		try (var capture = new LogCapture()) {
 			PaperServer.onMain(() -> {
@@ -85,7 +85,7 @@ class Vi6LeaveCompletionIT {
 		Vi6TestHooks.reset();
 		var bots = Vi6TestHooks.spawnBots(3);
 		Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(bots.get(1).player(), bots.get(2).player()));
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		try (var capture = new LogCapture()) {
 			PaperServer.onMain(() -> {
 				var wrapping = Ioc.resolve(WrappingModule.class);
@@ -114,7 +114,7 @@ class Vi6LeaveCompletionIT {
 		Vi6TestHooks.reset();
 		var bots = Vi6TestHooks.spawnBots(2);
 		Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(bots.get(1).player()));
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		try (var capture = new LogCapture()) {
 			PaperServer.onMain(() -> {
 				Ioc.resolve(WrappingModule.class).getWrapper(bots.get(0).player(), LobbyPhasePlayerWrapper.class)
