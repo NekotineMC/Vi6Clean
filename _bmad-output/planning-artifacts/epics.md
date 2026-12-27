@@ -2455,7 +2455,9 @@ So that the suite is shorter and shows its real tests.
 
 ### Story 9.13: A bot's keys are one record
 
-**Items:** [11](../refactors/11-keys-for-this-tick.md). **Runs after** Story 9.14 (swapped 2026-12-27, while AD-4 waits for the human). **Last in the epic**.
+**Items:** [11](../refactors/11-keys-for-this-tick.md). **Runs after** Story 9.14 (swapped 2026-12-27) and Story 8.6 (both change `PathWalker`). **Last in the epic**.
+
+**Decided by the human, 2026-12-27:** AD-4's Movement row becomes "the movement keys of a tick, written whole: heading (yaw), forward/back, strafe, jump, sneak, sprint. A key left out is released". The eight movement setters of `BodyControls` become one `setMovement(MovementKeys)`, a breaking change; `Bot` keeps its single setters and gains `setMovement`. The same pull request corrects AD-6: "what follows from its own line, such as whether that line meets the pillar, and from the edges of the plate it leaves, stays its question".
 
 As a maintainer,
 I want the movement keys of a tick in one record,
