@@ -23,6 +23,7 @@ import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathRule;
 import fr.nekotine.core.navigation.PathWalker;
 import fr.nekotine.core.navigation.WalkStatus;
+import fr.nekotine.core.util.MathUtil;
 import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.game.Vi6Game;
@@ -425,7 +426,8 @@ public class RoamingBrain implements BotBrain {
 			// A fallback spot outside the box: walk on through the face it shares with the
 			// box, real keys only
 			stopWalk(walker);
-			bot.setHeading(headingTo(spot.location(), spot.through()));
+			bot.setHeading(MathUtil.yaw(spot.through().getBlockX() - spot.location().getBlockX(),
+					spot.through().getBlockZ() - spot.location().getBlockZ()));
 			bot.setForward(true);
 			activity = new Pushing(leaving, PUSH_THROUGH_TICKS);
 			status = null;
@@ -533,16 +535,6 @@ public class RoamingBrain implements BotBrain {
 	private void releasePush(Bot bot) {
 		bot.setForward(false);
 		bot.setHeading(null);
-	}
-
-	/**
-	 * @return the movement yaw, in degrees (Minecraft convention), that walks from
-	 *         {@code from}'s block column to {@code to}'s
-	 */
-	private static float headingTo(Location from, Location to) {
-		var dx = to.getBlockX() - from.getBlockX();
-		var dz = to.getBlockZ() - from.getBlockZ();
-		return (float) Math.toDegrees(Math.atan2(-dx, dz));
 	}
 
 	private static PathRule rule(Mode mode, Vi6Map map) {
