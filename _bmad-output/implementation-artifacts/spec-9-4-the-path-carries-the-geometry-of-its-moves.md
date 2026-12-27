@@ -17,12 +17,16 @@ context: []
 
 **Non-goals:** new moves or fixes to moves, the shape of `Track` (Story 9.5), the shape of `AStarSearch` (Story 8.5), removing a jump type, plain paths (Story 9.6).
 
-## Waits for the human
+## Decided by the human, 2026-12-27
 
-- **AD-6.** Proposed sentence, after the one on hints: "A hint may carry the geometry of its move (for a hop: its reach, its apex, its take-off, the band it lands in, the pillar it swings round). A walker that has it does not look for it in the blocks again; what follows from its own line, such as whether that line meets the pillar, stays its question. A path that names a parkour hop gives its geometry."
-- **A `PARKOUR` point without a description is refused.** Suggested: with `IllegalStateException`, since `PathWalker.tick` catches `IllegalArgumentException` when it adopts a searched path and ends STUCK without a word.
+The human accepted every proposed answer.
 
-Neither is written into the architecture or built in part 1.
+1. **AD-6** gets, after its sentence on hints: "A hint may carry the geometry of its move (for a hop: its reach, its apex, its take-off, the band it lands in, the pillar it swings round). A walker that has it does not look for it in the blocks again; what follows from its own line, such as whether that line meets the pillar, stays its question. A path that names a parkour hop gives its geometry."
+2. **A `PARKOUR` point without a description** is refused, with an error that reaches the log: `IllegalStateException`, since `PathWalker.tick` catches `IllegalArgumentException` at adoption and ends STUCK without a word.
+3. **1b** keeps today's flight. The air brake is fixed later, in a story of its own.
+4. **2a, 2b, 2c, 2d, 2e:** the walker follows the path. Bots try these hops, which they refuse today; no path of the map takes one.
+5. **2c':** the search stops offering that hop, in its own commit, before the switch.
+6. **4, a block that changes between the search and the adoption:** accepted, as for the path's points.
 
 ## Settled
 
@@ -59,6 +63,22 @@ Open entries of `deferred-work.md` that name `PathWalker`, `AStarSearch` or `Hin
 | 8-4: no test of a carpeted panel beside a plate or a post in front of the walker | A test of the shared block reading |
 | 8-4: a leap off rungs onto stairs is judged by their lowest top | A fix to a move |
 | 8-3: a bot whose searches all fail says nothing | No path, so no hop |
+
+## Tasks of part 2
+
+1. **2c' first, alone:** the search no longer offers a 3-long hop up under a slab at the landing's head level, posts or not. As narrow as the measurements allow: state the rule and the measured rows behind it. The answers for the 45,320 pairs do not change; on random worlds only such hops disappear.
+2. **AD-6** in `ARCHITECTURE-SPINE.md`.
+3. **Fixtures** (item 49): `PathWalkerHopTest.Parkour` and every other `HintedPathResult` of the tests (`Vi6RouteSweepIT.Rest`, `ParkourReachIT`'s path) give or forward the `Hop`. Rows that test the guessing move to `AStarSearchHopTest` or go, each with a line here saying where its case is covered. Rows on plain points do not change.
+4. **Switch:** `readTrack` takes the reach, the apex, the band and the pillar from the `Hop`. The pillar is swung round only if the walker's own line meets its column, and not when the open column is the landing itself and the hop has a band (1b).
+5. **Delete:** the pillar search, the ceiling loop, `capped`, the `landing` case of the post section, `unflyable`, and the three `parkour*` methods. The "no charge" branch of `tick` stays for plain gaps and `GAP_JUMP`.
+6. **Proof of no second guess:** a test adopts a hinted hop with a block reader that fails if asked about the pillar, the ceiling or the landing's posts.
+7. **The sweep's report** names the parts of each hop (pillar, ceiling, band, plate) in `*-moves.txt`.
+8. **Leaf and post bands on hinted paths** (item 01, step 5): done only if the comparison shows they agree; otherwise this says why they stay in the walker.
+
+### Proof of part 2
+
+- Old and new walker in lockstep on one body, as in Story 7.27, over the sweep's walks and the hop courses: same keys, look, aim and status on every tick, but for the hops of the decisions above.
+- `*-traces.txt` of the full sweep the same as the baseline, byte for byte, and the known failures unchanged.
 
 ## Part 1, done
 
