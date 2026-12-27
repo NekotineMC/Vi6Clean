@@ -2,7 +2,7 @@
 title: "The adopter guide matches the shipped bots API"
 type: 'docs'
 created: '2026-12-27'
-status: 'review'
+status: 'done'
 context: []
 ---
 
