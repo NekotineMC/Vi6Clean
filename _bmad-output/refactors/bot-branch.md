@@ -42,7 +42,7 @@ The safety net has holes. Close them before you change the walker.
 
 | Order | Item | Start when | Done |
 |---|---|---|---|
-| 1 | [01](01-path-carries-move-geometry.md) The path carries the geometry of its moves (with [76](76-pin-the-hop-records.md) first, and [49](49-walker-tests-with-real-moves.md)) | 74, 78 and 79 merged | [ ] |
+| 1 | [01](01-path-carries-move-geometry.md) The path carries the geometry of its moves (with [76](76-pin-the-hop-records.md) first, and [49](49-walker-tests-with-real-moves.md)) | 74, 78 and 79 merged | [x] |
 | 2 | [02](02-track-as-a-list-of-points.md) `Track` becomes a list of points | 01 merged | [ ] |
 | 3 | [03](03-plain-paths-read-in-one-place.md) Plain paths are read in one place | 02 merged | [ ] |
 | 4 | [10](10-one-search-entry-point.md) One way to start a search | 03 merged | [ ] |

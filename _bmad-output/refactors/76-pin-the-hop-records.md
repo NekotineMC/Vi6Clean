@@ -1,6 +1,6 @@
 # 76. Pin what a hop records, before changing it
 
-- **Status:** First commits of [01](01-path-carries-move-geometry.md)
+- **Status:** Done 2026-12-27, Story 9.4
 - **Scope:** bot branch, NekotineCore `core`, tests
 - **Effort:** medium. **Risk:** very low
 - **Depends on:** nothing

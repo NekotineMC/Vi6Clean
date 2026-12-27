@@ -34,7 +34,7 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 
 | # | Refactor | Status | Effort |
 |---|---|---|---|
-| [01](01-path-carries-move-geometry.md) | The path carries the geometry of its moves | **Ready, first** | Large |
+| [01](01-path-carries-move-geometry.md) | The path carries the geometry of its moves | Done, Story 9.4 | Large |
 | [02](02-track-as-a-list-of-points.md) | `Track` becomes a list of points | **Ready after 01** | Medium |
 | [03](03-plain-paths-read-in-one-place.md) | Plain paths are read in one place | Ready after 02, reworked | Small to medium |
 | [04](04-remove-unused-jumps-rejected.md) | Remove the jump types the map does not need | Rejected |  |
@@ -68,7 +68,7 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 | [78](78-checks-that-can-be-skipped.md) | Tests that can pass without checking anything | Done, Story 9.1 | Small |
 | [79](79-split-the-large-tests.md) | Split the largest test files | Done, Story 9.2 | Medium |
 | [80](80-search-prices-tested-twice.md) | The search's prices are tested in two suites | Done, Story 9.3 | Small |
-| [49](49-walker-tests-with-real-moves.md) | Walker tests describe real moves | In 01 | Medium |
+| [49](49-walker-tests-with-real-moves.md) | Walker tests describe real moves | Done, Story 9.4 | Medium |
 | [50](50-measurements-on-request.md) | Physics measurements run only on request | Done, Story 9.12 | Small |
 | [51](51-route-sweep-as-reference.md) | The route sweep is the reference for every movement refactor | Habit |  |
 | [52](52-test-names-and-helpers.md) | Tests that can be read without the story | Habit |  |
