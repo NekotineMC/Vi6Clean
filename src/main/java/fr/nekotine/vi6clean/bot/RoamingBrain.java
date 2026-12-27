@@ -427,10 +427,9 @@ public class RoamingBrain implements BotBrain {
 			// A fallback spot outside the box: walk on through the face it shares with the
 			// box, real keys only
 			stopWalk(walker);
-			bot.setMovement(MovementKeys.NONE
-					.withHeading(MathUtil.yaw(spot.through().getBlockX() - spot.location().getBlockX(),
-							spot.through().getBlockZ() - spot.location().getBlockZ()))
-					.withForward(true));
+			bot.setMovement(
+					MovementKeys.NONE.withHeading(MathUtil.yaw(spot.through().getBlockX() - spot.location().getBlockX(),
+							spot.through().getBlockZ() - spot.location().getBlockZ())).withForward(true));
 			activity = new Pushing(leaving, PUSH_THROUGH_TICKS);
 			status = null;
 			return;
