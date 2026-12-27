@@ -31,6 +31,79 @@ context: []
 - `*-traces.txt` and `*-moves.txt` of the full sweep the same as the baseline, byte for byte.
 - No test is edited. None names `Track`.
 
+## What a point is now
+
+`Track` is `source`, `world`, `reaches` and a list of `Point`. All types are private and nested in `PathWalker`.
+
+| Part of `Point` | Says | When there is none |
+|---|---|---|
+| `x`, `y`, `z` | The block of the body's feet | |
+| `aimX`, `aimZ` | Where the body aims | |
+| `band` (`Hop.Band`) | Where the body's centre must be to reach the point, past a post or on a plate. It aims at the middle | Anywhere in the block; the body aims at the centre |
+| `plate` (`acrossX`, `from`, `to`, `aimedAt`) | The leaf's plate it stands on, with its own ends, and whether the body aims at it | The point is on no plate |
+| `sneak`, `climb`, `drop` | How the body takes the point | |
+| `hop` (`Hop`) | What the path says of its parkour hop | The path names no hop |
+| `gap` (`diagonal`, `seam`, `pillar`) | How the body leaps to it: off both axes or not, where it presses jump, what it swings round | The body does not leap to it |
+
+- **`leaves` and `plates`** were "aims at the plate" and "is on a plate". They are `point.aimsAtPlate()` and `point.plate() != null`. Where posts took over the aim, `aimedAt` is false and the plate keeps its ends, which the seam needs.
+- **`Hop.Band` serves** for posts and leaves: an axis and two ends. A landing's band goes from the path into its point as it is. The walker had its own axis, `alongX`, the opposite of `Hop.Band`'s `acrossX`. Only `acrossX` is left.
+- **The reading** keeps positions, hops, leaps, plates and bands in local variables while posts share their room with their neighbours, then makes each point once, after the one before it.
+- `shared(a, b)`, the common part of two bands, replaces the same comparison written three times.
+- A move names the point it leaves `from` and the one it goes to `to`.
+
+| | Before | After |
+|---|---|---|
+| Components of `Track` | 21, 18 of them arrays | 4 |
+| Components of `Point`, `Plate`, `Gap` | | 12, 4, 3 |
+| Lines of `PathWalker.java` | 2979 | 2999 |
+| Lines of `readTrack` | 276 | 265 |
+
+The file is 20 lines longer: the Javadoc of three small types, and lines that name the points.
+
+## Proofs
+
+Old is the walker of `bot`, new is this one. In lockstep both read the same body, and every key, look, click, search, status, path and thrown error of each call is compared.
+
+| What | Result |
+|---|---|
+| Lockstep, the 661 unit tests of `core` | 3,009 calls, no difference |
+| Lockstep, `PathWalkerIT`, `HopInATurnIT`, `LandingCeilingIT`, `OneBlockLandingIT`, `HopBesidePostsIT` and the throwaway hop courses of Story 9.4 | 413,334 calls, no difference |
+| Lockstep, the sweep's sample and `Vi6ParkourIT` | 18,245 calls, no difference |
+| Old and new reading of the same path, part by part, on 1,060,000 random worlds, each path with its hints and as a plain one, from three body places | 7,440,000 readings, 19,274,796 points, no difference. 2,662,383 points have a band, 1,572,624 a plate (40,671 not aimed at), 2,558,409 a gap, 73,629 a pillar, 46,935 a seam pressed early |
+| The sweep's sample against `baseline-9-5` | Its five files are the same, byte for byte |
+| `:core:test` | 661 green after each of the three commits; 1.0 s before and after |
+| `PathWalkerIT` 96, `HopInATurnIT` 3, `LandingCeilingIT` 2, `OneBlockLandingIT` 4, `HopBesidePostsIT` 4 | Green |
+| `ParkourReachIT` with `-Pnekotine.measurePhysics` | Green, 7 tests |
+| `Vi6NodeBudgetIT`, three runs each, in turn | 5.1 to 5.2 s with the new walker, 5.1 to 5.3 s with the old one. It times searches only and never walks |
+
+No test is edited.
+
+**Nothing new is allocated in `tick`:** by reading, the diff adds no `new` outside `readTrack` and the two helpers it calls (`shared`, `besidePosts`), and the loops over points go by index, so they make no iterator.
+
+## Departures
+
+- **`hop` stays on the point, not in `gap`.** A path of another maker may name a parkour hop to the next block along an axis, which is no leap. Today the walker does not climb such a point as a bank, and that stays.
+- `isGap`, `isDrop` and `isDiagonal` are `gap != null`, `drop` and `gap.diagonal()`, worked out with the track. `needsGround()` combines two of them when asked.
+- `reached` and `lineMayPass` keep an index: they look at the point before. `distanceTo`, `horizontalDistanceTo` and `inBand` moved onto the point.
+
+## Not checked
+
+- The full sweep and the full suites: the orchestrator runs them once, on the final code.
+- Allocation was read, not measured.
+
 ## Open work
 
-List the entries of `deferred-work.md` that name `PathWalker`, each a non-goal.
+Open entries of `deferred-work.md` that concern `PathWalker`, all non-goals:
+
+| Entry (source spec) | Why not here |
+|---|---|
+| 7-16: `ThiefBrain.walkFlee` does not use `rewalkTo` | Vi6's brain |
+| 7-22: a body that can no longer sprint takes a hop one up that only a sprint makes | A fix to a move |
+| 7-23: a body coasts after `ARRIVED` | A fix to a move |
+| Epic 7 retro: 26 movement limits with no known map case | Closed as known limits |
+| 8-3: a bot whose searches all fail says nothing | No path, so no track |
+| 8-4: no test of a carpeted panel beside a plate or a post in front of the walker | A test of the shared block reading |
+| 9-4: the brake in the air drops a diagonal landing beside posts short | Story 8.6 |
+| 9-4: hops that often miss (past a ladder, under a slab or a trapdoor) | Fixes to moves or to the search |
+| 9-4: a rule that returns a null passage leaves a strayed walk WALKING | A fix; the order of `tick` does not change here |
+| 9-4: `OneBlockLandingIT.aSprintLandsStraightHops` failed once | Not explained yet; the class ran here, see the proofs |
