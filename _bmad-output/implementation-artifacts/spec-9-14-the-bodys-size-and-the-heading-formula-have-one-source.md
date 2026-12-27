@@ -2,7 +2,7 @@
 title: "The body's size and the heading formula have one source"
 type: 'refactor'
 created: '2026-12-27'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -41,3 +41,7 @@ One independent reviewer: no behaviour change, compared bit for bit over the edg
 | Finding | Outcome |
 |---|---|
 | `RoamingBrain` kept its own yaw line because 180 and -180 would move a body differently: false, they do not | Checked in the server's code. It uses `MathUtil.yaw`, and its helper, called once, is gone |
+
+## Full checks, once, on the final code
+
+2026-12-27, on freshly staged servers. NekotineCore: `gradlew build` green, 664 unit tests; whole integration suite with `-Pnekotine.measurePhysics` green, 309 tests, none skipped. Vi6Clean: `gradlew build` green, 122 unit tests; whole integration suite with the full sweep green, 228 tests, none skipped. All ten reports of the sweep are the same as before, byte for byte.
