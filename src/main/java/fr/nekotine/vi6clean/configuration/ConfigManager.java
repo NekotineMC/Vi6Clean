@@ -22,9 +22,6 @@ public class ConfigManager implements IPluginModule {
 
 	private volatile Vi6Config config = new Vi6Config();
 
-	// The durations as last loaded or defaulted, to tell test overrides apart
-	private volatile DurationSnapshot loadedDurations = DurationSnapshot.of(config);
-
 	public ConfigManager() {
 		var plugin = Ioc.resolve(JavaPlugin.class);
 		configPath = plugin.getDataPath().resolve("config.yml");
@@ -40,12 +37,12 @@ public class ConfigManager implements IPluginModule {
 				for (var warning : DurationRules.resetInvalidDurations(loaded)) {
 					logger.warn(warning);
 				}
-				use(loaded);
+				config = loaded;
 			} catch (ConfigurateException e) {
 				logger.warn(
 						"Une erreur est survenue lors du chargement de la configuration, les valeurs par défaut vont être utilisées",
 						e);
-				use(new Vi6Config());
+				config = new Vi6Config();
 			}
 			logger.info("Configuration rechargée");
 		}
@@ -80,7 +77,7 @@ public class ConfigManager implements IPluginModule {
 			// Override configuration if specified
 			if (config.override_config()) {
 				saveDefaults();
-				use(new Vi6Config());
+				config = new Vi6Config();
 				logger.info(
 						"Configuration écrasée avec les valeurs par défaut du plugin (comme spécifié par \"override-config\")");
 			}
@@ -93,20 +90,6 @@ public class ConfigManager implements IPluginModule {
 
 	public Vi6Config getConfig() {
 		return config;
-	}
-
-	/**
-	 * @return the phase durations that differ from the ones last loaded or
-	 *         defaulted (changed through the setters, as tests do), described for a
-	 *         log line, or an empty string when none do
-	 */
-	public String describeDurationChanges() {
-		return loadedDurations.describeChanges(DurationSnapshot.of(config));
-	}
-
-	private void use(Vi6Config loaded) {
-		loadedDurations = DurationSnapshot.of(loaded);
-		config = loaded;
 	}
 
 	@Override

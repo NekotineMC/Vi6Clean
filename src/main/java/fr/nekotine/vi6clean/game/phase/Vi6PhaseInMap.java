@@ -153,7 +153,6 @@ public class Vi6PhaseInMap extends CollectionPhase<Vi6PhaseGlobal, Player> imple
 		var metadata = mapModule.getMapMetadata(mapName);
 		map = mapModule.getContent(metadata, Vi6Map.class);
 		Objects.requireNonNull(map, "La map n'a pas pus etre chargee");
-		warnIfOverridden();
 		var world = game.getWorld();
 		world.setTime(DayTime.MIDNIGHT);
 		world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
@@ -270,21 +269,6 @@ public class Vi6PhaseInMap extends CollectionPhase<Vi6PhaseGlobal, Player> imple
 		Ioc.resolve(Majordom.class).enable();
 
 		game.getPlayerList().forEach(p -> p.setLevel(0));
-	}
-
-	/**
-	 * Logs one warning when phase durations were changed since {@code config.yml}
-	 * was loaded, so a round played with them by mistake shows in the log.
-	 */
-	private void warnIfOverridden() {
-		var overrides = new LinkedList<String>();
-		var durations = Ioc.resolve(ConfigManager.class).describeDurationChanges();
-		if (!durations.isEmpty()) {
-			overrides.add("durations changed since load: " + durations);
-		}
-		if (!overrides.isEmpty()) {
-			logger.warn("Map phase started with test overrides active: " + String.join("; ", overrides));
-		}
 	}
 
 	@Override

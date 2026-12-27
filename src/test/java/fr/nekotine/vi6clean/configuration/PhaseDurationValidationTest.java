@@ -154,8 +154,7 @@ class PhaseDurationValidationTest {
 		for (int i = 0; i < keys.size(); i++) {
 			assertTrue(warnings.get(i).contains(keys.get(i)), "warning " + i + ": " + warnings.get(i));
 		}
-		var defaults = new Vi6Config();
-		assertEquals(DurationSnapshot.of(defaults), DurationSnapshot.of(config), "not every key defaulted");
+		assertEquals(durations(new Vi6Config()), durations(config), "not every key defaulted");
 	}
 
 	@Test
@@ -163,14 +162,10 @@ class PhaseDurationValidationTest {
 		assertEquals(List.of(), DurationRules.resetInvalidDurations(new Vi6Config()));
 	}
 
-	@Test
-	void snapshotDescribesOnlyChangedDurations() {
-		var config = new Vi6Config();
-		var loaded = DurationSnapshot.of(config);
-		assertEquals("", loaded.describeChanges(DurationSnapshot.of(config)));
-		config.game().infiltration().lostDuration(Duration.ofSeconds(3));
-		assertEquals("game.infiltration.lost-duration-seconds 240.0s -> 3.0s",
-				loaded.describeChanges(DurationSnapshot.of(config)));
+	private static List<Duration> durations(Vi6Config config) {
+		var infiltration = config.game().infiltration();
+		return List.of(config.game().preparation().duration(), infiltration.lostDuration(),
+				infiltration.delayBetweenCapture(), infiltration.delayBeforeEscape(), infiltration.endSpectatorTime());
 	}
 
 	private static Vi6Config load(String yaml) throws Exception {

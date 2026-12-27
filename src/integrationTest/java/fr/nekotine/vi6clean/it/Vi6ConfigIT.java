@@ -129,8 +129,6 @@ class Vi6ConfigIT {
 				assertEquals(Duration.ofSeconds(123),
 						loader(path).load().get(Vi6Config.class).game().preparation().duration(),
 						"setup() with override-config: false rewrote config.yml");
-				assertEquals("", manager.describeDurationChanges(),
-						"setup() with override-config: false left a snapshot other than the loaded file");
 				// A tool handler built after setup(), as at boot, keeps its server value
 				assertEquals(1, new AbyssalRelicHandler().getPrice(),
 						"tool abyssal_relic: override-config: false, the stale server price was overridden");
@@ -148,7 +146,7 @@ class Vi6ConfigIT {
 	}
 
 	@Test
-	void setupWithOverrideTrueRestoresDefaultsAndDurationSnapshot() throws Exception {
+	void setupWithOverrideTrueRestoresDefaults() throws Exception {
 		PaperServer.onMain(() -> {
 			var manager = Ioc.resolve(ConfigManager.class);
 			var plugin = Ioc.resolve(JavaPlugin.class);
@@ -169,9 +167,6 @@ class Vi6ConfigIT {
 						"setup() with override-config: true kept the server value");
 				assertEquals(defaults, loader(path).load().get(Vi6Config.class).game().preparation().duration(),
 						"setup() with override-config: true did not rewrite config.yml");
-				// The snapshot must follow the defaults, or every map phase logs an override
-				assertEquals("", manager.describeDurationChanges(),
-						"setup() with override-config: true left the snapshot of the overwritten file");
 				assertEquals(jarPrice, new AbyssalRelicHandler().getPrice(),
 						"tool abyssal_relic: override-config: true kept the stale server price");
 			} finally {
