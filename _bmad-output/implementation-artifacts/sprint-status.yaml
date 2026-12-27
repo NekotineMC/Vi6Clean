@@ -135,7 +135,7 @@ development_status:
   9-2-the-largest-test-files-are-split: done
   9-3-path-prices-are-tested-once: done
   9-4-the-path-carries-the-geometry-of-its-moves: done
-  9-5-the-walker-follows-a-list-of-points: in-progress
+  9-5-the-walker-follows-a-list-of-points: review
   9-6-plain-paths-are-read-in-one-place: backlog
   9-7-the-search-has-one-entry-point: backlog
   9-8-the-movement-physics-have-their-own-package: backlog
