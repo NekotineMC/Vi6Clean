@@ -2,7 +2,7 @@
 title: 'The path carries the geometry of its moves'
 type: 'refactor'
 created: '2026-12-25'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -357,6 +357,14 @@ Proofs after the review:
 | `ParkourReachIT` with `-Pnekotine.measurePhysics` (7) | Green, once. `near-panel-far-1`, now a plain gap, is still flown, not refused: short at a walk, landed at a sprint |
 | `Vi6NodeBudgetIT`, `Vi6ParkourIT` | Green, once |
 
+### Full checks
+
+| Repository | Result, 2026-12-27 |
+|---|---|
+| NekotineCore | `gradlew build` green, 661 unit tests; whole integration suite with `-Pnekotine.measurePhysics` green, 308 tests, none skipped. It was the fourth run: the first three failed on the two points below |
+| Vi6Clean | `gradlew build` green, 122 unit tests; whole integration suite with the full sweep green, 228 tests, none skipped. After it only test files of NekotineCore changed |
+| Full sweep against the baseline | `full-traces.txt` (90,686 lines), failed walks, summary and known failures the same, byte for byte, and so the sample's. `*-moves.txt` is the same once the new parts are taken off (29 and 14 lines have one) |
+
 ### A test fault found by the full run, and settled
 
 `PathFinderIT.atWalkingPaceOnlyAOneBlockGapIsJumped` failed in the first full run of NekotineCore, and again with `aFenceGateOnALedgeStillBlocks` in the second. Neither the search nor the walker was wrong.
@@ -379,7 +387,6 @@ Proofs after the review:
 
 ### Not checked in part 2
 
-- The full suites and the full sweep.
 - 2d out of a turn has no committed test: it misses often, by the ladder, and a rate is no assertion.
 - 2e on a bot.
 - That the lockstep covers a hop with a changed block (kind 4): the harness reads the same world twice.
