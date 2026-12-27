@@ -45,6 +45,7 @@ import com.destroystokyo.paper.entity.Pathfinder.PathResult;
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.bot.BotTickEvent;
 import fr.nekotine.core.navigation.HintedPathResult;
+import fr.nekotine.core.navigation.Hop;
 import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.PathMove;
@@ -675,18 +676,8 @@ class Vi6RouteSweepIT {
 		}
 
 		@Override
-		public double parkourCharged(int index) {
-			return path.parkourCharged(from + index);
-		}
-
-		@Override
-		public double parkourApex(int index) {
-			return path.parkourApex(from + index);
-		}
-
-		@Override
-		public int parkourTakeOff(int index) {
-			return path.parkourTakeOff(from + index);
+		public Hop getHop(int index) {
+			return index == 0 ? null : path.getHop(from + index);
 		}
 	}
 }
