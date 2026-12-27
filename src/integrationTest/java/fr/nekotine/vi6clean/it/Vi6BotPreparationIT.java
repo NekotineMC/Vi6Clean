@@ -199,7 +199,7 @@ class Vi6BotPreparationIT {
 		guards = List.of(bots.get(0), bots.get(1));
 		thieves = List.of(bots.get(2), bots.get(3));
 		Vi6TestHooks.putOnTeams(guards.stream().map(Bot::player).toList(), thieves.stream().map(Bot::player).toList());
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		// Brains are installed after: a lobby brain would ready up the lobby
 		Vi6TestHooks.goToPreparation();
 	}

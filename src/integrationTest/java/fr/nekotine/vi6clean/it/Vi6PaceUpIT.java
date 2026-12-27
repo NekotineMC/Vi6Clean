@@ -1340,7 +1340,7 @@ class Vi6PaceUpIT {
 			var bots = Vi6TestHooks.spawnBots(2);
 			var thief = bots.get(1);
 			Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(thief.player()));
-			Vi6TestHooks.forceKoths();
+			Vi6TestHooks.noKoths();
 			PaperServer.onMain(() -> {
 				roamOnly(Ioc.resolve(ConfigManager.class).getConfig().game().infiltration());
 				return null;

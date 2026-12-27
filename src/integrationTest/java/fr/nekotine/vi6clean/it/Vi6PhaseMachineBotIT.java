@@ -43,7 +43,6 @@ import fr.nekotine.vi6clean.bot.Vi6Run;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.constant.Vi6Team;
-import fr.nekotine.vi6clean.game.Vi6Game.ForcedKoth;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInfiltration;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseLobby;
@@ -51,6 +50,7 @@ import fr.nekotine.vi6clean.game.phase.Vi6PhasePreparation;
 import fr.nekotine.vi6clean.map.artefact.Artefact;
 import fr.nekotine.vi6clean.map.artefact.ArtefactStealEvent;
 import fr.nekotine.vi6clean.map.koth.Koth;
+import fr.nekotine.vi6clean.map.koth.effect.RegenKothEffect;
 import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -94,7 +94,7 @@ class Vi6PhaseMachineBotIT {
 			var guards = players(bots.subList(0, 2));
 			var thieves = players(bots.subList(2, 4));
 			Vi6TestHooks.putOnTeams(guards, thieves);
-			Vi6TestHooks.forceKoths();
+			Vi6TestHooks.noKoths();
 			var artefactNames = PaperServer.onMain(() -> {
 				var config = Ioc.resolve(ConfigManager.class).getConfig().game();
 				config.preparation().duration(Duration.ofSeconds(2));
@@ -150,7 +150,7 @@ class Vi6PhaseMachineBotIT {
 	}
 
 	@RepeatedTest(3)
-	void thiefCapturesAForcedKoth() throws Exception {
+	void thiefCapturesAKoth() throws Exception {
 		Vi6TestHooks.reset();
 		try (var capture = new LogCapture()) {
 			var bots = Vi6TestHooks.spawnBots(2);
@@ -160,13 +160,16 @@ class Vi6PhaseMachineBotIT {
 			var kothName = PaperServer
 					.onMain(() -> firstZoneWithoutGuard(Vi6TestHooks.currentMap().getKoths(), Koth::getBoundingBox));
 			var spawnName = PaperServer.onMain(Vi6MapSpots::spawnWithEntranceAndExit);
-			Vi6TestHooks.forceKoths(new ForcedKoth(kothName, "regen"));
+			Vi6TestHooks.noKoths();
 			Vi6TestHooks.goToInfiltration(spawnName);
+			var koth = PaperServer.onMain(() -> {
+				var k = map().getKoths().get(kothName);
+				k.setup(new RegenKothEffect(), Vi6TestHooks.game().getWorld());
+				return k;
+			});
 
 			enterMap(thiefBot, spawnName);
-			var koth = PaperServer.onMain(() -> map().getKoths().get(kothName));
 			PaperServer.onMain(() -> {
-				assertNotNull(koth.getEffect(), "KoTH " + kothName + " not set up");
 				assertEquals(Vi6Team.GUARD, koth.getOwningTeam(), "KoTH owner before the thief steps in");
 				return null;
 			});
@@ -206,7 +209,7 @@ class Vi6PhaseMachineBotIT {
 			var thiefA = botA.player();
 			var thiefB = botB.player();
 			Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(thiefA, thiefB));
-			Vi6TestHooks.forceKoths();
+			Vi6TestHooks.noKoths();
 			var artefactName = PaperServer.onMain(() -> {
 				var config = Ioc.resolve(ConfigManager.class).getConfig().game().infiltration();
 				config.lostDuration(Duration.ofSeconds(30));
@@ -479,7 +482,7 @@ class Vi6PhaseMachineBotIT {
 		var bots = Vi6TestHooks.spawnBots(1 + thiefCount);
 		var thieves = bots.subList(1, bots.size());
 		Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), players(thieves));
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		var artefactName = PaperServer.onMain(() -> {
 			var config = Ioc.resolve(ConfigManager.class).getConfig().game().infiltration();
 			config.lostDuration(Duration.ofSeconds(30));

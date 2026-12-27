@@ -142,7 +142,7 @@ class Vi6ForcefieldWalkIT {
 			var bots = Vi6TestHooks.spawnBots(2);
 			var guard = bots.get(0);
 			Vi6TestHooks.putOnTeams(List.of(guard.player()), List.of(bots.get(1).player()));
-			Vi6TestHooks.forceKoths();
+			Vi6TestHooks.noKoths();
 			var spawn = PaperServer.onMain(Vi6MapSpots::spawnWithEntranceAndExit);
 			Vi6TestHooks.goToInfiltration(spawn);
 			PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);

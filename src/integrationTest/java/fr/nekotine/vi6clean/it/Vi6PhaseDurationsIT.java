@@ -89,7 +89,7 @@ class Vi6PhaseDurationsIT {
 			return null;
 		});
 		// No KoTH: a random roll would vary the round between repetitions
-		Vi6TestHooks.forceKoths();
+		Vi6TestHooks.noKoths();
 		try (var capture = new LogCapture()) {
 			// Separate thief and guard adds would start preparation before the guards join
 			assertTrue(PaperServer.onMain(() -> {
