@@ -35,7 +35,7 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 | # | Refactor | Status | Effort |
 |---|---|---|---|
 | [01](01-path-carries-move-geometry.md) | The path carries the geometry of its moves | Done, Story 9.4 | Large |
-| [02](02-track-as-a-list-of-points.md) | `Track` becomes a list of points | **Ready after 01** | Medium |
+| [02](02-track-as-a-list-of-points.md) | `Track` becomes a list of points | Done, Story 9.5 | Medium |
 | [03](03-plain-paths-read-in-one-place.md) | Plain paths are read in one place | Ready after 02, reworked | Small to medium |
 | [04](04-remove-unused-jumps-rejected.md) | Remove the jump types the map does not need | Rejected |  |
 | [05](05-block-known-bad-moves.md) | Block the moves known to fail on a map | Parked | Small to medium |

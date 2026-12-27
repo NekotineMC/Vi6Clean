@@ -1,6 +1,6 @@
 # 02. `Track` becomes a list of points
 
-- **Status:** Ready once [01](01-path-carries-move-geometry.md) is merged. Second in the queue (human decision 2026-12-25)
+- **Status:** Done 2026-12-27, Story 9.5
 - **Scope:** bot branch, NekotineCore `core`, `PathWalker` only
 - **Effort:** medium. **Risk:** medium: no behaviour changes, but about 300 reads move
 - **Depends on:** [01](01-path-carries-move-geometry.md), and [74](74-walk-tests-hide-exceptions.md), without which a missing band could go unseen
