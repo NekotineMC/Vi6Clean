@@ -315,7 +315,7 @@ One independent review, 2026-12-27. It found no change for any path the library'
 | Other finding | Answer |
 |---|---|
 | 2c' was wider than its measurements, all with air behind the landing | Measured with a floor behind, and narrowed |
-| Another maker could not compute the charge | `ParkourReach.carry`, `climbExitCarry` and `bandOffset` are public, and `ParkourReachIT` uses them |
+| Another maker could not compute the charge | `ParkourReach.carry`, `climbExitCarry` and `bandOffset` are public. `ParkourReachIT` uses the first two instead of its copy |
 | Javadoc: who must give a band, who must forward `getHop`, that each new search repeats the error, that a `PARKOUR` point needs its `Hop`, what `TAKE_OFF_BLOCK` is | Said, in the README too |
 | The refusal was not tested during a walk, nor under `rewalkTo` | Two tests |
 | Half of row 4774 could not fail | Replaced |
