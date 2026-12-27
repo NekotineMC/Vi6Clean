@@ -2,7 +2,7 @@
 title: 'A bot lands its diagonal hops beside posts'
 type: 'bugfix'
 created: '2026-12-27'
-status: 'in-progress'
+status: 'review'
 context: []
 ---
 
@@ -147,7 +147,9 @@ The rest is in `deferred-work.md`, four new entries: posts met high in the air, 
 | Lockstep, sample and `Vi6ParkourIT` | 18,237 calls, no difference |
 | Lockstep, the test classes above and the courses of Story 9.4 | 426,299 calls; 2,311 walks differ, each first where today's walker brakes onto a landing with a band and the new one does not |
 
-A walk is no longer compared after its first difference: 87,146 calls.
+On the final code, once, after the review: NekotineCore `build integrationTest -Pnekotine.measurePhysics`, 667 unit and 311 integration tests, none failed or skipped; Vi6Clean `build integrationTest -Pvi6.fullSweep`, 122 and 228, none failed or skipped. All ten sweep reports, full and sample, are the same as before the story, byte for byte: no pair lost, no trace changed.
+
+In the lockstep, a walk is no longer compared after its first difference: 87,146 calls.
 
 ## Departures
 
@@ -155,4 +157,4 @@ A walk is no longer compared after its first difference: 87,146 calls.
 - "No backward key onto a landing beside posts" is not true, and not wanted: a hop too fast for its posts still brakes. The unit test holds a speed that braked before and does not now, a higher one that still does, and a body that a pillar holds.
 - "No shape may land less often" is not met: see the starts that are lost.
 - `HopBesidePostsIT` asserts 1b out of a turn beside a pane only.
-- The full sweep was not run, only the sample.
+- The starts lost were accepted by the orchestrating session: curing them takes the heading in the air or the step up, not the brake.
