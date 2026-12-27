@@ -55,6 +55,7 @@ import fr.nekotine.core.navigation.WalkStatus;
 import fr.nekotine.core.navigation.astar.AStarPathFinder;
 import fr.nekotine.core.navigation.astar.BlockModel;
 import fr.nekotine.core.navigation.astar.BlockModel.Kind;
+import fr.nekotine.core.navigation.astar.ParkourReach;
 import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.bot.Vi6PathRules;
 import fr.nekotine.vi6clean.constant.InMapState;
@@ -80,10 +81,12 @@ import io.papermc.paper.event.player.PlayerFailMoveEvent;
  * is understood, copy the new list over the old one.
  *
  * <p>
- * {@code *-traces.txt} there holds each tick of every walk, with the keys of
- * the tick before: a change to the walker that must move no bot leaves it the
- * same byte for byte. It does not show a walk's last keys, door clicks, or what
- * no walk here does: a path adopted on the way, a new rule, a hungry body.
+ * {@code *-moves.txt} there says how each move ended, with the parts of each
+ * parkour hop: a plate it leaves, a ceiling, posts it lands beside, a pillar.
+ * {@code *-traces.txt} holds each tick of every walk, with the keys of the tick
+ * before: a change to the walker that must move no bot leaves it the same byte
+ * for byte. It does not show a walk's last keys, door clicks, or what no walk
+ * here does: a path adopted on the way, a new rule, a hungry body.
  *
  * <p>
  * A walk is given the route the search found, at once: it depends on no
@@ -169,8 +172,11 @@ class Vi6RouteSweepIT {
 		}
 	}
 
-	/** A move in a path, by the indexes of its take-off and landing. */
-	private record Step(Move move, int from, int to) {
+	/**
+	 * A move in a path, by the indexes of its take-off and landing, with the parts
+	 * of a parkour hop.
+	 */
+	private record Step(Move move, int from, int to, String hop) {
 	}
 
 	private record Found(Route route, boolean reached, List<Step> steps) {
@@ -240,7 +246,11 @@ class Vi6RouteSweepIT {
 
 				// WALKS: the route with the most moves not walked yet, until none has any
 				var left = new LinkedHashSet<Move>();
-				found.forEach(f -> f.steps().forEach(step -> left.add(step.move())));
+				var hops = new HashMap<Move, String>();
+				found.forEach(f -> f.steps().forEach(step -> {
+					left.add(step.move());
+					hops.put(step.move(), step.hop());
+				}));
 				var tries = new HashMap<Move, Integer>();
 				int moves = left.size();
 				var untried = new ArrayList<>(found);
@@ -304,10 +314,10 @@ class Vi6RouteSweepIT {
 							}
 							left.remove(step.move());
 							if (first == null) {
-								outcomes.add(step.move() + ": arrived" + near);
+								outcomes.add(step.move() + step.hop() + ": arrived" + near);
 							} else {
 								failedMoves.add(step.move() + ": " + first.getValue().how() + near);
-								outcomes.add(step.move() + ": " + first.getValue().how() + near + ", at "
+								outcomes.add(step.move() + step.hop() + ": " + first.getValue().how() + near + ", at "
 										+ first.getValue().where() + " on " + route);
 								blamed.addAll(failed.subMap(step.from(), step.to()).keySet());
 								next = Math.max(next, step.to());
@@ -343,7 +353,7 @@ class Vi6RouteSweepIT {
 						});
 					}
 				}
-				left.forEach(move -> outcomes.add(move + ": UNWALKED"));
+				left.forEach(move -> outcomes.add(move + hops.get(move) + ": UNWALKED"));
 				if (maxRoutes == Integer.MAX_VALUE) {
 					left.forEach(move -> failedMoves.add(move + ": UNWALKED"));
 				}
@@ -439,12 +449,33 @@ class Vi6RouteSweepIT {
 			var move = path.getMove(i);
 			int from = i - 1;
 			switch (move) {
-				case GAP_JUMP, PARKOUR, DROP -> steps.add(step(move.name(), pace, cells, from, i));
+				case GAP_JUMP, DROP -> steps.add(step(move.name(), pace, cells, from, i, ""));
+				case PARKOUR -> {
+					var hop = path.getHop(i);
+					var parts = new ArrayList<String>();
+					switch (hop.takeOff()) {
+						case ParkourReach.TAKE_OFF_FAR_PLATE -> parts.add("far plate");
+						case ParkourReach.TAKE_OFF_NEAR_PLATE -> parts.add("near plate");
+						case ParkourReach.TAKE_OFF_SIDE_PLATE -> parts.add("side plate");
+						default -> {
+						}
+					}
+					if (hop.apex() < ParkourReach.APEX) {
+						parts.add("ceiling");
+					}
+					if (hop.band() != null) {
+						parts.add("posts");
+					}
+					if (hop.pillar() != null) {
+						parts.add("pillar");
+					}
+					steps.add(step(move.name(), pace, cells, from, i, parts.isEmpty() ? "" : " " + parts));
+				}
 				case CLIMB, SWIM, SNEAK -> {
 					while (i + 1 < cells.size() && path.getMove(i + 1) == move) {
 						i++;
 					}
-					steps.add(step(move.name(), pace, cells, from, i));
+					steps.add(step(move.name(), pace, cells, from, i, ""));
 				}
 				default -> {
 					// Walks, small steps and doors are no special move
@@ -459,17 +490,17 @@ class Vi6RouteSweepIT {
 				past = i - 1;
 			}
 			if (past >= 0 && (!post || i == cells.size() - 1)) {
-				steps.add(step("POST", pace, cells, past, i));
+				steps.add(step("POST", pace, cells, past, i, ""));
 				past = -1;
 			}
 		}
 		return steps;
 	}
 
-	private static Step step(String kind, Pace pace, List<Cell> cells, int from, int to) {
+	private static Step step(String kind, Pace pace, List<Cell> cells, int from, int to, String hop) {
 		return new Step(
 				new Move(kind, cells.get(from), cells.get(to), pace, cells.get(Math.max(0, from - APPROACH_POINTS))),
-				from, to);
+				from, to, hop);
 	}
 
 	private static Kind kind(Block block) {
