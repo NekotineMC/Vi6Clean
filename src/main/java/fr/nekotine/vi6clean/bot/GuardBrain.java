@@ -19,6 +19,8 @@ import fr.nekotine.core.navigation.ControlPriority;
 import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.WalkStatus;
+import fr.nekotine.core.navigation.physics.BlockModel;
+import fr.nekotine.core.util.MathUtil;
 import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.constant.InMapState;
 import fr.nekotine.vi6clean.game.Vi6Game;
@@ -97,12 +99,6 @@ public final class GuardBrain {
 
 	/** Ticks a guard does not pick a thief it dropped as unreachable. */
 	public static final int IGNORE_TICKS = 200;
-
-	/**
-	 * Half the width of a player's box, in blocks: the footprint a searching guard
-	 * snaps the last seen point's floor by.
-	 */
-	private static final double HALF_WIDTH = 0.3;
 
 	/**
 	 * How high above the feet a searching guard looks: the centre of a standing
@@ -234,7 +230,7 @@ public final class GuardBrain {
 		if (!walkedToSeen && walker.getStatus() != WalkStatus.WALKING) {
 			walkedToSeen = true;
 			// A thief seen mid-air: search the floor below, not a point no path reaches
-			var floor = RoamAreas.standableBelow(seen, HALF_WIDTH);
+			var floor = RoamAreas.standableBelow(seen, BlockModel.BODY_HALF_WIDTH);
 			walker.walkTo(floor != null ? floor : seen, finder, Vi6PathRules.guard(map));
 		}
 		look(bot, seen);
@@ -254,10 +250,7 @@ public final class GuardBrain {
 		if (horizontal < 1e-6) {
 			return;
 		}
-		// + 0f turns -0.0 into 0.0
-		float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)) + 0f;
-		float pitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal)) + 0f;
-		bot.body().controls(ControlPriority.BRAIN).setLook(yaw, Math.clamp(pitch, -90f, 90f));
+		bot.body().controls(ControlPriority.BRAIN).setLook(MathUtil.yaw(dx, dz), MathUtil.pitch(dy, horizontal));
 	}
 
 	/** @return whether {@code thief} may still be chased */

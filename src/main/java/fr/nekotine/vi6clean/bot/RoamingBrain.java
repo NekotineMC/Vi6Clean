@@ -542,6 +542,8 @@ public class RoamingBrain implements BotBrain {
 	private static float headingTo(Location from, Location to) {
 		var dx = to.getBlockX() - from.getBlockX();
 		var dz = to.getBlockZ() - from.getBlockZ();
+		// Not MathUtil.yaw: in whole blocks straight north is 180, where that gives
+		// -180, and Minecraft's sine table moves a body a hair apart on the two
 		return (float) Math.toDegrees(Math.atan2(-dx, dz));
 	}
 
