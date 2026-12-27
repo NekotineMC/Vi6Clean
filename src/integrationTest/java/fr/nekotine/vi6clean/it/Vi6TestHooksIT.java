@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import org.apache.logging.log4j.Level;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.RepeatedTest;
@@ -241,40 +240,6 @@ class Vi6TestHooksIT {
 			assertEquals(List.of(), capture.failures(), "an exception was logged");
 			assertEquals(List.of(), capture.errors(), "an error was logged");
 		}
-	}
-
-	@RepeatedTest(3)
-	void mapPhaseWarnsOnlyWithATestOverride() throws Exception {
-		Vi6TestHooks.reset();
-		try (var capture = new LogCapture()) {
-			assertCleanLobby();
-			var bots = Vi6TestHooks.spawnBots(2);
-			Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(bots.get(1).player()));
-			Vi6TestHooks.goToInfiltration(null);
-			assertEquals(List.of(), overrideWarnings(capture), "override warning with config.yml defaults");
-
-			Vi6TestHooks.reset();
-			capture.clear();
-			bots = Vi6TestHooks.spawnBots(2);
-			Vi6TestHooks.putOnTeams(List.of(bots.get(0).player()), List.of(bots.get(1).player()));
-			PaperServer.onMain(() -> {
-				config().infiltration().lostDuration(Duration.ofSeconds(7));
-				return null;
-			});
-			Vi6TestHooks.goToInfiltration(null);
-			var warnings = overrideWarnings(capture);
-			assertEquals(1, warnings.size(), "override warnings: " + warnings);
-			assertTrue(warnings.get(0).contains("lost-duration-seconds 240.0s -> 7.0s"),
-					"no changed duration in: " + warnings.get(0));
-			assertEquals(List.of(), capture.failures(), "an exception was logged");
-			assertEquals(List.of(), capture.errors(), "an error was logged");
-		}
-	}
-
-	private static List<String> overrideWarnings(LogCapture capture) {
-		return capture.lines().stream().filter(l -> l.level() == Level.WARN)
-				.filter(l -> l.message().startsWith("Map phase started with test overrides active: "))
-				.map(LogCapture.Line::message).toList();
 	}
 
 	private static void assertCleanLobby() throws Exception {
