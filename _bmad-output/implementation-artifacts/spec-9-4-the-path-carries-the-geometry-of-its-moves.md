@@ -366,6 +366,10 @@ Proofs after the review:
 - **Fix:** `BotMovementIT.structure()` sets `RANDOM_TICK_SPEED` to 0, as Vi6Clean's map phase does. With growth on, 25 columns of vines spread to 8 more blocks in 6,000 ticks; without it, none.
 - Looked for first, and not the cause: chunks reloaded with old blocks (6,269 rounds), and the order of the tests in `PathFinderIT` (767 rounds).
 
+### A failure not explained
+
+`OneBlockLandingIT.aSprintLandsStraightHops` failed once, in the third full run, in one lane of one course. It passed in the two full runs before, on the same shipped code, and in 40 runs of its own after. What is known and what was tried is in `deferred-work.md`. A failed hop now says which path it was on.
+
 ### Departures of part 2
 
 - **`ParkourReachIT`'s hops off a near panel** are `GAP_JUMP` points with no `Hop`, not hops that say a near plate. Item 01 asks for both. A plain gap has no description to say it in, and a `PARKOUR` with the true charge would be refused at a walk (2.0125 against 1.85), so the row would no longer measure its landing. Nothing says "a full block" any more.
