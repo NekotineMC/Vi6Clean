@@ -2145,9 +2145,35 @@ So that a fix to one move does not need the whole class in mind.
 
 **Origin:** human decision 2026-12-24 (Epic 7 retrospective, question 2).
 
+### Story 8.6: A bot lands its diagonal hops beside posts
+
+**Implements:** FR10 (defect fix)
+
+As a player,
+I want a bot that takes a diagonal hop onto a landing beside a fence, a wall or a pane to land it,
+So that it does not fall where a player would not.
+
+**Acceptance Criteria:**
+
+**Given** a diagonal hop onto a landing beside posts with air behind it, which the walker brakes for in the air today
+**When** a bot takes it at `FASTEST`, from straight run-ups and out of a turn
+**Then** the brake aims at the landing's band, and the hops Story 9.4 measured (`3x1`, `1x3`, `2x2`, and 1b, a `1x1` round a pillar) land as often as with the brake off, in a test that fails without the fix
+
+**Given** the landings the brake was made for
+**When** the same bot takes them
+**Then** they land as often as before
+
+**Given** the full route sweep
+**When** it runs once on the final code
+**Then** no pair reached before is lost, and each changed trace is explained
+
+**Non-goals:** the other hop faults Story 9.4 recorded in `deferred-work.md`; new moves.
+
+**Runs after** the last story of Epic 9 and before Story 8.2. **Origin:** human decision 2026-12-27 (Story 9.4, difference 1b): keep today's flight in the refactor, fix the brake in a story of its own. No path of Solar Industries takes such a hop.
+
 ### Story 8.2: The adopter guide matches the shipped bots API
 
-**Runs after** the bot refactors of `_bmad-output/refactors/bot-branch.md`, which change the API the guide describes, and before Story 8.1 (human decision 2026-12-25).
+**Runs after** the bot refactors of `_bmad-output/refactors/bot-branch.md`, which change the API the guide describes, after Story 8.6, and before Story 8.1 (human decision 2026-12-25).
 
 **Implements:** FR15, adopter-guide requirement (Additional Requirements: Documentation)
 
