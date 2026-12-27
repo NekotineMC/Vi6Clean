@@ -299,7 +299,7 @@ New besides those: `aHopRoundAPillarOntoPostsIsNotSwungIntoThem` (1b) and `aPath
 | `:core:test`, `spotlessCheck` in both repositories | Green, 653 tests |
 | `AStarSearchHopTest` and `PathWalker*Test`; `HopBesidePostsIT` (4) and `PathWalkerIT` (96); `Vi6RouteSweepIT`, the sample | Green, 3 times in a row each |
 | `HopInATurnIT` (3), `LandingCeilingIT` (2), `OneBlockLandingIT` (4), `PathFinderIT` (69) | Green, once |
-| `ParkourReachIT` with `-Pnekotine.measurePhysics` (7) | Green, once. `near-panel-far-1` is flown as before: short at a walk, landed at a sprint |
+| `ParkourReachIT` with `-Pnekotine.measurePhysics` (7) | Green, once. `near-panel-far-1`, now a plain gap, is still flown, not refused: short at a walk, landed at a sprint |
 | `Vi6NodeBudgetIT`, `Vi6ParkourIT` | Green, once |
 
 ### Departures of part 2
