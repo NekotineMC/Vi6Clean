@@ -19,6 +19,7 @@ import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.logging.NekotineLogger;
 import fr.nekotine.core.module.IPluginModule;
 import fr.nekotine.core.navigation.ControlPriority;
+import fr.nekotine.core.navigation.MovementKeys;
 import fr.nekotine.core.navigation.PathFinder;
 import fr.nekotine.core.navigation.astar.AStarPathFinder;
 import fr.nekotine.core.util.EventUtil;
@@ -205,15 +206,7 @@ public class Vi6Bots implements IPluginModule, Listener {
 	// strategy
 	private static void release(Bot bot, Throwable failure) {
 		try {
-			var controls = bot.body().controls(ControlPriority.BRAIN);
-			controls.setHeading(null);
-			controls.setForward(false);
-			controls.setBackward(false);
-			controls.setLeft(false);
-			controls.setRight(false);
-			controls.setJump(false);
-			controls.setSneak(false);
-			controls.setSprint(false);
+			bot.body().controls(ControlPriority.BRAIN).setMovement(MovementKeys.NONE);
 		} catch (RuntimeException e) {
 			failure.addSuppressed(e);
 		}
