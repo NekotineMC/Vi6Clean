@@ -32,3 +32,7 @@ context: []
 
 - The place is before the blocks are read, not where the points are made: the plates and the posts need the hops and leaps first. So the sneaks and climbs moved up. Their conditions are the same.
 - The section still looks for sneaks and climbs on a hinted path too, as before.
+
+## Review
+
+An independent review of Stories 9.6 to 9.8 found no change of behaviour. It had no point on this story.

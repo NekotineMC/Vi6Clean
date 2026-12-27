@@ -37,13 +37,14 @@ API change: the package of the three classes, and what became public.
 | `arcCoversLip` | Whether such a jump is still high enough at the landing's edge |
 | `lands` | Whether the landing is low enough below the top of the jump |
 
-**Moved constant:** `PathWalker.SPRINT_JUMP_REACH` is `ParkourReach.SPRINT_JUMP_REACH`.
+**Moved constant:** `PathWalker.SPRINT_JUMP_REACH` is `ParkourReach.SPRINT_JUMP_STRETCH`, 5.0 as before. Beside `REACH` and `WALK_REACH`, the old name would have said how far a jump carries; it is how much of a stretch must be left.
 
 ## Done
 
 - Nothing in `navigation` or `navigation.physics` imports `navigation.astar`, tests aside. `AStarSearch` still imports `PathWalker`, for links in its Javadoc only.
+- Only `astar` is one way now: it needs the two others, and neither needs it. `navigation` and `navigation.physics` still need each other: the walker uses the physics, and `BlockModel` uses `BlockView`.
 - `SwimReach.MAX_RISE` was worked out from `AStarPathFinder.DEFAULT_MARGIN`. It now writes its 15, so that the physics do not import the search. The new test `aDefaultSearchSeesTheSurfaceOfTheDeepestRise` fails if the finder's margin gets too small for it.
-- The comments of the moved files name no story, review or work package. Numbers that a later measurement had replaced, and links to reports that were never committed, are gone with them.
+- The comments of the moved files name no story, review or work package. Numbers that a later measurement had replaced, and names of reports, are gone with them: two reports of `SwimReachIT` that were never committed, and `measure-7-16-move-times.md`, which is, beside this spec.
 - `NekotineCore/README.md` names the new package. The adopter guide and both `AGENTS.md` never named the old one.
 
 | Commit in NekotineCore | |
@@ -51,8 +52,12 @@ API change: the package of the three classes, and what became public.
 | Open what the search asks of the physics | The members above, the two numbers |
 | The movement physics have their own package | Four renames; else imports and names of the package |
 | The physics say what is measured, not in which story | Comments only |
+| `SPRINT_JUMP_STRETCH` says what it measures | The new name |
+| The physics' comments say what is true, after review | Comments, and the assertion of Story 9.7 |
 
 ## Checks, on the final code
+
+Run before the review, whose fixes change one name, comments and tests, and before the fix of `find` told in the spec of Story 9.7. The orchestrator runs the full checks after them.
 
 | Check | Result |
 |---|---|
@@ -71,3 +76,18 @@ Not run: the full sweep, `ParkourReachIT` and the rest of the integration suites
 
 - `BlockModelTest` and its block shapes are public: the search's tests use them from the other package.
 - Older specs and refactoring items keep the old package name: they tell what was true then.
+
+## Review
+
+An independent review of Stories 9.6 to 9.8 found no change of behaviour. Its points on this story, all fixed:
+
+| Finding | Fix |
+|---|---|
+| `ParkourReach.shelf`: false for a jump lower than the rise, no summary, no `apex` | Rewritten |
+| `SwimReach`: `STEP_KICK` said that a float kicks and that it does not; `FLOAT_HIGH` cited rounds older than the walker's way out | The first says when; the clause is gone from the second |
+| `SPRINT_JUMP_REACH` is no reach | `SPRINT_JUMP_STRETCH` |
+| `seamReaches` linked to a member that is not public | Said in words, in `arcCoversLip` too |
+| `MAX_RISE`: what to do when the finder's margin changes | Said, for a smaller and a larger one |
+| `W5M` names nothing | `measureLeafTakeoffs`, in `PathWalker` too |
+| Item 09 named the old path of `BlockModel` | The new path |
+| This spec: the committed report, and which packages need each other | Above |

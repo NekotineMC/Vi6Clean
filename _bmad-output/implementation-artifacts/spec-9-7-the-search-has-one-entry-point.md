@@ -31,11 +31,21 @@ context: []
 
 | Proof | Result |
 |---|---|
-| Unit tests | Green, no expectation changed |
+| Unit tests | Green, no expectation changed; one assertion removed after the review, see below |
 | Old search against new, on what the unit tests ask | 2,047 searches, the same points, moves, hops, cost and expanded nodes (a throwaway copy of the old class) |
 | Bytecode of `AStarSearch` before Story 9.6 and after 9.8 | Every method but `search` is the same, so a search costs the same |
 | The 45,320 pairs | See the checks of Story 9.8 |
 
-## Found, not fixed
+## A defect found, and fixed apart
 
-`AStarPathFinder.find` reads the coordinates of `from` and `to` on the search's thread, not when it is called. A caller that changes one of these `Location`s right after asking may get a path between other places. It was so before.
+In a commit of its own, `fix(navigation): a search reads its two ends when it is asked for`.
+
+- **What it was:** the search's task read the caller's `from` and `to` after `AStarPathFinder.find` had returned. A caller that changed one of these `Location`s right after asking could get a path between other places. It dates from `78c3c45` (Story 7.18, 2026-12-13), when exact positions replaced the block integers.
+- **Who could hit it:** no shipped caller. `PathWalker` and `RoamingBrain` pass a fresh place for the body and a clone of the goal. Another user of the library could.
+- **The fix:** both are copied before the task is made. The rest of what the task uses is safe: the numbers and the blocks are taken before too, the world is only named in the result, and the rule is called there by contract. `PathFinder.find` now says that the caller may change its locations afterwards.
+- **The test:** `PathFinderIT.theEndsAreReadWhenThePathIsAskedFor` keeps the task back until both places have changed. It fails on the old code, 3 runs of 3.
+- **What it does not explain:** the failure of `OneBlockLandingIT` in Story 9.4. Each lane of `HopRunner.search` passes new `Location`s that nothing changes.
+
+## Review
+
+An independent review of Stories 9.6 to 9.8 found no change of behaviour. One point here: an assertion of `AStarSearchTest`, on a search with no step height given, had come to check only the default of the test's own helper. It is removed, with its comment.
