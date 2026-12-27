@@ -68,7 +68,7 @@ In `PathWalker.fly`, for a landing whose `Hop` has a band, the brake counts the 
 
 ## Before and after
 
-`build/8-6/BrakeMeasureIT.java`, 27 straight starts and 28 out of a turn, each body watched 30 ticks after its walk; one that slides off is a miss. Files: `m1-today-0.txt` and `m4-new-0.txt`, 1,154 lines each, one for each shape, run-up and pace. All in all 26,189 landings of 31,735 before, 30,269 after. **No line without posts changed** (0 of the 1,154 differ there), nor any with a floor behind.
+`build/8-6/BrakeMeasureIT.java`, 27 straight starts and 28 out of a turn, each body watched 30 ticks after its walk; one that slides off is a miss. Files: `m1-today-0.txt` and `m4-new-0.txt`, 4,726 lines each, one for each shape, run-up and pace, of which the search offers 1,154. All in all 26,189 landings of 31,735 before, 30,269 after. **No line without posts changed**, nor any marked `behind: floor`. Of the lines marked `behind: on`, whose path goes on past the landing, `3x0` lands every start now (17 to 23 of 27 and 0 of 28 before), and `2x3` beside a fence goes from 0 to 4 of 27 and from 0 to 6 of 28.
 
 Two blocks of posts, air behind. In each cell: `WALK` / `SPRINT` / `FASTEST`, before > after; `-` is not offered.
 
@@ -111,7 +111,7 @@ Three long and up half a block beside posts (`m5-*`): straight 24 of 27 before, 
 
 ## The starts that are lost
 
-14 lines land less often, by 1 or 2 starts. They are 4 cases; a pillar at 2, a post at the feet or the head only and `SPRINT` give the same starts again.
+14 lines land less often, by 1 or 2 starts. Counted start by start, with every repeat, 50 that landed no longer do. The 14 lines are 4 cases; a pillar at 2, a post at the feet or the head only and `SPRINT` give the same starts again.
 
 | Case | Before | After | Starts lost | Starts won |
 | --- | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ Three long and up half a block beside posts (`m5-*`): straight 24 of 27 before, 
 | `2x1` beside a pane at its feet only, straight, `WALK` | 27 of 27 | 26 | 14 | none |
 | `1x2` beside a pane at its feet only, out of a turn, `WALK` | 28 of 28 | 27 | 14 | none |
 
-`2x1` beside a wall, straight, and `1x2` beside a wall, out of a turn, trade one start for another at `SPRINT` and `FASTEST`: 23 lost, 14 won.
+`2x1` beside a wall, straight, and `1x2` beside a wall, out of a turn, trade one start for another at `SPRINT` and `FASTEST`: 23 lost, 14 won (22 won for `2x1` with a pillar at 2).
 
 - **Beside a wall:** the body lands, touches the wall 3 ticks before the ground, turns round for the aim, and coasts to 1.18 to 1.19, where 1.2 still stands (`2x1`, starts 18 to 20). The band beside a wall is the narrowest.
 - **Beside the low pane:** the body meets it 0.12 above the landing, steps onto its top, walks back and falls short.
@@ -129,13 +129,17 @@ Both come from the heading in the air and the step up, which this story leaves a
 
 ## What still misses
 
-`1x1` round a pillar out of a turn: 26 of 28 beside a fence and 27 beside a wall, so 1b of Story 9.4 lands 108 of 110 over a fence and a pane, against 48 before and 105 with the swing. The rest is in `deferred-work.md`, three new entries: posts met high in the air, a pane one block high, and a path that goes on through its post.
+`1x1` round a pillar out of a turn: 26 of 28 beside a fence and 27 beside a wall, so 1b of Story 9.4 lands 108 of 110 over a fence and a pane, against 48 before and 105 with the swing. These misses (starts 3 and 7, and 7) never meet the post: fast along the band's free axis, the body passes beside it and is at z 1.80 to 1.81 just above a landing that holds it to 1.8. The brake counts the band's axis only.
+
+A pane with no arms, two blocks high, measured later at `FASTEST` (`m6-*`): `1x1` round a pillar, `2x2`, `3x2` and `2x3` land every start, straight and out of a turn; before, 5, 26, 10 and 5 of 27, and 19, 22, 6 and 11 of 28. The hop up one block past a ladder, out of a turn, lands the same 94 of 224.
+
+The rest is in `deferred-work.md`, four new entries: posts met high in the air, a pane one block high, a path that goes on through its post, and the `1x1` above.
 
 ## Proofs
 
 | Proof | Result |
 | --- | --- |
-| `PathWalkerHopTest`, two new tests | Fail on today's walker, pass now, 3 runs |
+| `PathWalkerHopTest`, three new tests | All three fail on today's walker. The one toward -z also fails with `band.to()` in place of the choice by direction. Pass now, 3 runs |
 | `HopBesidePostsIT`, two new tests | On today's walker 38 and 30 walks miss; pass now, 3 runs |
 | `:core:test`, `HopInATurnIT`, `LandingCeilingIT`, `OneBlockLandingIT`, `PathWalkerIT` | Pass |
 | `ParkourReachIT` with `-Pnekotine.measurePhysics`, once | Pass, 7 tests |
@@ -143,7 +147,7 @@ Both come from the heading in the air and the step up, which this story leaves a
 | Lockstep, sample and `Vi6ParkourIT` | 18,237 calls, no difference |
 | Lockstep, the test classes above and the courses of Story 9.4 | 426,299 calls; 2,311 walks differ, each first where today's walker brakes onto a landing with a band and the new one does not |
 
-A walk is no longer compared after its first difference.
+A walk is no longer compared after its first difference: 87,146 calls.
 
 ## Departures
 
