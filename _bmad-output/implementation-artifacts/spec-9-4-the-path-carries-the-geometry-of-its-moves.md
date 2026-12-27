@@ -357,6 +357,15 @@ Proofs after the review:
 | `ParkourReachIT` with `-Pnekotine.measurePhysics` (7) | Green, once. `near-panel-far-1`, now a plain gap, is still flown, not refused: short at a walk, landed at a sprint |
 | `Vi6NodeBudgetIT`, `Vi6ParkourIT` | Green, once |
 
+### A test fault found by the full run, and settled
+
+`PathFinderIT.atWalkingPaceOnlyAOneBlockGapIsJumped` failed in the first full run of NekotineCore, and again with `aFenceGateOnALedgeStillBlocks` in the second. Neither the search nor the walker was wrong.
+
+- **Cause:** a vine. `ParkourReachIT.measureHungRungTakeoffs` hangs vines, which spread on random ticks, within seconds at 1000 TPS. The new block is not among those the test clears, and `PathFinderIT`, the next class, climbed it. It only happens in runs with `-Pnekotine.measurePhysics`, by chance, and is older than this story.
+- **Evidence:** after that measurement alone, a vine stood at `-1 201 0`, where both failures crossed.
+- **Fix:** `BotMovementIT.structure()` sets `RANDOM_TICK_SPEED` to 0, as Vi6Clean's map phase does. With growth on, 25 columns of vines spread to 8 more blocks in 6,000 ticks; without it, none.
+- Looked for first, and not the cause: chunks reloaded with old blocks (6,269 rounds), and the order of the tests in `PathFinderIT` (767 rounds).
+
 ### Departures of part 2
 
 - **`ParkourReachIT`'s hops off a near panel** are `GAP_JUMP` points with no `Hop`, not hops that say a near plate. Item 01 asks for both. A plain gap has no description to say it in, and a `PARKOUR` with the true charge would be refused at a walk (2.0125 against 1.85), so the row would no longer measure its landing. Nothing says "a full block" any more.
