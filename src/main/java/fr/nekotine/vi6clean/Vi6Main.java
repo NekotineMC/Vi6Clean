@@ -7,12 +7,14 @@ import org.bukkit.inventory.EquipmentSlot;
 
 import fr.nekotine.core.NekotinePlugin;
 import fr.nekotine.core.autorestart.UpdateFolderRestart;
+import fr.nekotine.core.bot.BotRoster;
 import fr.nekotine.core.eventguard.PlayerDoubleEventGuard;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.logging.NekotineLogger;
 import fr.nekotine.core.module.ModuleManager;
 import fr.nekotine.core.ticking.TickingModule;
 import fr.nekotine.core.util.EventUtil;
+import fr.nekotine.vi6clean.bot.Vi6Run;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.constant.Vi6Styles;
 import fr.nekotine.vi6clean.game.Vi6Game;
@@ -44,6 +46,15 @@ public class Vi6Main extends NekotinePlugin implements Listener {
 	public void onEnable() {
 		try {
 			super.onEnable();
+			try {
+				// Lance l'auto-test des bots maintenant: Core charge les modules à la demande
+				// ModuleManager log l'erreur du constructeur et renvoie null
+				if (Ioc.resolve(BotRoster.class) == null) {
+					logger.error("Les bots n'ont pas pu être chargés, ils sont indisponibles");
+				}
+			} catch (Exception | LinkageError e) {
+				logger.error("Une erreur est survenue lors du chargement des bots, ils sont indisponibles", e);
+			}
 			autoRestart = new UpdateFolderRestart();
 			/*-
 			try {
@@ -77,6 +88,7 @@ public class Vi6Main extends NekotinePlugin implements Listener {
 			container.discoverHandlers();
 			Ioc.getProvider().registerSingleton(container);
 			game.start();
+			moduleManager.tryLoad(Vi6Run.class);
 			EventUtil.register(this);
 		} catch (Exception e) {
 			logger.error("Une erreur est survenue lors de l'activation du plugin", e);
