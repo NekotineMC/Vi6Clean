@@ -1,6 +1,6 @@
 # 07. Move the movement physics into its own package
 
-- **Status:** Ready after 01. Update the adopter guide in the same pull request
+- **Status:** Done 2026-12-27, Story 9.8
 - **Scope:** bot branch, NekotineCore `core`
 - **Effort:** small. **Risk:** low
 - **Depends on:** [01](01-path-carries-move-geometry.md), to avoid conflicts

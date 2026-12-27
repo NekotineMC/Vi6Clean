@@ -1,6 +1,6 @@
 # 03. Plain paths are read in one place
 
-- **Status:** Reworked. Ready once 01 and 02 are merged
+- **Status:** Done 2026-12-27, Story 9.6
 - **Scope:** bot branch, NekotineCore `core`
 - **Effort:** small to medium. **Risk:** low
 - **Depends on:** [01](01-path-carries-move-geometry.md), [02](02-track-as-a-list-of-points.md)

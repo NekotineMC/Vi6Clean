@@ -36,14 +36,14 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 |---|---|---|---|
 | [01](01-path-carries-move-geometry.md) | The path carries the geometry of its moves | Done, Story 9.4 | Large |
 | [02](02-track-as-a-list-of-points.md) | `Track` becomes a list of points | Done, Story 9.5 | Medium |
-| [03](03-plain-paths-read-in-one-place.md) | Plain paths are read in one place | Ready after 02, reworked | Small to medium |
+| [03](03-plain-paths-read-in-one-place.md) | Plain paths are read in one place | Done, Story 9.6 | Small to medium |
 | [04](04-remove-unused-jumps-rejected.md) | Remove the jump types the map does not need | Rejected |  |
 | [05](05-block-known-bad-moves.md) | Block the moves known to fail on a map | Parked | Small to medium |
 | [06](06-cache-the-block-grid.md) | Cache a map's block grid between searches | Parked | Medium |
-| [07](07-physics-package.md) | Move the movement physics into its own package | Ready after 01 | Small |
+| [07](07-physics-package.md) | Move the movement physics into its own package | Done, Story 9.8 | Small |
 | [08](08-navigation-module.md) | Make navigation its own Gradle module | Parked | Medium |
 | [09](09-shared-body-constants.md) | One source for the body's size and the heading formula | Ready after 11 | Small |
-| [10](10-one-search-entry-point.md) | One way to start a search | Ready after 01 | Small |
+| [10](10-one-search-entry-point.md) | One way to start a search | Done, Story 9.7 | Small |
 | [53](53-astarsearch-comments.md) | Clean up the comments of `AStarSearch` | Closed by 8.5 | Medium |
 | [54](54-expand-by-standing-place.md) | Split `expand` by where the body stands | Closed by 8.5 | Medium |
 

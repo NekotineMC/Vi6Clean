@@ -1,6 +1,6 @@
 # 10. One way to start a search
 
-- **Status:** Ready after 01. Check first what Story 8.5 left of it
+- **Status:** Done 2026-12-27, Story 9.7
 - **Scope:** bot branch, NekotineCore `core`
 - **Effort:** small in the code, medium in the tests. **Risk:** low
 - **Depends on:** [01](01-path-carries-move-geometry.md)

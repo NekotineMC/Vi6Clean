@@ -44,9 +44,9 @@ The safety net has holes. Close them before you change the walker.
 |---|---|---|---|
 | 1 | [01](01-path-carries-move-geometry.md) The path carries the geometry of its moves (with [76](76-pin-the-hop-records.md) first, and [49](49-walker-tests-with-real-moves.md)) | 74, 78 and 79 merged | [x] |
 | 2 | [02](02-track-as-a-list-of-points.md) `Track` becomes a list of points | 01 merged | [x] |
-| 3 | [03](03-plain-paths-read-in-one-place.md) Plain paths are read in one place | 02 merged | [ ] |
-| 4 | [10](10-one-search-entry-point.md) One way to start a search | 03 merged | [ ] |
-| 5 | [07](07-physics-package.md) Physics in its own package | 10 merged | [ ] |
+| 3 | [03](03-plain-paths-read-in-one-place.md) Plain paths are read in one place | 02 merged | [x] |
+| 4 | [10](10-one-search-entry-point.md) One way to start a search | 03 merged | [x] |
+| 5 | [07](07-physics-package.md) Physics in its own package | 10 merged | [x] |
 | 6 | [11](11-keys-for-this-tick.md) One "keys for this tick" record | 07 and lane B merged | [ ] |
 | 7 | [09](09-shared-body-constants.md) Shared body size and heading formula | 11 merged | [ ] |
 
