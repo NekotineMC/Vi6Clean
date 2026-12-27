@@ -125,7 +125,7 @@ development_status:
   8-3-bots-say-in-chat-when-they-cannot-play-or-play-degraded: done
   8-5-the-path-search-reads-from-top-to-bottom: done
   8-6-a-bot-lands-its-diagonal-hops-beside-posts: done
-  8-2-the-adopter-guide-matches-the-shipped-bots-api: backlog
+  8-2-the-adopter-guide-matches-the-shipped-bots-api: review
   8-1-bots-fill-a-2v2-in-front-of-real-players: backlog
   epic-8-retrospective: optional
 
