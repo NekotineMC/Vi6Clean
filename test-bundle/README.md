@@ -6,12 +6,14 @@ Server folder that `gradlew integrationTest` stages into `build/it-server/` and 
 
 Copy these from the dev or production server:
 
-- `server.properties` (`level-name=world`; RCON and query are turned off at staging, the port is chosen per run), `bukkit.yml`, `spigot.yml`, `commands.yml`, `permissions.yml`, `help.yml`, `eula.txt`
+- `server.properties` (`level-name=world`; after copying, set `spawn-protection=0`, a test-only difference so non-op bots can click blocks near spawn; RCON and query are turned off at staging, the port is chosen per run), `bukkit.yml`, `spigot.yml`, `commands.yml`, `permissions.yml`, `help.yml`, `eula.txt`
 - `config/` (Paper configs)
 - `worlds/`
 - `plugins/ProtocolLib.jar` and `plugins/ProtocolLib/`
 - `plugins/FastAsyncWorldEdit-Paper-<version>.jar` and `plugins/FastAsyncWorldEdit/`
 - `plugins/Vi6Clean/` (`config.yml`, `koths/`, `tools/`, maps)
+
+Staging then writes stale values into the staged copy (not this folder): `game.preparation.duration-seconds: 123` in `config.yml` and `price: 1` in `tools/abyssal_relic.yml`, which boot must override (`Vi6ConfigIT`). So `config.yml` must keep `override-config: true` and both keys, or staging or the tests fail.
 
 A `plugins/Vi6Clean-*.jar` left here is ignored; the freshly built shadow jar is staged instead. Logs, `cache/`, `libraries/`, `versions/`, root jars and `session.lock` are skipped too.
 

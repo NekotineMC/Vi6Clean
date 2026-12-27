@@ -84,6 +84,19 @@ public class Vi6Game implements ForwardingAudience, AutoCloseable, Listener {
 
 	private boolean debug = false;
 
+	private @Nullable List<ForcedKoth> forcedKoths;
+
+	/**
+	 * A KoTH to spawn whatever the limit and probabilities say.
+	 *
+	 * @param koth
+	 *            the KoTH's name in the map
+	 * @param effect
+	 *            the effect's code ({@code emp}, {@code light}, {@code regen})
+	 */
+	public record ForcedKoth(String koth, String effect) {
+	}
+
 	public Vi6Game() {
 		// add/remove players from scoreboard team
 		guards.addAdditionCallback(this::setupGuard);
@@ -130,6 +143,8 @@ public class Vi6Game implements ForwardingAudience, AutoCloseable, Listener {
 			logger.error("Une erreur est survenue lors du chargement de la game", e);
 			this.close();
 		}
+		// Bukkit stacks a listener registered twice: each start would add a handler
+		EventUtil.unregister(this);
 		EventUtil.register(this);
 	}
 
@@ -223,6 +238,12 @@ public class Vi6Game implements ForwardingAudience, AutoCloseable, Listener {
 			throw new RuntimeException("Le monde " + map.getWorldName() + " correspondant à la carte " + name
 					+ " n'existe pas.\nSeul ont été trouvé: " + String.join(", ", Bukkit.getWorlds().stream()
 							.map(ww -> ww.getKey().asMinimalString()).collect(Collectors.toList())));
+		}
+		// The override names this map's KoTHs: it would make every start throw on
+		// another map
+		if (forcedKoths != null && !name.equals(mapName)) {
+			forcedKoths = null;
+			logger.info("KoTH override cleared: the map changed from " + mapName + " to " + name);
 		}
 		mapName = name;
 		world = w.get();
@@ -320,6 +341,23 @@ public class Vi6Game implements ForwardingAudience, AutoCloseable, Listener {
 
 	public void setDebug(boolean debug) {
 		this.debug = debug;
+	}
+
+	/**
+	 * @return the KoTHs the next map phase spawns instead of the random roll, or
+	 *         {@code null} for the random roll
+	 */
+	public @Nullable List<ForcedKoth> getForcedKoths() {
+		return forcedKoths;
+	}
+
+	/**
+	 * Replaces the random KoTH roll of the next map phases: exactly these KoTHs
+	 * spawn, with these effects (an empty list spawns none). {@code null} restores
+	 * the random roll.
+	 */
+	public void setForcedKoths(@Nullable List<ForcedKoth> forcedKoths) {
+		this.forcedKoths = forcedKoths == null ? null : List.copyOf(forcedKoths);
 	}
 
 	@EventHandler

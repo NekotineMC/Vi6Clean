@@ -69,7 +69,8 @@ public class Vi6Main extends NekotinePlugin implements Listener {
 			moduleManager.tryLoad(TickingModule.class);
 			moduleManager.tryLoad(PlayerDoubleEventGuard.class);
 			var cmanager = moduleManager.get(ConfigManager.class);
-			cmanager.setupAsync();
+			// Before the tool handlers, which read override-config
+			cmanager.setup();
 			Ioc.getProvider().registerSingleton(cmanager);
 			Vi6ResourcePack.setup();
 			var container = new ToolHandlerContainer();
@@ -84,11 +85,13 @@ public class Vi6Main extends NekotinePlugin implements Listener {
 
 	@Override
 	public void onDisable() {
-		var game = Ioc.resolve(Vi6Game.class);
-		game.close();
+		// onEnable peut avoir échoué avant de créer la game ou l'autoRestart
+		Ioc.getProvider().tryResolve(Vi6Game.class).ifPresent(Vi6Game::close);
 		super.onDisable();
 		EventUtil.unregister(this);
-		autoRestart.close();
+		if (autoRestart != null) {
+			autoRestart.close();
+		}
 	}
 
 	// WORKAROUND https://bugs.mojang.com/browse/MC/issues/MC-277422
