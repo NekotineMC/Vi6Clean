@@ -1,0 +1,75 @@
+# Story 8.1 dev-server check: bots play with real players
+
+Dev server, map Solar Industries, default timers. Vi6Clean `bot` as of 2026-12-27 with NekotineCore `0422566`. Three commits came to `bot` after that build (`07d1c73`, `9d4bbb1`, `76ad2ea`); they remove code that only tests used. No raw log committed (`AGENTS.md`).
+
+## Status: in progress, one round of four played, one fault found
+
+| Round | Set-up | Date | Result |
+|---|---|---|---|
+| 1 | 1 human, 3 bots (`/bot add 3 any`) | 2026-12-28 | `all-thieves-left`, nothing stolen, about 1 min 54 s |
+| 2 | 2 humans, 2 bots | not played | |
+| 3 | 3 humans, 1 bot | not played | |
+| 4 | `/bot run` with 1 human online | not played | |
+
+The SPEC success signal for Vi6 is **not** marked as met: it waits for all the rounds. `epic-4-retro-item-8` and `epic-7-retro-item-24` stay open.
+
+## Round 1: 1 human and 3 bots
+
+- **Teams:** 2 against 2. Human 1 and one bot guarded, two bots were thieves.
+- **Preparation:** the thieves picked Jardin and Couloir, and all three bots got ready at once.
+- **Round:** human 1 killed both thieves, 47 s and 106 s after the infiltration started.
+- **Log:** no exception, no error, no warning that names a bot, no line of a blocked bot.
+- **Not seen:** a capture, or a bot leaving through an exit. The log does not tell whether a thief fled or the bot guard chased.
+
+### What human 1 reported
+
+- A thief bot was stuck at `146 10 156`: fault 1 below.
+- The other thief had the `minifier` rune (half size). No trouble with it was reported.
+
+### After the round
+
+- The server was restarted from the game before the bots were removed, so `/bot remove all` was not tested.
+- After the restart's shutdown, no player file of a bot is on disk and the saved scoreboard holds no bot. `usercache.json` keeps the bots' names, as it does for every player who ever joined.
+- The server did not come back from that restart: the new log stops after 8 lines, with no error and no crash report. The cause is not known.
+
+## Fault 1: a bot cannot get off a lid behind an open trapdoor
+
+**Seen:** the thief stayed on the counter of the Specimen room until it was killed, at least 15 s after human 1 wrote that it was stuck. It said nothing in chat.
+
+**Where:** the top of the counter is a closed trapdoor (`146 10 156`, feet at 10.1875). In front of it, at z 155, stands an open trapdoor whose top edge is at y 10. The way down goes over that edge.
+
+**Reproduced** on the test map, which has the same blocks there, with a bare walker and the rule of a thief inside:
+
+| Pace | Starts on the counter | Ended `STUCK` | Got away |
+|---|---|---|---|
+| `WALK` | 16 | 15 | 1 |
+| `FASTEST` | 16 | 8 | 8 |
+
+- The search is right: from each start it finds a way to 96 of 109 goals at `WALK` and 97 at `FASTEST`.
+- The body rocks on the edge, between z 155.79 and 155.97, always at y 10.1875, until the walker gives up. Each new goal begins with the same step.
+
+**Cause:** `PathWalker.dropOntoPlate` holds the body over the middle of the plate (z 155.9) and waits for it to fall. The body is 0.6 wide, so its back still rests on the lid, 0.19 higher, and it cannot fall until it is past z 155.7. The method allows for something that holds the body up, but only when the body is at rest, and here it never comes to rest.
+
+**Not known:** how the thief got onto the counter. No area of the map has its spot there.
+
+**Why it said nothing (by reading, not tested):** only `RoamingBrain` counts failed walks. A thief that sees a guard within 12 blocks is driven by `ThiefBrain`, which goes from exit to exit and reports nothing, however many walks fail. Human 1 was a guard and close by.
+
+## Watch list (Epic 7 retrospective, question 3, B)
+
+| What | Round 1 |
+|---|---|
+| A thief that freezes for a moment when it starts to flee | Not reported |
+| A guard that overshoots its goal and stops in an odd place | Not reported |
+| A fall from the ledge near the Camion exit | Not reported |
+| A thief out of food that falls short of a jump | Not reported |
+| A thief that turns in circles between exits | Not reported; fault 1 looks different, the body stays on one block |
+| Bots that set off for a place they cannot reach | Not reported |
+| A guard that stops one block from a thief against a pane | Not reported |
+| A guard that ignores a second thief in plain sight | Not reported |
+| Half-size thieves (F6) | One played, no trouble reported |
+| Bot guards beat bot thieves (F8) | No bot guard made a kill |
+| Messages of a blocked or degraded bot (Story 8.3) | None sent, though a bot was stuck |
+
+## Tuning
+
+None.
