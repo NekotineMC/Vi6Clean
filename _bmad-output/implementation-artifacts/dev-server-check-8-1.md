@@ -2,14 +2,14 @@
 
 Dev server, map Solar Industries, default timers. Vi6Clean `bot` as of 2026-12-27 with NekotineCore `0422566`. Three commits came to `bot` after that build (`07d1c73`, `9d4bbb1`, `76ad2ea`); they remove code that only tests used. No raw log committed (`AGENTS.md`).
 
-## Status: in progress, one round of four played, one fault explained and one partly
+## Status: in progress, two rounds of four played, one fault explained and one partly
 
 | Round | Set-up | Date | Result |
 |---|---|---|---|
 | 1 | 1 human, 3 bots (`/bot add 3 any`) | 2026-12-28 | `all-thieves-left`, nothing stolen, about 1 min 54 s |
 | 2 | 2 humans, 2 bots | not played | |
 | 3 | 3 humans, 1 bot | not played | |
-| 4 | `/bot run` with 1 human online | not played | |
+| 4 | `/bot run 6` with 1 human online | 2026-12-28 | `all-thieves-left`, 1 stolen, 0 escaped, 78 s |
 
 The SPEC success signal for Vi6 is **not** marked as met: it waits for all the rounds. `epic-4-retro-item-8` and `epic-7-retro-item-24` stay open.
 
@@ -28,9 +28,30 @@ The SPEC success signal for Vi6 is **not** marked as met: it waits for all the r
 
 ### After the round
 
-- The server was restarted from the game before the bots were removed, so `/bot remove all` was not tested.
-- After the restart's shutdown, no player file of a bot is on disk and the saved scoreboard holds no bot. `usercache.json` keeps the bots' names, as it does for every player who ever joined.
+- The server was restarted from the game before the bots were removed, so `/bot remove all` was not tested then; round 4 did it.
+- After the restart's shutdown, no player file of a bot is on disk. The game's own scoreboard lives in memory only and went with the restart. `usercache.json` keeps the bots' names, as it does for every player who ever joined.
 - The server did not come back from that restart because human 1 tried to cancel it. It was started again by hand at 22:09, with a clean log.
+
+## Round 4: `/bot run 6` with 1 human online
+
+- **The human stays:** human 1 was kept in the game and 5 bots were added (`requested=6, added=5`). 3 against 3, human 1 a guard.
+- **The game waits for the human:** the bots were ready 10 s after they joined, and the game started 5 s later.
+- **Round:** the thieves picked Secretariat, Livraison and Hangar. Human 1 killed one thief, a bot guard the two others. One thief stole the Specimen and was killed about 4 s after it left the spot.
+- **Result:** `Round ended` and `Game ended` are both in the log, no exception, no warning that names a bot, no line of a blocked bot.
+- **Human 1 saw nothing odd.**
+- **Positions, recorded about 9 times a second:** no bot stood still for 2.5 s or more while it was alive, except the thief that stole, for 10.7 s. The two bot guards walked about 285 blocks each in 52 s.
+- **The next game did not start** without the human: the bots got ready again, human 1 did not, until the run was stopped.
+
+**Not tried: the refusal when there is no room.** It needs 6 humans online. `epic-4-retro-item-8` stays open for this part only.
+
+### Removing the bots
+
+| Command | Reply | After it |
+|---|---|---|
+| `/bot stop`, 5 bots, in the lobby after the game | 5 removed, back to the lobby | Human 1 stays, no bot listed or online, no player file of a bot |
+| `/bot add 2 any` then `/bot remove all`, in the lobby | 2 removed | The same |
+
+The game's scoreboard cannot be read over RCON. The lobby's side panel shows it: human 1 is asked whether a bot's name is left there.
 
 ## Fault 1: a fleeing thief stays stuck on a counter
 
@@ -84,19 +105,19 @@ On the test map, which has the same blocks there, with a bare walker and the rul
 
 ## Watch list (Epic 7 retrospective, question 3, B)
 
-| What | Round 1 |
-|---|---|
-| A thief that freezes for a moment when it starts to flee | Not reported |
-| A guard that overshoots its goal and stops in an odd place | Not reported |
-| A fall from the ledge near the Camion exit | Not reported |
-| A thief out of food that falls short of a jump | Not reported |
-| A thief that turns in circles between exits | Not reported; in fault 1 the body stays on one block |
-| Bots that set off for a place they cannot reach | Not reported |
-| A guard that stops one block from a thief against a pane | Not reported |
-| A guard that ignores a second thief in plain sight | Not reported |
-| Half-size thieves (F6) | One played: sprint-jumps slow it down, fault 2 |
-| Bot guards beat bot thieves (F8) | No bot guard made a kill |
-| Messages of a blocked or degraded bot (Story 8.3) | None sent, though a bot was stuck |
+| What | Round 1 | Round 4 |
+|---|---|---|
+| A thief that freezes for a moment when it starts to flee | Not reported | Not reported |
+| A guard that overshoots its goal and stops in an odd place | Not reported | Not reported; no long stop recorded |
+| A fall from the ledge near the Camion exit | Not reported | Not reported |
+| A thief out of food that falls short of a jump | Not reported | Not reported |
+| A thief that turns in circles between exits | Not reported; in fault 1 the body stays on one block | No: no thief lived long enough to leave |
+| Bots that set off for a place they cannot reach | Not reported | No long stop recorded |
+| A guard that stops one block from a thief against a pane | Not reported | Not reported |
+| A guard that ignores a second thief in plain sight | Not reported | Not reported |
+| Half-size thieves (F6) | One played: sprint-jumps slow it down, fault 2 | None reported |
+| Bot guards beat bot thieves (F8) | No bot guard made a kill | A bot guard killed 2 of 3 thieves |
+| Messages of a blocked or degraded bot (Story 8.3) | None sent, though a bot was stuck | None sent, none needed |
 
 ## Tuning
 
