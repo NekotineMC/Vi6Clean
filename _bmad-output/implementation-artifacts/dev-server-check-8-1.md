@@ -63,7 +63,7 @@ With rounds 1, 1b and 4, everything the first criterion asks of bots was seen: b
 | `/bot stop`, 5 bots, in the lobby after the game | 5 removed, back to the lobby | Human 1 stays, no bot listed or online, no player file of a bot |
 | `/bot add 2 any` then `/bot remove all`, in the lobby | 2 removed | The same |
 
-The game's scoreboard cannot be read over RCON. The lobby's side panel shows it: human 1 is asked whether a bot's name is left there.
+The game's scoreboard cannot be read over RCON. The lobby's side panel shows it: after round 1b and its `/bot remove all`, human 1 saw only their own name there.
 
 ## Fault 1: a fleeing thief stays stuck on a counter
 
