@@ -117,6 +117,8 @@ One bot serves both. It is our own fake player, built once in NekotineCore so ot
 
 On the dev server, one command adds 4 bots. With no human connected, they pick their teams and ready up through commands, phases advance, and the round reaches a win condition with a recorded result and no exception in the log. Then 1-3 bots complete a 2v2 in front of real players, and a second minigame spawns and drives a bot through the same NekotineCore API.
 
+Met for Vi6 on 2026-12-28 (`implementation-artifacts/dev-server-check-8-1.md`). The second minigame is deferred.
+
 ## Assumptions
 
 - Vi6's existing join listeners (resource-pack send, lobby admission at `Vi6PhaseLobby`) accept a fake player without change.

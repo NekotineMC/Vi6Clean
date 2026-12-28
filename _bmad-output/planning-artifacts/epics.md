@@ -191,7 +191,51 @@ Bots sprint, move at their fastest pace and jump gaps, take diagonal steps and d
 Bots say in chat when they cannot play or play degraded. 1-3 bots complete a 2v2 in front of real players on the dev server, which closes the SPEC success signal for Vi6. The adopter guide is rewritten against the shipped API, so that a future Nekotine minigame can adopt bots. It starts by measuring which jumps sneaking makes possible.
 **FRs covered:** none new; this epic delivers the closing success-signal demo and the adopter-guide requirement.
 
-### Epic 9: The bots' code can be read and reused
+#### Story 8.7: A bot gets off a covered counter, and a stuck thief says so
+
+**Added** 2026-12-28 from the rounds of Story 8.1 (faults 1 and 3 of `dev-server-check-8-1.md`).
+
+As a player,
+I want bots that do not stay stuck on furniture, and that say so when they are,
+So that a round does not end on a thief that rocks on a counter.
+
+**Acceptance Criteria:**
+
+**Given** a body on a closed trapdoor with an open one in front of it, as at `146 10 156` of Solar Industries
+**When** its path goes down over the open one
+**Then** it gets down from every start of the reproduction, at `WALK` and at `FASTEST`, and a test shows it
+
+**Given** a thief that flees
+**When** its walks keep failing and it gets nowhere
+**Then** it says so in chat under the same rules as a roaming bot (Story 8.3), and a test shows it
+
+**Given** `/bot run` and no room left by the humans online
+**When** the operator runs it
+**Then** a test shows the refusal, or the spec says why it cannot be tested
+
+### Story 8.8: Bots of half size move safely
+
+**Added** 2026-12-28 (human decision: the problem is much bigger than the slow sprint-jumps of fault 2 in `dev-server-check-8-1.md`).
+
+About one thief in three gets the `minifier` rune (one of three thief runes, picked at random). It halves the thief's size, gravity and step height. The search and the walker reckon with one body only: 0.6 wide, 1.8 high, normal gravity. Only the step height is read from the body.
+
+As a thief bot of half size,
+I want my moves reckoned for my own body,
+So that I do not miss, overshoot or bump my way through the map.
+
+**Acceptance Criteria:**
+
+**Given** a body of half size
+**When** the route sweep and the hop courses are run with it, before any change
+**Then** a report says what it misses, where it falls or ends stuck, how long it takes, and which assumptions of the search and the walker cause it
+
+**Given** that report
+**When** the ways to fix it are laid out with their cost
+**Then** the human chooses one before any shipped code changes, and the criteria of the fix are written here
+
+**Runs after** Story 8.7 for its code changes; its measurements may run at the same time.
+
+## Epic 9: The bots' code can be read and reused
 The same bots, in code a person can read from top to bottom and other projects can reuse. The tests are made trustworthy first. Then the path carries the geometry of its moves, the walker follows a list of points, and the brains, the controls and the search each lose a layer of guessing or repetition. No bot behaviour changes. It runs between Stories 8.5 and 8.2.
 **FRs covered:** none new; no behaviour changes.
 
@@ -2230,6 +2274,8 @@ So that a round can be played whenever not enough people are online.
 **Then** the note says what was seen of each, and the action item is closed
 
 **Runs last** in the epic, after Story 8.2 (human decision 2026-12-24).
+
+**Closed** 2026-12-28 on the rounds with one human (human decision): the rounds with 2 and 3 humans are dropped, since the game sees bots and humans as the same players. The faults found are Stories 8.7 and 8.8.
 
 ## Epic 9: The bots' code can be read and reused
 

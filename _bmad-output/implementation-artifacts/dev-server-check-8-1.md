@@ -2,17 +2,21 @@
 
 Dev server, map Solar Industries, default timers. Vi6Clean `bot` as of 2026-12-27 with NekotineCore `0422566`. Three commits came to `bot` after that build (`07d1c73`, `9d4bbb1`, `76ad2ea`); they remove code that only tests used. No raw log committed (`AGENTS.md`).
 
-## Status: in progress, two rounds of four played, round 1 twice, one fault explained and one partly
+## Status: closed on 2026-12-28, on the rounds with one human
 
 | Round | Set-up | Date | Result |
 |---|---|---|---|
 | 1 | 1 human, 3 bots (`/bot add 3 any`) | 2026-12-28 | `all-thieves-left`, nothing stolen, about 1 min 54 s |
 | 1b | The same, human 1 a thief | 2026-12-28 | `all-thieves-left`, 3 stolen, none taken out, about 3 min 4 s |
-| 2 | 2 humans, 2 bots | not played | |
-| 3 | 3 humans, 1 bot | not played | |
+| 2 | 2 humans, 2 bots | dropped | |
+| 3 | 3 humans, 1 bot | dropped | |
 | 4 | `/bot run 6` with 1 human online | 2026-12-28 | `all-thieves-left`, 1 stolen, 0 escaped, 78 s |
 
-The SPEC success signal for Vi6 is **not** marked as met: it waits for all the rounds. `epic-4-retro-item-8` and `epic-7-retro-item-24` stay open.
+**Rounds 2 and 3 are dropped** (human decision, 2026-12-28): the game sees bots and humans as the same players, so more humans would run the same code. Not seen because of that: several human clients next to bots.
+
+The SPEC success signal is met for Vi6: bots filled a 2v2 in front of a real player twice, on both sides. The part with a second minigame stays deferred. `epic-4-retro-item-8` and `epic-7-retro-item-24` are closed; the refusal of `/bot run` with no room goes to Story 8.7.
+
+Faults 1 and 3 are Story 8.7, fault 2 is Story 8.8.
 
 ## Round 1: 1 human and 3 bots
 
@@ -54,7 +58,7 @@ With rounds 1, 1b and 4, everything the first criterion asks of bots was seen: b
 - **Positions, recorded about 9 times a second:** no bot stood still for 2.5 s or more while it was alive, except the thief that stole, for 10.7 s. The two bot guards walked about 285 blocks each in 52 s.
 - **The next game did not start** without the human: the bots got ready again, human 1 did not, until the run was stopped.
 
-**Not tried: the refusal when there is no room.** It needs 6 humans online. `epic-4-retro-item-8` stays open for this part only.
+**Not tried: the refusal when there is no room.** It needs 6 humans online. Moved to Story 8.7, as a test.
 
 ### Removing the bots
 

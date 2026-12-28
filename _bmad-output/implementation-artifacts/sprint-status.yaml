@@ -126,7 +126,9 @@ development_status:
   8-5-the-path-search-reads-from-top-to-bottom: done
   8-6-a-bot-lands-its-diagonal-hops-beside-posts: done
   8-2-the-adopter-guide-matches-the-shipped-bots-api: done
-  8-1-bots-fill-a-2v2-in-front-of-real-players: in-progress
+  8-1-bots-fill-a-2v2-in-front-of-real-players: done
+  8-7-a-bot-gets-off-a-covered-counter-and-a-stuck-thief-says-so: backlog
+  8-8-bots-of-half-size-move-safely: backlog
   epic-8-retrospective: optional
 
   # Runs between Stories 8.5 and 8.6 (_bmad-output/refactors/bot-branch.md)
@@ -211,7 +213,7 @@ action_items:
       - humans bots, no-room refusal), record it in a note under _bmad-output/, and
       retarget or close the deferred-work entry that points at Story 4.6 (F2)"
     owner: "operator with dev"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-4-retro-2026-11-22.md"
   - id: "epic-4-retro-item-9-say-in-the-run-démarré-message-and-the-p"
     epic: 4
@@ -335,7 +337,7 @@ action_items:
     action: "In Story 8.1's session, finish epic-4-retro-item-8 and note the retrospective's
       watch list; in Story 8.3, do epic-3-retro-item-5"
     owner: "dev with operator"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-7-retro-2026-12-24.md"
   - id: "epic-7-retro-item-25-add-a-story-after-8-1-or-before-sneaking"
     epic: 7

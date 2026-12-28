@@ -269,7 +269,7 @@
   evidence: Epic 7 retro F2, by reading, medium if it happens on a map. Story 7.29 put the carpet rule in `SnapshotView.reading`; `PathWalker` reads `BlockModel` directly, and `PathLine.check` sees both blocks as open. No walked route of the last sweep passes `124..126 10 184`. Scheduled as an Epic 7 retro action item, with Story 8.4. Scheduled 2026-12-24 in Story 8.4. Closed 2026-12-24 by Story 8.4: `BlockModel.read(BlockView, ...)` holds the rule for both, `PathWalkerIT.carpetsOverTripwireBetweenTheCornersAreWalkedRound`.
 - source_spec: `_bmad-output/implementation-artifacts/epic-7-retro-2026-12-24.md`
   summary: Bodies of half size (the `minifier` rune) are not in the route sweep.
-  evidence: Epic 7 retro F6. The rune is random, so any game may have such a thief, with a step height of 0.55 instead of 1.1. `dev-server-check-7-26.md` lists it as not covered. The games of Story 7.11 had some, with no stuck bot. Watch it in Story 8.1.
+  evidence: Epic 7 retro F6. The rune is random, so any game may have such a thief, with a step height of 0.55 instead of 1.1. `dev-server-check-7-26.md` lists it as not covered. The games of Story 7.11 had some, with no stuck bot. Watch it in Story 8.1. Scheduled 2026-12-28: Story 8.8.
 - source_spec: `_bmad-output/implementation-artifacts/epic-7-retro-2026-12-24.md`
   summary: Movement limits with no known map case: 26 entries of Epic 7 closed as known limits (human decision 2026-12-24).
   evidence: Missing tests, or shapes of blocks where a jump is refused or missed. None is known on a map in play, and the route sweep would show one if Solar Industries changed. Read them again when bots play another map. Their full evidence is in this file at `9e06498`.
