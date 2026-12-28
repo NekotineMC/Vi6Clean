@@ -2,7 +2,7 @@
 
 Dev server, map Solar Industries, default timers. Vi6Clean `bot` as of 2026-12-27 with NekotineCore `0422566`. Three commits came to `bot` after that build (`07d1c73`, `9d4bbb1`, `76ad2ea`); they remove code that only tests used. No raw log committed (`AGENTS.md`).
 
-## Status: in progress, one round of four played, two faults to explain
+## Status: in progress, one round of four played, one fault explained and one partly
 
 | Round | Set-up | Date | Result |
 |---|---|---|---|
@@ -38,9 +38,20 @@ The SPEC success signal for Vi6 is **not** marked as met: it waits for all the r
 
 **Where:** the top of the counter is a closed trapdoor (`146 10 156`, feet at 10.1875), with walls to the south and the east. In front of it, at z 155, stands an open trapdoor whose top edge is at y 10. The way down goes over that edge.
 
-**Not explained yet.** The trial below shows a real fault at the same spot, but the body rocks on the **north** edge there, and human 1 saw it push **south-east**. Idea to test: Livraison is to the south-east. A search that finds no way to an exit leads to the nearest position it found, which may be this counter, a dead end.
+**Partly explained.** What happened in the game was not reproduced exactly. Tried on the test map with the real brain, a guard in sight:
 
-**Why it said nothing (by reading, not tested):** only `RoamingBrain` counts failed walks. A fleeing thief is driven by `ThiefBrain`, which goes from exit to exit and reports nothing, however many walks fail.
+| Trial | Result |
+|---|---|
+| Thief set on the counter, 15 starts, 600 ticks each | It always got off in the end. It took 58 to 161 ticks (3 to 8 s) from 5 starts, 8 to 17 ticks from the other 10. It fled the whole time in those 5, turned about in every direction, south-east included, and said nothing in chat |
+| Thief chased and hit around the room, 31 starts, 400 ticks each | It got onto the counter once, for 7 ticks |
+| Paths from the room to the exits and 7 areas, 1,464 searches | None goes over the counter |
+
+- So the fault below does hold a fleeing thief on the counter, but for 8 s at most in these trials, and human 1 saw at least 15 s.
+- A chase can throw a thief onto the counter; no path leads there.
+- **Ruled out:** that the thief ran to the counter as the nearest point to an exit it may not take. From 33 of 35 spots of the room, those searches end right in front of the exit.
+- **Still open:** why it pushed toward the south-east for so long. To settle it, record the position, heading and speed of each bot during the next games.
+
+**Why it said nothing:** only `RoamingBrain` counts failed walks. A fleeing thief is driven by `ThiefBrain`, which goes from exit to exit and reports nothing, however many walks fail (read in the code; the trials above agree).
 
 ### A fault found on the way: a bot often cannot get off that counter
 
@@ -54,11 +65,22 @@ On the test map, which has the same blocks there, with a bare walker and the rul
 - The search finds a way down from every start. The body rocks on the edge, between z 155.79 and 155.97 in the start that was read tick by tick, until the walker gives up.
 - **Cause:** `PathWalker.dropOntoPlate` holds the body over the middle of the plate (z 155.9) and waits for it to fall. The body is 0.6 wide, so its back still rests on the lid, 0.19 higher, and it cannot fall until it is past z 155.7. The method allows for something that holds the body up, but only when the body is at rest, and here it never comes to rest.
 
-## Fault 2: a half-size thief moves badly
+## Fault 2: sprint-jumping slows a half-size thief down
 
-**Seen:** the half-size thief lived 106 s and stole nothing. Human 1 thinks that sprint-jumping at half size is slower than sprinting.
+**Seen:** the half-size thief lived 106 s and stole nothing. Human 1 thought that sprint-jumping at half size is slower than sprinting.
 
-**Not measured yet.** The rune halves gravity as well as size, so a jump lasts longer and goes higher, and the walker's sprint-jump distances were measured at full size.
+**Measured, and human 1 is right.** The same 60 routes between areas of the test map, walked by one bot at each pace, food kept full. Times compare the routes that both ways finished:
+
+| Compared | Time |
+|---|---|
+| Half size: `FASTEST` (sprint-jumps) against `SPRINT` | **6.7% longer**, slower on 51 routes of 57 |
+| Full size: `FASTEST` against `SPRINT` | 3.7% shorter |
+| Half size against full size, `FASTEST` | 10.9% longer |
+| Half size against full size, `SPRINT` and `WALK` | the same (0.2%) |
+
+- **Failed walks:** at half size, 2 routes of 60 were not finished at `SPRINT` and 2 at `FASTEST`; none at `WALK`, and none at full size.
+- **Likely cause (not traced):** the rune halves gravity too, so a jump lasts longer. `PathWalker` jumps when `ParkourReach.SPRINT_JUMP_STRETCH`, 5 blocks measured at full size, is left ahead.
+- **This does not explain why it stole nothing.** A thief that roams walks, and at that pace half size costs nothing. It picks its areas at random, so it may simply not have come to an artefact.
 
 ## Watch list (Epic 7 retrospective, question 3, B)
 
@@ -72,7 +94,7 @@ On the test map, which has the same blocks there, with a bare walker and the rul
 | Bots that set off for a place they cannot reach | Not reported |
 | A guard that stops one block from a thief against a pane | Not reported |
 | A guard that ignores a second thief in plain sight | Not reported |
-| Half-size thieves (F6) | One played, stole nothing and seemed slow: fault 2 |
+| Half-size thieves (F6) | One played: sprint-jumps slow it down, fault 2 |
 | Bot guards beat bot thieves (F8) | No bot guard made a kill |
 | Messages of a blocked or degraded bot (Story 8.3) | None sent, though a bot was stuck |
 
