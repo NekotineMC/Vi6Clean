@@ -2,7 +2,7 @@
 
 Dev server, map Solar Industries, default timers. Vi6Clean `bot` as of 2026-12-27 with NekotineCore `0422566`. Three commits came to `bot` after that build (`07d1c73`, `9d4bbb1`, `76ad2ea`); they remove code that only tests used. No raw log committed (`AGENTS.md`).
 
-## Status: in progress, one round of four played, one fault found
+## Status: in progress, one round of four played, two faults to explain
 
 | Round | Set-up | Date | Result |
 |---|---|---|---|
@@ -23,36 +23,42 @@ The SPEC success signal for Vi6 is **not** marked as met: it waits for all the r
 
 ### What human 1 reported
 
-- A thief bot was stuck at `146 10 156`: fault 1 below.
-- The other thief had the `minifier` rune (half size). No trouble with it was reported.
+- A thief bot was stuck at `146 10 156`. It was fleeing human 1 and kept walking against the wall, toward the south-east: fault 1 below.
+- The other thief had the `minifier` rune (half size). It stole nothing though it had plenty of time, and seemed unable to move at full speed: fault 2 below.
 
 ### After the round
 
 - The server was restarted from the game before the bots were removed, so `/bot remove all` was not tested.
 - After the restart's shutdown, no player file of a bot is on disk and the saved scoreboard holds no bot. `usercache.json` keeps the bots' names, as it does for every player who ever joined.
-- The server did not come back from that restart: the new log stops after 8 lines, with no error and no crash report. The cause is not known.
+- The server did not come back from that restart because human 1 tried to cancel it. It was started again by hand at 22:09, with a clean log.
 
-## Fault 1: a bot cannot get off a lid behind an open trapdoor
+## Fault 1: a fleeing thief stays stuck on a counter
 
-**Seen:** the thief stayed on the counter of the Specimen room until it was killed, at least 15 s after human 1 wrote that it was stuck. It said nothing in chat.
+**Seen:** the thief stayed on the counter of the Specimen room, walking against the wall toward the south-east, until it was killed, at least 15 s after human 1 wrote that it was stuck. It said nothing in chat.
 
-**Where:** the top of the counter is a closed trapdoor (`146 10 156`, feet at 10.1875). In front of it, at z 155, stands an open trapdoor whose top edge is at y 10. The way down goes over that edge.
+**Where:** the top of the counter is a closed trapdoor (`146 10 156`, feet at 10.1875), with walls to the south and the east. In front of it, at z 155, stands an open trapdoor whose top edge is at y 10. The way down goes over that edge.
 
-**Reproduced** on the test map, which has the same blocks there, with a bare walker and the rule of a thief inside:
+**Not explained yet.** The trial below shows a real fault at the same spot, but the body rocks on the **north** edge there, and human 1 saw it push **south-east**. Idea to test: Livraison is to the south-east. A search that finds no way to an exit leads to the nearest position it found, which may be this counter, a dead end.
+
+**Why it said nothing (by reading, not tested):** only `RoamingBrain` counts failed walks. A fleeing thief is driven by `ThiefBrain`, which goes from exit to exit and reports nothing, however many walks fail.
+
+### A fault found on the way: a bot often cannot get off that counter
+
+On the test map, which has the same blocks there, with a bare walker and the rule of a thief inside:
 
 | Pace | Starts on the counter | Ended `STUCK` | Got away |
 |---|---|---|---|
 | `WALK` | 16 | 15 | 1 |
 | `FASTEST` | 16 | 8 | 8 |
 
-- The search is right: from each start it finds a way to 96 of 109 goals at `WALK` and 97 at `FASTEST`.
-- The body rocks on the edge, between z 155.79 and 155.97, always at y 10.1875, until the walker gives up. Each new goal begins with the same step.
+- The search finds a way down from every start. The body rocks on the edge, between z 155.79 and 155.97 in the start that was read tick by tick, until the walker gives up.
+- **Cause:** `PathWalker.dropOntoPlate` holds the body over the middle of the plate (z 155.9) and waits for it to fall. The body is 0.6 wide, so its back still rests on the lid, 0.19 higher, and it cannot fall until it is past z 155.7. The method allows for something that holds the body up, but only when the body is at rest, and here it never comes to rest.
 
-**Cause:** `PathWalker.dropOntoPlate` holds the body over the middle of the plate (z 155.9) and waits for it to fall. The body is 0.6 wide, so its back still rests on the lid, 0.19 higher, and it cannot fall until it is past z 155.7. The method allows for something that holds the body up, but only when the body is at rest, and here it never comes to rest.
+## Fault 2: a half-size thief moves badly
 
-**Not known:** how the thief got onto the counter. No area of the map has its spot there.
+**Seen:** the half-size thief lived 106 s and stole nothing. Human 1 thinks that sprint-jumping at half size is slower than sprinting.
 
-**Why it said nothing (by reading, not tested):** only `RoamingBrain` counts failed walks. A thief that sees a guard within 12 blocks is driven by `ThiefBrain`, which goes from exit to exit and reports nothing, however many walks fail. Human 1 was a guard and close by.
+**Not measured yet.** The rune halves gravity as well as size, so a jump lasts longer and goes higher, and the walker's sprint-jump distances were measured at full size.
 
 ## Watch list (Epic 7 retrospective, question 3, B)
 
@@ -62,11 +68,11 @@ The SPEC success signal for Vi6 is **not** marked as met: it waits for all the r
 | A guard that overshoots its goal and stops in an odd place | Not reported |
 | A fall from the ledge near the Camion exit | Not reported |
 | A thief out of food that falls short of a jump | Not reported |
-| A thief that turns in circles between exits | Not reported; fault 1 looks different, the body stays on one block |
+| A thief that turns in circles between exits | Not reported; in fault 1 the body stays on one block |
 | Bots that set off for a place they cannot reach | Not reported |
 | A guard that stops one block from a thief against a pane | Not reported |
 | A guard that ignores a second thief in plain sight | Not reported |
-| Half-size thieves (F6) | One played, no trouble reported |
+| Half-size thieves (F6) | One played, stole nothing and seemed slow: fault 2 |
 | Bot guards beat bot thieves (F8) | No bot guard made a kill |
 | Messages of a blocked or degraded bot (Story 8.3) | None sent, though a bot was stuck |
 
