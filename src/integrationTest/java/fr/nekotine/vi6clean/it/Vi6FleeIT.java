@@ -220,7 +220,7 @@ class Vi6FleeIT {
 	 * As {@link #trail(Flee, Runnable)}, for any thief and guard: the guard stays
 	 * on the thief's path, a few blocks behind it.
 	 */
-	private static BukkitTask trail(Player thief, Player guard, Runnable sample) throws Exception {
+	static BukkitTask trail(Player thief, Player guard, Runnable sample) throws Exception {
 		var behind = new ArrayDeque<Location>();
 		return watch(() -> {
 			behind.addLast(thief.getLocation());
