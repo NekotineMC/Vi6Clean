@@ -5,6 +5,7 @@ import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
 import static fr.nekotine.vi6clean.it.Vi6PaceUpIT.cell;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -73,12 +74,17 @@ import io.papermc.paper.event.player.PlayerFailMoveEvent;
  * inside ({@link Vi6SpawnEntranceIT} walks that).
  *
  * <p>
+ * A thief may hold the {@code minifier} rune, which halves its size, gravity
+ * and step height: its routes are swept once more with it.
+ *
+ * <p>
  * What fails is compared with a list of known failures,
- * {@code route-sweep/full.txt} or {@code sample.txt} in the test resources: a
- * failure not in it fails the test, and so does one of the list that is gone.
- * Run it whole after a change to the search or the walker. Each run writes that
- * list, and what it saw, to {@code build/reports/route-sweep/}: once a change
- * is understood, copy the new list over the old one.
+ * {@code route-sweep/full.txt} or {@code sample.txt} in the test resources, or
+ * the same with {@code -half-size} for a thief with that rune: a failure not in
+ * it fails the test, and so does one of the list that is gone. Run it whole
+ * after a change to the search or the walker. Each run writes that list, and
+ * what it saw, to {@code build/reports/route-sweep/}: once a change is
+ * understood, copy the new list over the old one.
  *
  * <p>
  * {@code *-moves.txt} there says how each move ended, with the parts of each
@@ -188,20 +194,36 @@ class Vi6RouteSweepIT {
 
 	@Test
 	void aFixedSampleOfRoutesFailsOnlyWhereKnown() throws Exception {
-		sweep("sample", SAMPLE, SAMPLE_WALKED);
+		sweep("sample", false, SAMPLE, SAMPLE_WALKED);
+	}
+
+	@Test
+	void aHalfSizeThiefFailsOnAFixedSampleOnlyWhereKnown() throws Exception {
+		sweep("sample-half-size", true, SAMPLE, SAMPLE_WALKED);
 	}
 
 	@Test
 	void everyRouteFailsOnlyWhereKnown() throws Exception {
 		Assumptions.assumeTrue(Boolean.getBoolean("vi6.fullSweep"), "run with -Pvi6.fullSweep");
-		sweep("full", 1, Integer.MAX_VALUE);
+		sweep("full", false, 1, Integer.MAX_VALUE);
 	}
 
-	private static void sweep(String name, int oneIn, int maxRoutes) throws Exception {
+	@Test
+	void aHalfSizeThiefFailsOnEveryRouteOnlyWhereKnown() throws Exception {
+		Assumptions.assumeTrue(Boolean.getBoolean("vi6.fullSweep"), "run with -Pvi6.fullSweep");
+		sweep("full-half-size", true, 1, Integer.MAX_VALUE);
+	}
+
+	private static void sweep(String name, boolean halfSize, int oneIn, int maxRoutes) throws Exception {
 		try (var capture = new LogCapture()) {
 			var bots = Bots.join();
+			if (halfSize) {
+				Vi6TestHooks.giveTool(bots.thief().player(), "minifier");
+				assertEquals(0.5, PaperServer.onMain(() -> bots.thief().body().getScale()));
+			}
 			var routes = PaperServer.onMain(Vi6RouteSweepIT::routes).stream()
-					.filter(r -> Math.floorMod(r.toString().hashCode(), oneIn) == 0).toList();
+					.filter(r -> Math.floorMod(r.toString().hashCode(), oneIn) == 0)
+					.filter(r -> !halfSize || r.role() != Role.GUARD).toList();
 			var ends = routes.stream().flatMap(r -> Stream.of(r.from(), r.to())).distinct().toList();
 			var fails = new LinkedHashSet<String>();
 			Vi6PaceUpIT.holding(ends, () -> {
