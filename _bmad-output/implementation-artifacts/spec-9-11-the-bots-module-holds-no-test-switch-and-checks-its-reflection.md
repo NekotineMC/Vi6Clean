@@ -10,7 +10,7 @@ context: []
 
 **Problem:** `BotBody.failNextTick` and `BotSelfTest.injectFault` ship ways to break a bot so that tests can use them. And the self-test, which exists to fail early when Minecraft changes, does not see the one field the bots reach by reflection.
 
-**Approach:** Items [14](../refactors/14-test-switch-in-bot-body.md) and [99](../refactors/99-bots-unchecked-reflection.md), in NekotineCore `bots` and `bots-test-host`.
+**Approach:** Items [14](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/14-test-switch-in-bot-body.md) and [99](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/99-bots-unchecked-reflection.md), in NekotineCore `bots` and `bots-test-host`.
 
 **Non-goals:** any change of how a bot behaves on a server where everything exists.
 

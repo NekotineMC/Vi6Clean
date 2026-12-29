@@ -29,7 +29,7 @@ These refactors must not change what a bot does. The unit tests check single cas
 ## Two limits
 
 - It is one map. It proves that nothing changed *there*. The unit tests and NekotineCore's own integration tests cover the moves this map does not have.
-- It never decides what the library may do. See [04](04-remove-unused-jumps-rejected.md).
+- It never decides what the library may do. See [04](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/04-remove-unused-jumps-rejected.md).
 
 ## Worth adding
 

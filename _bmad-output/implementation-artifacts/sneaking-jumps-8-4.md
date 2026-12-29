@@ -6,7 +6,7 @@
 
 ## What sneaking changes
 
-Measured by `SneakHopIT` with a real bot and raw keys: 5 starts spread over a stride, jump pressed early (0.3 past the block's centre) and as late as the block allows. The full table is `sneaking-jumps-8-4-table.md`. "Lands" below means 5 of 5 on at least one press.
+Measured by `SneakHopIT` with a real bot and raw keys: 5 starts spread over a stride, jump pressed early (0.3 past the block's centre) and as late as the block allows. The full table, `sneaking-jumps-8-4-table.md`, is in git at `7316072`. "Lands" below means 5 of 5 on at least one press.
 
 A ceiling over the landing only, `a,b` blocks away, at a sprint:
 

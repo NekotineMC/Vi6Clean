@@ -10,7 +10,7 @@ context: []
 
 **Problem:** a bot's movement keys are eight controls, each written through five classes. Keys persist from tick to tick, so a caller that writes only some of them keeps whatever was held before.
 
-**Approach:** item [11](../refactors/11-keys-for-this-tick.md). One immutable record, `MovementKeys`, holds the keys of a tick. The port, the arbiter and the body take it in one call, and a key it leaves out is released.
+**Approach:** item [11](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/11-keys-for-this-tick.md). One immutable record, `MovementKeys`, holds the keys of a tick. The port, the arbiter and the body take it in one call, and a key it leaves out is released.
 
 **Non-goals:** any change in the keys Vi6's bots press; the look, the hands and the slot; the adopter guide, which Story 8.2 rewrites.
 

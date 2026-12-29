@@ -6,6 +6,7 @@
 - **Line numbers** are from Vi6Clean `c45d154` and NekotineCore `8dc950c`. Epic 8 will move many of them, so search by name.
 - **Numbers are names, not an order.** 55 to 101 come from the second review.
 - **When an item changes status,** update its file and its row here.
+- **Finished items** (done, closed, rejected) have no file any more. Their links go to git at commit `7316072`.
 
 ## Rules from the owner
 
@@ -34,42 +35,42 @@ Some fixes change the balance of the game: 28, 60, 61, 68 and 84. Tell the perso
 
 | # | Refactor | Status | Effort |
 |---|---|---|---|
-| [01](01-path-carries-move-geometry.md) | The path carries the geometry of its moves | Done, Story 9.4 | Large |
-| [02](02-track-as-a-list-of-points.md) | `Track` becomes a list of points | Done, Story 9.5 | Medium |
-| [03](03-plain-paths-read-in-one-place.md) | Plain paths are read in one place | Done, Story 9.6 | Small to medium |
-| [04](04-remove-unused-jumps-rejected.md) | Remove the jump types the map does not need | Rejected |  |
+| [01](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/01-path-carries-move-geometry.md) | The path carries the geometry of its moves | Done, Story 9.4 | Large |
+| [02](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/02-track-as-a-list-of-points.md) | `Track` becomes a list of points | Done, Story 9.5 | Medium |
+| [03](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/03-plain-paths-read-in-one-place.md) | Plain paths are read in one place | Done, Story 9.6 | Small to medium |
+| [04](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/04-remove-unused-jumps-rejected.md) | Remove the jump types the map does not need | Rejected |  |
 | [05](05-block-known-bad-moves.md) | Block the moves known to fail on a map | Parked | Small to medium |
 | [06](06-cache-the-block-grid.md) | Cache a map's block grid between searches | Parked | Medium |
-| [07](07-physics-package.md) | Move the movement physics into its own package | Done, Story 9.8 | Small |
+| [07](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/07-physics-package.md) | Move the movement physics into its own package | Done, Story 9.8 | Small |
 | [08](08-navigation-module.md) | Make navigation its own Gradle module | Parked | Medium |
-| [09](09-shared-body-constants.md) | One source for the body's size and the heading formula | Done, Story 9.14 | Small |
-| [10](10-one-search-entry-point.md) | One way to start a search | Done, Story 9.7 | Small |
-| [53](53-astarsearch-comments.md) | Clean up the comments of `AStarSearch` | Closed by 8.5 | Medium |
-| [54](54-expand-by-standing-place.md) | Split `expand` by where the body stands | Closed by 8.5 | Medium |
+| [09](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/09-shared-body-constants.md) | One source for the body's size and the heading formula | Done, Story 9.14 | Small |
+| [10](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/10-one-search-entry-point.md) | One way to start a search | Done, Story 9.7 | Small |
+| [53](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/53-astarsearch-comments.md) | Clean up the comments of `AStarSearch` | Closed by 8.5 | Medium |
+| [54](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/54-expand-by-standing-place.md) | Split `expand` by where the body stands | Closed by 8.5 | Medium |
 
 ## Bot branch: control and brains
 
 | # | Refactor | Status | Effort |
 |---|---|---|---|
-| [11](11-keys-for-this-tick.md) | One "keys for this tick" record | Done, Story 9.13 | Medium |
-| [12](12-roaming-brain-states.md) | `RoamingBrain` names its states | Done, Story 9.10 | Medium |
-| [13](13-split-chase-brain.md) | Split `ChaseBrain` into a guard and a thief brain | Done, Story 9.9 | Medium |
-| [14](14-test-switch-in-bot-body.md) | Take the test switch out of `BotBody` | Done, Story 9.11 | Small |
-| [99](99-bots-unchecked-reflection.md) | The bots' only reflective access is not checked at start | Done, Story 9.11 | Very small |
+| [11](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/11-keys-for-this-tick.md) | One "keys for this tick" record | Done, Story 9.13 | Medium |
+| [12](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/12-roaming-brain-states.md) | `RoamingBrain` names its states | Done, Story 9.10 | Medium |
+| [13](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/13-split-chase-brain.md) | Split `ChaseBrain` into a guard and a thief brain | Done, Story 9.9 | Medium |
+| [14](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/14-test-switch-in-bot-body.md) | Take the test switch out of `BotBody` | Done, Story 9.11 | Small |
+| [99](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/99-bots-unchecked-reflection.md) | The bots' only reflective access is not checked at start | Done, Story 9.11 | Very small |
 
 ## Bot branch: tests and branch
 
 | # | Refactor | Status | Effort |
 |---|---|---|---|
-| [74](74-walk-tests-hide-exceptions.md) | Walk tests stay green when the walker throws | Done, Story 9.1 | Small |
-| [75](75-keep-alive-test.md) | The keep-alive test no longer tests keep-alives | Done, Story 9.1 | Small |
-| [76](76-pin-the-hop-records.md) | Pin what a hop records, before changing it | In 01, first commits | Medium |
-| [77](77-tests-that-depend-on-speed.md) | Tests whose result depends on the speed of the machine | Done, Story 9.1 | Medium |
-| [78](78-checks-that-can-be-skipped.md) | Tests that can pass without checking anything | Done, Story 9.1 | Small |
-| [79](79-split-the-large-tests.md) | Split the largest test files | Done, Story 9.2 | Medium |
-| [80](80-search-prices-tested-twice.md) | The search's prices are tested in two suites | Done, Story 9.3 | Small |
-| [49](49-walker-tests-with-real-moves.md) | Walker tests describe real moves | Done, Story 9.4 | Medium |
-| [50](50-measurements-on-request.md) | Physics measurements run only on request | Done, Story 9.12 | Small |
+| [74](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/74-walk-tests-hide-exceptions.md) | Walk tests stay green when the walker throws | Done, Story 9.1 | Small |
+| [75](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/75-keep-alive-test.md) | The keep-alive test no longer tests keep-alives | Done, Story 9.1 | Small |
+| [76](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/76-pin-the-hop-records.md) | Pin what a hop records, before changing it | In 01, first commits | Medium |
+| [77](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/77-tests-that-depend-on-speed.md) | Tests whose result depends on the speed of the machine | Done, Story 9.1 | Medium |
+| [78](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/78-checks-that-can-be-skipped.md) | Tests that can pass without checking anything | Done, Story 9.1 | Small |
+| [79](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/79-split-the-large-tests.md) | Split the largest test files | Done, Story 9.2 | Medium |
+| [80](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/80-search-prices-tested-twice.md) | The search's prices are tested in two suites | Done, Story 9.3 | Small |
+| [49](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/49-walker-tests-with-real-moves.md) | Walker tests describe real moves | Done, Story 9.4 | Medium |
+| [50](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/50-measurements-on-request.md) | Physics measurements run only on request | Done, Story 9.12 | Small |
 | [51](51-route-sweep-as-reference.md) | The route sweep is the reference for every movement refactor | Habit |  |
 | [52](52-test-names-and-helpers.md) | Tests that can be read without the story | Habit |  |
 | [33](33-merge-bot-into-main.md) | Bring `bot` back into `main` | After the bot refactors | Medium |

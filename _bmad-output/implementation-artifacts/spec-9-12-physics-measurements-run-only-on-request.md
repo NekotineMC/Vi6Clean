@@ -10,7 +10,7 @@ context: []
 
 **Problem:** `SwimReachIT` measures how Minecraft moves a swimming body on every run, beside the only server tests of climbing out of the water.
 
-**Approach:** Item [50](../refactors/50-measurements-on-request.md), in NekotineCore `bots-test-host`.
+**Approach:** Item [50](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/50-measurements-on-request.md), in NekotineCore `bots-test-host`.
 
 ## Settled
 

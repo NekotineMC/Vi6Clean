@@ -10,7 +10,7 @@ context: []
 
 **Problem:** `navigation` and `navigation.astar` import each other. `BlockModel`, `ParkourReach` and `SwimReach` say what a block is to a body and what a body can do: nothing in them is about A*.
 
-**Approach:** item [07](../refactors/07-physics-package.md). They move to `fr.nekotine.core.navigation.physics`.
+**Approach:** item [07](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/07-physics-package.md). They move to `fr.nekotine.core.navigation.physics`.
 
 ## Settled
 
@@ -44,7 +44,7 @@ API change: the package of the three classes, and what became public.
 - Nothing in `navigation` or `navigation.physics` imports `navigation.astar`, tests aside. `AStarSearch` still imports `PathWalker`, for links in its Javadoc only.
 - Only `astar` is one way now: it needs the two others, and neither needs it. `navigation` and `navigation.physics` still need each other: the walker uses the physics, and `BlockModel` uses `BlockView`.
 - `SwimReach.MAX_RISE` was worked out from `AStarPathFinder.DEFAULT_MARGIN`. It now writes its 15, so that the physics do not import the search. The new test `aDefaultSearchSeesTheSurfaceOfTheDeepestRise` fails if the finder's margin gets too small for it.
-- The comments of the moved files name no story, review or work package. Numbers that a later measurement had replaced, and names of reports, are gone with them: two reports of `SwimReachIT` that were never committed, and `measure-7-16-move-times.md`, which is, beside this spec.
+- The comments of the moved files name no story, review or work package. Numbers that a later measurement had replaced, and names of reports, are gone with them: two reports of `SwimReachIT` that were never committed, and `measure-7-16-move-times.md`, which is in git at `7316072`.
 - `NekotineCore/README.md` names the new package. The adopter guide and both `AGENTS.md` never named the old one.
 
 | Commit in NekotineCore | |

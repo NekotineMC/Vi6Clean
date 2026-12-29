@@ -10,7 +10,7 @@ context: []
 
 **Problem:** `PathWalkerTest` has over 8,000 lines and `AStarSearchTest` over 6,800, each with its fakes inside. Stories 9.4 and 9.5 edit both, and a reviewer could not see what changed. Three hop tests on a server hold a copy of the same runner.
 
-**Approach:** Item [79](../refactors/79-split-the-large-tests.md), in NekotineCore. A move with no other change.
+**Approach:** Item [79](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/79-split-the-large-tests.md), in NekotineCore. A move with no other change.
 
 **Non-goals:** renaming tests, rewriting comments, changing an expectation, removing a test, the prices tested twice (Story 9.3), any shipped code.
 
@@ -50,7 +50,7 @@ A script moved whole members (Javadoc, annotations, body) and kept their order.
 
 The fixtures are abstract classes the tests extend, so no call changed.
 
-Item [79](../refactors/79-split-the-large-tests.md) says where the old lines went. Item [49](../refactors/49-walker-tests-with-real-moves.md) gives the test of each of its 67 lines, and item [76](../refactors/76-pin-the-hop-records.md) the tests of its own.
+Item [79](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/79-split-the-large-tests.md) says where the old lines went. Item [49](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/49-walker-tests-with-real-moves.md) gives the test of each of its 67 lines, and item [76](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/76-pin-the-hop-records.md) the tests of its own.
 
 ### Hop runner
 

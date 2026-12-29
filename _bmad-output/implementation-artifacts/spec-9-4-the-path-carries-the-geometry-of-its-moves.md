@@ -10,7 +10,7 @@ context: []
 
 **Problem:** the search finds the pillar a hop swings round, its ceiling, its take-off plate and the room beside its landing's posts. The path carries almost none of it, so `PathWalker.readTrack` works the rest out again from the blocks, in another way, and the two can disagree.
 
-**Approach:** items [01](../refactors/01-path-carries-move-geometry.md), [76](../refactors/76-pin-the-hop-records.md) and [49](../refactors/49-walker-tests-with-real-moves.md). In two parts:
+**Approach:** items [01](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/01-path-carries-move-geometry.md), [76](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/76-pin-the-hop-records.md) and [49](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/49-walker-tests-with-real-moves.md). In two parts:
 
 1. **Pin, carry, compare.** The walker does not change. It ends with the list of differences.
 2. **Switch and delete.** Only once every difference is settled with evidence, and the human has agreed to the new sentence of AD-6.

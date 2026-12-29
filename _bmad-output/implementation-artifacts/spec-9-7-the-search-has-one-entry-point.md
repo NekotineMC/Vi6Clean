@@ -10,7 +10,7 @@ context: []
 
 **Problem:** `AStarSearch` has eight static `search` methods that differ by what they leave out. Shipped code calls one, from `AStarPathFinder`.
 
-**Approach:** item [10](../refactors/10-one-search-entry-point.md). `AStarSearch` keeps the one that is called. What only tests need moves to the tests.
+**Approach:** item [10](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/10-one-search-entry-point.md). `AStarSearch` keeps the one that is called. What only tests need moves to the tests.
 
 ## Settled
 
