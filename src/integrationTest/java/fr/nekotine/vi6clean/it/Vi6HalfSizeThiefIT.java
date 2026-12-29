@@ -36,10 +36,10 @@ import fr.nekotine.vi6clean.it.Vi6MapSpots.Cell;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 
 /**
- * Story 8.8: thieves with the {@code minifier} rune walk to the exits and from
- * the spawns it once cut them off from, to or from every roam area, on real
- * searches, at the pace the brain takes: no way at a walk leads to the
- * Secretariat's exit.
+ * Stories 8.8 and 8.9: thieves with the {@code minifier} rune walk to the exits
+ * and from the spawns it once cut them off from, to or from every roam area, on
+ * real searches, at the pace the brain takes: no way at a walk leads to the
+ * Secretariat's exit or to Camion.
  */
 class Vi6HalfSizeThiefIT {
 
@@ -51,12 +51,6 @@ class Vi6HalfSizeThiefIT {
 
 	private static final int FULL_FOOD = 20;
 
-	/**
-	 * Only a small step height is offered a way there, a hop between two trapdoor
-	 * plates under a hatch, and it misses it (Story 8.9).
-	 */
-	private static final Cell MISSED = new Cell(121, 13, 156);
-
 	private record Route(Cell from, Cell to, PathRule rule, Pace pace) {
 	}
 
@@ -67,12 +61,12 @@ class Vi6HalfSizeThiefIT {
 	}
 
 	@Test
-	void aHalfSizeThiefLeavesByTheJardinAndTheSecretariat() throws Exception {
-		walk(9, () -> {
+	void aHalfSizeThiefLeavesByTheJardinTheSecretariatAndCamion() throws Exception {
+		walk(12, () -> {
 			var rule = Vi6PathRules.thiefInside(map(), true);
 			var routes = new ArrayList<Route>();
 			for (var spot : RoamAreas.exitSpots(map(), game().getWorld())) {
-				if (List.of("Jardin", "Secretariat").contains(spot.exit())) {
+				if (List.of("Jardin", "Secretariat", "Camion").contains(spot.exit())) {
 					var pace = spot.exit().equals("Jardin") ? Pace.WALK : Pace.FASTEST;
 					Vi6PaceUpIT.areas().forEach(area -> routes.add(new Route(area, cell(spot.location()), rule, pace)));
 				}
@@ -85,7 +79,7 @@ class Vi6HalfSizeThiefIT {
 	void aHalfSizeThiefGetsInFromTheHangarAndTheSecretariat() throws Exception {
 		walk(17, () -> {
 			var rule = Vi6PathRules.thiefOutside(map());
-			var areas = Vi6PaceUpIT.areas().stream().filter(area -> !area.equals(MISSED)).toList();
+			var areas = Vi6PaceUpIT.areas();
 			return Stream.of("Hangar", "Secretariat")
 					.map(name -> cell(Vi6TestHooks.thiefSpawn(name).getSpawnPoint().toLocation(game().getWorld())))
 					.flatMap(spawn -> areas.stream().map(area -> new Route(spawn, area, rule, Pace.WALK))).toList();
@@ -143,6 +137,7 @@ class Vi6HalfSizeThiefIT {
 		private @Nullable Route route;
 		private int ticks;
 		private int walked;
+		private boolean onCamionLedge;
 
 		private Walker(Bot bot, PathFinder finder, Queue<Route> todo, List<String> failures) {
 			this.bot = bot;
@@ -165,9 +160,18 @@ class Vi6HalfSizeThiefIT {
 			if (route == null) {
 				route = todo.remove();
 				ticks = 0;
+				onCamionLedge = false;
 				bot.player().teleport(route.from().feet(world));
 			}
 			bot.player().setFoodLevel(FULL_FOOD);
+			// The ledge past the posts to Camion, the floor five blocks under it
+			var at = bot.player().getLocation();
+			onCamionLedge |= at.getBlockY() == 14 && at.getBlockZ() == 142 && at.getBlockX() >= 105
+					&& at.getBlockX() <= 119;
+			if (onCamionLedge && at.getY() < 13) {
+				failures.add(route.from() + " -> " + route.to() + ": fell off the ledge at " + at.toVector());
+				onCamionLedge = false;
+			}
 			if (++ticks < SETTLE_TICKS) {
 				return;
 			}
