@@ -36,10 +36,10 @@ import fr.nekotine.vi6clean.it.Vi6MapSpots.Cell;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 
 /**
- * Stories 8.8 and 8.9: thieves with the {@code minifier} rune walk to the exits
- * and from the spawns it once cut them off from, to or from every roam area, on
- * real searches, at the pace the brain takes: no way at a walk leads to the
- * Secretariat's exit or to Camion.
+ * Thieves with the {@code minifier} rune walk to the exits and from the spawns
+ * it once cut them off from, to or from every roam area, on real searches, at
+ * the pace the brain takes: no way at a walk leads to the Secretariat's exit or
+ * to Camion.
  */
 class Vi6HalfSizeThiefIT {
 
