@@ -96,3 +96,16 @@ Pass 1, 2026-12-29: one independent reviewer, who read the code and ran nothing.
 | 10 | The normal bodies of the tests only step 1.1 | low to medium | patch: 0.6 too |
 | 11 | `Vi6HalfSizeThiefIT` stays green when a thief falls off the ledge and comes back | low to medium | patch |
 | 12 | Three comments are broken or out of date | low | patch |
+
+## Verification
+
+On the final code, 2026-12-29, everything 3 times in a row, as this is the last story of Epic 8. All green, no failure to explain:
+
+| Check, 3 rounds | Tests |
+|---|---|
+| NekotineCore `build` and full `integrationTest` | 1,029, of which 9 measurements skipped by flag |
+| `ParkourReachIT`, `-Pnekotine.measurePhysics` | 7 |
+| Vi6Clean `build` and full `integrationTest` | 348, of which the 2 full sweeps skipped by flag |
+| Full route sweep, both sizes, with the samples | 4 |
+
+Not checked: a game with real players.
