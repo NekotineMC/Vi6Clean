@@ -1,20 +1,20 @@
 # Half-size bots: what goes wrong, why, and how to fix it
 
-Story 8.8, first part. Measured on 2026-12-28 and 29, Vi6Clean `324c8ea`, NekotineCore `0422566`, map Solar Industries, on the test server. No shipped code was changed. Times are game ticks: 20 ticks are one second.
+Story 8.8, first part. Measured on 2026-12-28 and 29, Vi6Clean `324c8ea`, NekotineCore `0422566`, map Solar Industries, on the test server. No shipped code was changed. Times are game ticks: 20 ticks are one second. Story 8.7 came to `bot` afterwards and is not in these numbers; it only changes the aim at a plate beside a low floor.
 
 ## Conclusion
 
-**The human was right: the problem is much bigger than slow jumps. A half-size thief can hardly get out of the map.**
+**The human was right: the problem is much bigger than slow jumps. A half-size thief can leave by only two of the five exits, and needs nearly three times as long.**
 
 - **Three of the five exits a bot can use are out of its reach.** To leave, a thief walks, and runs only where walking finds no way. Done like that, a half-size thief never got out by Jardin (0 of 35), Camion (0 of 44) or Secretariat (0 of 33). Hangar and Livraison work. A full-size thief made every one of these walks.
-- **Two of the seven thief spawns are bad starts.** Walking in from Hangar or Secretariat, it got stuck every time (0 of 34; full size 34 of 34). The brain then tries again and gets in, 2 to 3 times later than full size.
-- **It can stay trapped for good.** In one whole job of 12, it fell into the pond in front of Jardin with its loot and never got out.
-- **Leaving takes nearly three times as long:** 61 s after the theft instead of 22 s (median of 12 jobs each).
+- **Two of the seven thief spawns are bad starts.** Walking in from Hangar or Secretariat, it got stuck every time (0 of 34; full size 34 of 34). The brain then tries again and gets in, 2 to 3 times later than full size (seen in 3 jobs).
+- **It can stay trapped for good.** In one whole job of 12, it fell into the pond in front of Jardin with its loot. From there no search found a way to any exit.
+- **Leaving takes nearly three times as long:** 61 s after the theft instead of 22 s (median of 12 jobs each, the trapped thief counted as the slowest; 53 s for the 11 that left).
 - **Between two places inside the map it mostly copes:** 429 walks of 440 arrive, against 439 for full size. The first measurement (60 routes, `dev-server-check-8-1.md`) looked only there. That is why it missed the rest.
 
-**Why:** the walker takes every body for a full-size one. A half-size body is narrower, falls half as fast and cannot step up a block. So it aims at spots that no longer hold it, hangs in the air far longer than the walker expects, and stays in holes that a full-size body simply steps out of.
+**Why:** the walker takes every body for a full-size one. A half-size body is narrower, falls half as fast and cannot step up a block. **Most often it aims at spots that only hold a wide body** (122 of the 204 failed routes). It also bobs in water without the walker noticing (42), glides past the block it should jump from (26), and stays in holes that a full-size body simply steps out of (14).
 
-**Recommended: option B,** the walker reads the size and the gravity of the body it drives. A rough trial of it cured 138 of 204 failed walks and broke none. It needs 2 stories.
+**Recommended: option B,** the walker reads the size and the gravity of the body it drives. With a rough trial of it, all 12 half-size thieves of 12 got out, in 30 s instead of 61, and only Camion stayed out of reach. It needs 2 stories.
 
 One thing is a rule of the game, not a fault: a half-size thief steals in 20 s instead of 10, human or bot, because the capture advances by the thief's size (`Artefact.java:225`).
 
@@ -62,11 +62,11 @@ Raw keys, no walker. Both bodies have the step height of Vi6's map phase (1.1 bl
 | Ladder down 7 | `WALK` | 73 | 68 |
 | Swim 8, bank one block up | `WALK` | 83 | 91 |
 
-So the first guess was half right: stairs cost little, but **full blocks cost double**, since each needs a jump of 17 ticks or more.
+So the first guess was half right: stairs cost little, but **full blocks take 1.5 to 2.1 times as long to climb**, since each needs a jump of 17 ticks or more.
 
 ## 3. The hop courses of NekotineCore
 
-The suite's own courses (`OneBlockLandingIT`, `HopInATurnIT`, `HopBesidePostsIT`, `LandingCeilingIT`), run with both bodies.
+The suite's own courses (`OneBlockLandingIT`, `HopInATurnIT`, `HopBesidePostsIT`, `LandingCeilingIT`), run with both bodies. A hop counts as missed as the suite counts it: the walk did not arrive, the body came too low, or it braked where it should not.
 
 | Course | Full | Half |
 |---|---|---|
@@ -97,7 +97,7 @@ The suite's own courses (`OneBlockLandingIT`, `HopInATurnIT`, `HopBesidePostsIT`
 | Sample: one route in 40 | 498 | 497 | 472 | 20 |
 | Exits and entrances, drawn at random | 520 | 520 | **365** | **129** |
 | Full sweep: 302 routes with all 851 special moves half-size paths use | 302 | 299 | 270 | 17 |
-| All, each route counted once | 1,290 | 1,286 | **1,086** | |
+| All, each route counted once (not a picture of the map: 520 were picked at exits and spawns) | 1,290 | 1,286 | **1,086** | |
 
 Of the 520 walks to an exit or in from a spawn:
 
@@ -115,7 +115,7 @@ Of the 520 walks to an exit or in from a spawn:
 
 - "`FASTEST` only": no walking path leads there, for either size. Couloir is out of every bot's reach.
 - **How the 155 walks failed:** 112 ended `STUCK`, 43 were still going round after 2,000 ticks (100 s). 42 of those 43 climb towards Camion, fall, climb again and fall again.
-- **Time of the walks that arrive:** 2% longer at `WALK`, 12% longer at `FASTEST`; the worst took 1.8 times as long. At `FASTEST` it is in the air 58% of the time in the exits set, against 32%.
+- **Time of the walks that arrive:** 2% longer at `WALK`, 12% longer at `FASTEST`; the worst took 1.8 times as long. On those routes it is in the air 49% of the time at `FASTEST`, against 35%.
 - **How sure:** 30 routes were in two sets. All 60 of those walks ended the same way twice, 59 of them on the same tick.
 
 ## 5. A thief's work, with the real brain
@@ -131,7 +131,9 @@ Of the 520 walks to an exit or in from a spawn:
 | Got out | 12 / 12 | **11 / 12** |
 | Theft to way out, median | 438 ticks (22 s) | 1,224 ticks (61 s) |
 
-The one that did not get out stole Idole, walked to Jardin and fell into the pond. It was still there 6,400 ticks later (5 min 20 s), when the trial stopped, after 1,241 failed walks. The others that failed at one exit walked on to the next until one worked.
+The one that did not get out stole Idole, walked to Jardin and fell into the pond. It bobbed there for about 10 s, came to rest against the wall at `186 8 103`, and stood still until the trial stopped, 5 min 20 s after the fall. In that time it asked for a way out about 1,240 times, and no search found one from that spot. Why none does was not looked for. The others that failed at one exit walked on to the next until one worked.
+
+Full size also has walks that end short, in 6 of its 12 jobs: some goals of the map have no way to them for any bot.
 
 **Fleeing from a guard bot,** 37 spots 5 to 10 blocks apart, up to 600 ticks, until the first hit:
 
@@ -142,13 +144,13 @@ The one that did not get out stole Idole, walked to Jardin and fell into the pon
 
 A chase is no worse for the small body. It has half the health, though, so it lives through half as many hits.
 
-**An EMP in the middle of a walk,** the rune off and on again every 100 ticks (an EMP lasts 100), on 200 routes that both sizes finish: 198 arrive.
+**An EMP in the middle of a walk,** the rune off and on again every 100 ticks (an EMP lasts 100), on 200 routes that both sizes finish, 193 of them inside the map: 198 arrive. 14 of them ended before the first change.
 
 ## 6. Why: the causes, with their traces
 
-Line numbers are those of NekotineCore `0422566`, in `core/src/main/java/fr/nekotine/core/navigation/`. The 204 different routes that half size failed end in 22 places; for each cause at least one walk was read tick by tick.
+Line numbers are those of NekotineCore `0422566`, in `core/src/main/java/fr/nekotine/core/navigation/`. The 204 different routes that half size failed end in 22 places; for each place a walk was read tick by tick, by the author or by the independent reader. The reader's check moved about 70 routes from cause 3 to cause 2.
 
-### Cause 1. A small body never counts as floating: 41 routes
+### Cause 1. A bobbing small body does not count as floating: 42 routes
 
 Jardin's pond and the way in from Hangar, at `WALK`. The body drops into the water exactly where its path says, and stays there bobbing until it is `STUCK`:
 
@@ -157,39 +159,39 @@ Jardin's pond and the way in from Hangar, at `WALK`. The body drops into the wat
 - `PathWalker.java:387`, `AFLOAT_DEPTH = 0.45`: a body floats when 0.45 blocks of water stand over its feet.
 - `PathWalker.java:2432` lets it swim up as soon as the water is deeper than 0.4 of its eye height. That is 0.65 at full size, but 0.32 at half size. So it bobs with 0.15 to 0.37 blocks of water over its feet, never 0.45.
 - `reached` (`:2333`) waits for a landing on that point, and a body that neither stands nor floats has not landed.
+- It takes the size and the low gravity together: with only one of them halved, these walks arrive.
+- **Once it even hangs for good,** on the way from `192 9 108` to `197 9 120`: from tick 88 on the body bobs in the water with no key held, and is not even `STUCK` after 2,000 ticks. By reading: `midFlight` (`:2326`) stays true, so the new path is never taken (`:1136`), and the wait for it skips the stuck count.
+- **At Jardin the search is the first cause.** It gives a body with a low step height another path. All 35 full-size walks take a dry hop, `190 9 103` to `190 10 101`; all 35 half-size ones are sent through the pond or over the trapdoor above it. `AStarSearch.java:1701` charges a hop onto a far plate more when the body cannot step up a block, and the dry hop is then too long. Hangar's pond is on the path of both sizes.
 
-### Cause 2. It aims at spots that hold only a wide body: 55 routes, and most missed hops beside posts
+### Cause 2. It aims at spots that hold only a wide body: 122 routes, and most missed hops beside posts
 
-Secretariat's window (39 routes) and the trapdoor above Jardin's pond (16).
+Camion (43 routes), Secretariat's window (39), the way in from Secretariat (21), the trapdoor above Jardin's pond (16), and three single ones.
 
-- **Jardin, `187 10 102`:** the body aims at x 187.37 and falls past the plate at x 187.36 to 187.38. The plate ends at 187.1875. A half-width of 0.3 still rests on it from there, one of 0.15 does not.
-- **Secretariat, `199 13 150`:** the path gives the body x 198.75 to 199.14. A small body stands on that ledge only from x 198.85 on. It also stays 12 ticks in the air instead of 3, swings to 199.29, back to 198.75, and falls four blocks. Then it starts again, three times, and is `STUCK`.
+- **Camion, `119 14 142`:** the next point, `118 14 142`, holds a wall, so the walker aims beside it, at z 143.15. The landing ends at z 143.0. A body with a half-width of 0.3 still stands there, one of 0.15 does not. It lands well, at z 142.5, walks back towards its aim, slides off and falls five blocks. **A full-size body does the same walk back, and its width holds it.** With only the size halved and normal gravity, all four walks tried fail the same way.
+- **Secretariat, `199 13 150`:** the path gives the body x 198.75 to 199.14. A small body stands on that ledge only from x 198.85 on. It also stays 12 ticks in the air instead of 3, swings to 199.29, back to 198.75, and falls four blocks. After the third such miss the walker gives up (`LEAP_TRIES`, `:252`).
+- **In from Secretariat, `201 11 147`:** the landing is the plate of an open trapdoor, x 201.0 to 201.19. The body aims at x 201.37 and falls past it. Full size misses that plate too, and steps up out of the hole.
+- **Jardin, `187 10 102`:** the plate ends at x 187.19, the body aims at 187.37 and falls past into the pond.
 - **Where:** `physics/BlockModel.java:95` (`BODY_HALF_WIDTH = 0.3`), used for the plates in `PathWalker.java:2669`, for the room beside posts in `BlockModel.postGap` (`:622`), which also fills the `Hop.Band` of the search, and for `holds`, `level` and the rest through `PathWalker.java:371`.
 
-### Cause 3. It stays in the air twice as long as the walker reckons: 91 routes, and the slow sprint-jumps
+### Cause 3. It stays in the air too long to touch its take-off: 26 routes, and the slow sprint-jumps
 
-Camion (43 routes), the way in from Secretariat (21), and stepping stones all over the map (18; 4 single cases among them were placed here by where they end, not by a trace), and the stairs at `108 10 188` (9). Four assumptions work together:
+Stepping stones all over the map (17 routes) and the stairs at `108 10 188` (9).
 
-- **It turns back in mid-air.** `reached` (`PathWalker.java:2348`) counts a point as passed only while the body is less than 2 blocks above it. A half-size jump rises 2.17. For those ticks the walker still heads for a point the body has already flown over, so it brakes itself. On a flat floor the step falls from 0.31 to 0.08 blocks a tick in mid-jump (ticks 31 to 36 of the course "floor 18"). **This is the slow sprint-jump of fault 2.**
-- **The braking reckons with normal gravity.** `GRAVITY = 0.08` (`:360`) in the flight simulations at `:1858` and `:1999`. The body has 0.04.
-- **It jumps with too little room.** `SPRINT_JUMP_STRETCH = 5.0` (`physics/ParkourReach.java:104`, used at `PathWalker.java:2050` and `:2135`), while the jump alone is 6.18 long.
-- **It expects to touch the ground after a small step down.** A path may go half a block down onto the block it then jumps from. The small body takes 5 ticks to fall that half block, glides past the edge and never gets to press the jump. Seen on the stairs at `108 10 188`, and it is all 32 misses of the one-block landings in section 3. `walk` (`:2103`) does nothing about it.
+- **It glides over the block it should jump from.** A step up counts as done while the body is still in the air at its level (`:2344`), so the walker already heads for the next hop. The small body floats over the stone, comes down behind it, and pushes against the next one. Seen on the ways to `193 10 161`, `114 9 120` and `159 11 112`.
+- **The same after a small step down.** A path may go half a block down onto the block it then jumps from. The small body takes 5 ticks to fall that half block and glides past the edge. Seen on the stairs at `108 10 188`, and it is all 32 misses of the one-block landings in section 3. The narrow box adds to it: with normal gravity 2 of 4 still fail there.
+- **It turns back in mid-air.** `reached` (`PathWalker.java:2348`) counts a point as passed only while the body is less than 2 blocks above it. A half-size jump rises 2.17. For those ticks the walker still heads for a point the body has already flown over, so it brakes itself. On a flat floor the step falls from 0.31 to 0.08 blocks a tick in mid-jump (ticks 31 to 36 of the course "floor 18"). This costs time, not walks. **It is the slow sprint-jump of fault 2.**
 
-**Camion, `119 14 142`:** the jump carries the body past the middle of the landing (z 142.5) to z 142.23. It steers back while still in the air, lands moving backwards at 0.24 a tick, slides off the edge at z 143.15 and falls five blocks.
+Two more assumptions are wrong for the small body, but no failed walk was shown to come from them: the flight simulations reckon with `GRAVITY = 0.08` (`:360`, used at `:1858` and `:1999`), and a sprint-jump starts with 5 blocks left (`SPRINT_JUMP_STRETCH`, `physics/ParkourReach.java:104`) while the jump alone is 6.18 long.
 
 ### Cause 4. It cannot step out of a hole: 14 routes, and why so many misses end the walk
 
-- **After a missed hop,** `fly` (`PathWalker.java:1923`) walks on towards the landing "from wherever the flight came down" and presses no jump. At full size the body steps up the block in front of it. At half size it pushes against it until it is `STUCK`. Seen at `115 9 134`: it jumps one step, flies over two blocks of floor, lands in the gap behind, and stays. This is what makes the misses of cause 3 final.
+- **After a missed hop,** `fly` (`PathWalker.java:1923`) walks on towards the landing "from wherever the flight came down" and presses no jump. At full size the body steps up the block in front of it. At half size it pushes against it until it is `STUCK`. Seen at `115 9 134`: it jumps one step, flies over two blocks of floor, lands in the gap behind, and stays. This is what makes many misses of causes 2 and 3 final.
 - **Stairs from the wrong side** (3 routes to `113 13 187`): the search and `walk` (`:2111`) read a step up at the low half of stairs, whichever side the body comes from. That is the known limit "Stairs are judged the same from every side" of `deferred-work.md` (Story 7.29). The block `109 9 187` is such a stair: met from its side, at its middle, it is a full block high. The body rocks in front of it and does not even end `STUCK`, because its point changes back and forth.
 - **Standing behind an open trapdoor's plate** (11 routes from the area `137 13 175`, 4 of them at `FASTEST`): the body falls into the hole and pushes against the plate at the edge of its own block. `walk` looks at the floor of the next block (stairs, half a block up, so no jump), not at the plate in between, a full block high. In the game few thieves would start from that very spot.
 
-### What is left
-
-3 routes were not traced: two to `171 10 158` and one to `197 9 120`. The trial of option B cured all three.
-
 ### Which change of the rune does it
 
-55 failing walks, up to 4 from each place, walked with only some of the values halved. The number still failing:
+55 failing walks, up to 4 from each of 20 places, walked with only some of the values halved. It shows which values work together, not how often: the big places count for little here. The number still failing:
 
 | Halved | Still failing, of 55 |
 |---|---|
@@ -201,11 +203,11 @@ Camion (43 routes), the way in from Secretariat (21), and stepping stones all ov
 | Gravity and step height | 23 |
 | All three, the rune | 55 |
 
-**No single value explains it; they make each other worse.** A full step height hides most misses, because the body can walk out of them.
+**No single value explains it; they make each other worse.** A full step height helps in many places, because the body can walk out of its misses, but not at Camion or Secretariat.
 
 ### On the search
 
-It gives the small body the full-size paths. That is safe as far as reach goes: the small body jumps further, higher and fits everywhere. But its costs are wrong: a jumped block counts 8 ticks (`astar/AStarSearch.java:145`) and takes the small body 17 or more. So it does not avoid full blocks as it should.
+It knows nothing of the body but its step height. So it reckons hops with the full-size reach, offers plates and rooms beside posts that hold only a wide body, and sends the small one through the pond at Jardin. Its costs are wrong too: a jumped block counts 8 ticks (`astar/AStarSearch.java:145`) and takes the small body 17 or more. So it does not avoid full blocks as it should.
 
 ## 7. What changes while a path is being followed
 
@@ -219,9 +221,9 @@ The rune, or an EMP that cuts it (5 s for the tool), changes at once:
 | Health | 10 → 20 at most | No |
 | Speed of a theft | half → full | Not needed |
 
-**One of the two EMP failures is explained:** at tick 200 the rune comes back, and the body follows a straight line that was checked while it could step up a block. It walks into the block at `153 9 189` and never jumps. The jumps of a line are fixed when it is made (`PathWalker.java:1454`, `PathLine.jumpsBefore`, `:390`). The other ends on a ladder at `166 10 169`; not traced further.
+**One of the two EMP failures is explained:** at tick 200 the rune comes back, and the body follows a straight line that was checked while it could step up a block. It walks into the block at `153 9 189` and never jumps. The jumps of a line are fixed when it is made (`PathWalker.java:1454`, `PathLine.jumpsBefore`, `:390`). The other happens wholly at full size, while the EMP lasts: the body sprint-jumps past the ladder at `166 10 169`, climbs it by mistake and ends under a block. That is a weakness of full-size bots.
 
-Losing the rune under a low ceiling is no danger today: no path goes where a full-size body does not fit.
+Losing the rune under a low ceiling should be rare: every path fits a full-size body on the ground. A small body in mid-jump may be higher than a full-size one fits; none of the 200 walks showed that.
 
 ### Other effects that change a bot's movement
 
@@ -232,6 +234,7 @@ Found by reading; none was measured. Bots buy nothing, so tools reach them only 
 | Generator KoTH taken by the thieves (`LightKothEffect.java:58`) | Walking speed x 0.8 | Bot guards |
 | Speed tool (`SpeedHandler.java:37`) | Movement speed +10% | A guard that buys it: humans |
 | Portable teleporter (`PortableTeleporterHandler.java:232`) | Gravity, speed and jump to 0 while it works | Guards. Bots get this rune but do not use it |
+| Hog rider (`HogRiderHandler.java:72`) | Rides a steed with its own speed and step height | A guard that buys it: humans |
 | Tazer, bear trap (`TazedStatusFlag`) | Every move refused for a time | Bot thieves hit by a human guard |
 | Delimiter cage (`DelimiterHandler.java:137`) | A push back from the wall | Bot thieves in the cage of a human guard |
 | Pants (`PantsHandler.java:69`) | Sneaking speed | A thief that buys them: humans |
@@ -240,12 +243,12 @@ Found by reading; none was measured. Bots buy nothing, so tools reach them only 
 
 ## 8. What the small body could do and the bot never tries
 
-Counted from the shapes of the blocks, not walked, so read them as an order of size. Only places a thief can get to count.
+Counted from the shapes of the blocks, not walked, so read them as an order of size. The first row is the whole box of the map; below it, only places a thief can get to count.
 
 | | Count |
 |---|---|
 | Blocks where only the small body can stand (full size: 19,448) | 2,341, of which 583 a sneaking full-size body fits |
-| Separate openings of that kind next to a place a thief gets to | 383 |
+| Separate openings of that kind with two or more ends, next to a place a thief gets to | 383 |
 | ... with two ends that no path joins today | 115 |
 | ... that would save a detour of more than 10 blocks | 8 |
 | Steps of 1.1 to 2.1 blocks with no path up today | 269 |
@@ -255,12 +258,28 @@ Counted from the shapes of the blocks, not walked, so read them as an order of s
 
 ## 9. Ways to fix it
 
+Options A and B were tried on 844 of the routes: the exits set, the full sweep, and the sample's failures. That holds all 204 failures but only 640 of the 1,086 routes that work today, so its rates are not those of the whole map.
+
+| Half size | Today | A | Trial of B |
+|---|---|---|---|
+| Routes that arrive, of 844 (full size: 841) | 640 | 719 | 778 |
+| Failed routes cured, of 204 | | 94 | 138 |
+| Routes that worked and now fail | | 15 | 0 |
+| Out by Jardin at `WALK` | 0 / 39 | 39 / 39 | 39 / 39 |
+| Out by Secretariat | 0 / 39 | 0 / 39 | 39 / 39 |
+| Out by Camion | 0 / 45 | 0 / 45 | 0 / 45 |
+| In from Hangar at `WALK` | 0 / 18 | 0 / 18 | 18 / 18 |
+| In from Secretariat at `WALK` | 0 / 21 | 20 / 21 | 21 / 21 |
+| `FASTEST` against full size, routes that work today | +12% | +13% | +6% |
+| Whole jobs: got out | 11 / 12 | not tried | 12 / 12 |
+| Theft to way out, median (full size: 22 s) | 61 s | not tried | 30 s |
+
 ### A. Leave the step height alone
 
 `step_height_multiplier: 1` in `minifier.yml`: the small thief steps up a block like everyone else.
 
-- **Cures:** 94 of the 204 failed routes, measured. Jardin works again, and nearly always the way in from Secretariat (20 of 21).
-- **Leaves:** Camion (0 of 45) and Secretariat (0 of 39) stay out of reach, and so does the way in from Hangar at `WALK` (0 of 18). 15 routes that worked before now fail. In all, 719 of 844 arrive; it is 640 today, 778 with the trial of B, 841 at full size.
+- **Cures** Jardin, because the search then finds the dry way, and nearly always the way in from Secretariat.
+- **Leaves** Camion, Secretariat, the way in from Hangar, and the slowness. 15 routes that work today fail.
 - **Cost:** one line, no story, nothing in the library, no risk for full-size bots.
 - **But** it changes the rune for humans too, who would get a better one. That is a decision about the game, not about bots.
 
@@ -268,18 +287,19 @@ Counted from the shapes of the blocks, not walked, so read them as an order of s
 
 `Body` tells its size and gravity, and `PathWalker` uses them for the box, the aims, the length of a flight, the floating depth and the points it flies over. A body down in a gap jumps out of it. The search stays as it is.
 
-- **Cures, from a rough trial** (a throwaway patch of about 100 lines, never committed): **138 of the 204 failed routes, and no route got worse.** The 39 failed walks out by Jardin, the 39 out by Secretariat and the 39 in from Hangar and Secretariat all arrive. `FASTEST` walks take 6% longer than full size instead of 12%. Hop courses: 2,499 of 2,545 instead of 2,368; of the 46 left, 9 land but brake where they should not, and 32 are the small step down.
-- **Leaves:** Camion (43 routes), because the trial brakes too early and comes down 0.15 short; it needs a proper reckoning of the long flight. The hop after a small step down (9 routes), the trapdoor plate (11) and the stairs from the wrong side (3). Some walks still fall once and get there at the second try.
-- **Stories: 2.** First the body's size and gravity in the walker, with half-size bodies in the hop courses and in the route sweep, which would then guard it. Then the long flight (Camion), the small step down, the plates and the stairs.
+- **Cures, from a rough trial** (a throwaway patch of about 100 lines, never committed): see the table. No thief was trapped in the 12 jobs, and getting in takes as long as at full size. Flights from a guard stay the same (33 hits of 37 for both sizes, median 26 ticks against 25).
+- **Hop courses:** 2,499 of 2,545 instead of 2,368. Of the 46 left, 32 are the small step down and 5 are diagonals beside posts. 9 are new: they land, but brake on a floor that goes on, where they should not.
+- **Leaves:** Camion (43 routes), whose room beside the wall is right in the trial, but only 0.1 blocks wide on either side of the aim: the body comes to it too fast and slides off. Also the hop after a small step down (9), the trapdoor plate (11) and the stairs from the wrong side (3). 58 of the 778 walks that arrive fell once on the way, against 51 of 640 today. `WALK` is as fast as before: 3% slower than full size.
+- **Stories: 2.** First the body's size and gravity in the walker, with half-size bodies in the hop courses and in the route sweep, which would then guard it. Then Camion, the small step down, the plates and the stairs.
 - **Library API:** two new methods on `Body` (size and gravity). With default values of a normal player, no other user of the library has to change anything.
-- **Risk for full-size bots:** low, and easy to check. In the trial, 843 of 844 full-size walks ended on the same spot, 836 on the same tick; the 8 others wait for a search in mid-walk, whose answer comes at a different tick each time, or differ by one tick. The full sweep compares every tick of every walk.
+- **Risk for full-size bots:** low. In the trial, 834 of 844 full-size walks were the same in ticks and end. 9 of the other 10 wait for a search in mid-walk, whose answer comes at a different tick each time. One is a tick shorter (212 to 211) in both versions of the trial and in no run without it, so the trial did touch a full-size walk; why was not found. The hop courses at full size all land. The sweep test fails when a walk's outcome changes; it also writes every tick, which the story should compare by hand.
 
 ### C. The search and its tables take a body too
 
 B, and `ParkourReach`, `BlockModel` and `AStarSearch` get the body as a parameter, with every table measured again at half size.
 
-- **Cures:** what B cures, plus better choices: fewer full blocks, longer and higher jumps, and the way into the openings of section 8.
-- **Leaves:** nothing known, but it was not tried.
+- **Cures, by reasoning:** what B cures, plus better choices: the dry way at Jardin, fewer full blocks, longer and higher jumps, and the way into the openings of section 8.
+- **Leaves:** not known; it was not tried.
 - **Stories: about 5**, by the size of the stories that built these tables: the parameter, the measurements at half size, the hop laws, the openings, the costs.
 - **Library API:** breaks. `PathFinder.find` takes a body instead of a step height, `Hop` and `ParkourReach` change.
 - **Risk for full-size bots:** high. Every constant that was measured one by one moves.
@@ -290,12 +310,13 @@ Holding half-size bots to moves that are safe for them (no hops, no water, no pl
 
 ### Recommendation
 
-**B, in 2 stories.** The first story gives back Jardin, Secretariat and the two spawns, and about half of the lost speed. The second one is needed for Camion, which the trial did not cure. The library changes little, and the sweep can show that full-size bots move as before. C would mostly add new abilities, which is another decision; it can come later on top of B. A is worth taking only if you want the rune to change for humans too.
+**B, in 2 stories.** The first story gives back Jardin, Secretariat and the two spawns, frees the trapped thief, and brings back about half of the speed lost at `FASTEST`. The second one is needed for Camion, which the trial did not cure. The library changes little, and the sweep can show whether full-size bots move as before. C would mostly add new abilities, which is another decision; it can come later on top of B. A is worth taking only if you want the rune to change for humans too.
 
 If half-size bots must not spoil games before B is done, the cheap stopgap is that a bot never draws this rune.
 
 ## Not measured
 
+- **Option A in whole games, B with an EMP, and C at all.** Nor A or B on the 446 other walked routes that work today.
 - **The dev server and real players.** All of this ran on the test server, as fast as it can. The brain walked at the paces it uses in the game.
 - **`PathWalkerIT`, `ParkourReachIT`, `SneakHopIT` and `SwimReachIT` at half size:** their expectations are written for one body.
 - **Every route.** 1,290 of the 21,000 or so that have a path were walked. The full sweep covers each special move once, not each approach to it.
