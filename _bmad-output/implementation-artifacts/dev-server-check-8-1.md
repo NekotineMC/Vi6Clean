@@ -101,6 +101,7 @@ On the test map, which has the same blocks there, with a bare walker and the rul
 
 - The search finds a way down from every start. The body rocks on the edge, between z 155.79 and 155.97 in the start that was read tick by tick, until the walker gives up.
 - **Cause:** `PathWalker.dropOntoPlate` holds the body over the middle of the plate (z 155.9) and waits for it to fall. The body is 0.6 wide, so its back still rests on the lid, 0.19 higher, and it cannot fall until it is past z 155.7. The method allows for something that holds the body up, but only when the body is at rest, and here it never comes to rest.
+- **Corrected 2026-12-29 (Story 8.7):** `dropOntoPlate` never runs there. The walker does not see a drop, and it aims over the lid. See `spec-8-7-a-bot-gets-off-a-covered-counter-and-a-stuck-thief-says-so.md`.
 
 ## Fault 2: sprint-jumping slows a half-size thief down
 

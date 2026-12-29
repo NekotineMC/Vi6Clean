@@ -95,7 +95,8 @@ import fr.nekotine.vi6clean.wrapper.InfiltrationPhasePlayerWrapper;
  * for a leaving thief), and that some exits are out of its reach, each time a
  * leaving thief finds no way at any pace to one it could walk into. Blocked, it
  * says no more until it gets somewhere, whatever halts it meanwhile. It says
- * nothing of a walk that a new goal makes up for.
+ * nothing of a walk that a new goal makes up for. While the bot flees,
+ * {@link ThiefBrain} counts its walks.
  *
  * <p>
  * Areas and exit spots are computed once per round, a round being one
@@ -210,8 +211,10 @@ public class RoamingBrain implements BotBrain {
 	/** Walks ended short of their goal since the bot last got to one. */
 	private int failedWalks;
 
-	/** Whether the bot said that it is blocked, and got nowhere since. */
-	private boolean blocked;
+	/**
+	 * What the bot said of being blocked, if it got nowhere since, or {@code null}.
+	 */
+	private @Nullable String blockedMessage;
 
 	/** Artefacts given up on, skipped until the thief is out of their zone. */
 	private final Set<Artefact> skipped = new HashSet<>();
@@ -303,25 +306,25 @@ public class RoamingBrain implements BotBrain {
 		}
 		// SECTION: the walk that ended last tick, if any
 		var walkOut = walkOut();
+		var message = mode == Mode.ENTERING ? CANNOT_ENTER : BLOCKED;
 		if (status == WalkStatus.ARRIVED && walkOut == null) {
 			forgetFailures();
-		} else if (status == WalkStatus.STUCK && walker.getPath() != null && !blocked) {
+		} else if (status == WalkStatus.STUCK && walker.getPath() != null && !message.equals(blockedMessage)) {
 			// A walk with no path does not count: its search was too slow, or failed and
 			// was logged by the finder
 			failedWalks++;
 			var exit = walkOut == null ? null : walkOut.spot();
 			int limit = walkOut == null ? BLOCKED_WALKS : Math.max(BLOCKED_WALKS, walkOut.order().size());
-			var vi6Bots = Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
 			var walk = "vers " + (exit == null ? goal.toVector() : "la sortie " + exit.exit()) + ", arrêté en "
 					+ player.getLocation().toVector();
 			if (failedWalks >= limit) {
-				blocked = true;
-				vi6Bots.report(bot, mode == Mode.ENTERING ? CANNOT_ENTER : BLOCKED,
+				sayBlocked(bot, message,
 						"bloqué, " + failedWalks + " trajets de suite sans arriver, le dernier " + walk);
 			} else if (exit != null && exit.through() == null && paceUp.noWay()) {
 				// An exit with no spot in its box is out of every bot's reach by the map's
 				// design (Couloir on Solar Industries): not worth a word each round
-				vi6Bots.report(bot, EXITS_UNREACHABLE, "aucun chemin " + walk + ", essaie la suivante");
+				Ioc.resolve(ModuleManager.class).get(Vi6Bots.class).report(bot, EXITS_UNREACHABLE,
+						"aucun chemin " + walk + ", essaie la suivante");
 			}
 		}
 		if (mode != Mode.INSIDE) {
@@ -455,9 +458,19 @@ public class RoamingBrain implements BotBrain {
 		walkToExit(walker(bot), pushing.leaving().next(), map);
 	}
 
+	/** Says that the bot is blocked, unless it did and got nowhere since. */
+	void sayBlocked(Bot bot, String message, String details) {
+		if (message.equals(blockedMessage)) {
+			return;
+		}
+		blockedMessage = message;
+		failedWalks = 0;
+		Ioc.resolve(ModuleManager.class).get(Vi6Bots.class).report(bot, message, details);
+	}
+
 	private void forgetFailures() {
 		failedWalks = 0;
-		blocked = false;
+		blockedMessage = null;
 	}
 
 	/** Starts a walk, at the walker's pace. */

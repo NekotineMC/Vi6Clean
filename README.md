@@ -51,7 +51,7 @@ A bot speaks, in its own chat, only when it cannot play as it should. What it re
 | --- | --- |
 | `Une erreur m'a arrêté, je ne peux plus jouer.` | Its brain threw an exception. The bot stays connected and does nothing more until it is removed. |
 | `Je n'arrive pas à entrer dans la carte, je ne peux pas jouer.` | A thief outside the map: 5 walks in a row ended short of their goal (`RoamingBrain.BLOCKED_WALKS`). |
-| `Je ne trouve plus de chemin, je suis bloqué et je ne peux plus jouer.` | The same, for a guard or a thief inside. A thief that leaves first tries every exit, so more than 5 walks on a map with more exits. |
+| `Je ne trouve plus de chemin, je suis bloqué et je ne peux plus jouer.` | The same, for a guard or a thief inside. A thief that leaves first tries every exit, so more than 5 walks on a map with more exits. So does a thief that flees, and it must also still be within 6 blocks of where the first of those walks ended: every exit is closed to it until it may leave. |
 | `Certaines sorties me sont inaccessibles, je risque de moins bien jouer.` | A thief that leaves finds no way to an exit, even sprinting, and tries the next one. Said for each such exit, until the thief counts as blocked. A thief too tired to sprint does not say it. An exit no bot can walk into by design of the map (Couloir on Solar Industries) does not count. |
 
 A blocked bot says so once, and again only if it got somewhere in between. A bot that `/bot list` shows as failed (an error in the bots library itself) sends nothing any more, chat included: only the log tells. Bot messages are unsigned: a server with both `online-mode` and `enforce-secure-profile` on refuses them, and only the log tells.

@@ -1,5 +1,6 @@
 package fr.nekotine.vi6clean.it;
 
+import static fr.nekotine.vi6clean.it.InstantFinder.instantFinder;
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
@@ -40,6 +41,7 @@ import java.util.function.UnaryOperator;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,9 +49,11 @@ import org.junit.jupiter.api.Test;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.navigation.BlockView;
+import fr.nekotine.core.navigation.Pace;
 import fr.nekotine.core.navigation.PathRule;
 import fr.nekotine.core.navigation.Passage;
 import fr.nekotine.core.navigation.WalkStatus;
+import fr.nekotine.vi6clean.bot.ChaseBrain;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.bot.RoamingBrain;
 import fr.nekotine.vi6clean.it.Vi6MapSpots.Cell;
@@ -77,6 +81,11 @@ class Vi6BotReportIT {
 	 * takes, 400 ms at this rate.
 	 */
 	private static final float TICK_RATE = 100;
+
+	private static final int FINDER_MARGIN = 24;
+
+	/** Ticks a thief may take to run to every exit in turn, and one more. */
+	private static final int FLIGHTS_TICKS = 8000;
 
 	private float harnessTickRate;
 
@@ -234,6 +243,121 @@ class Vi6BotReportIT {
 				});
 			});
 			// The log line comes in the tick the bot speaks
+			assertEquals(List.of(), reports(log, thief), "log lines");
+			assertEquals(List.of(), chat.by(thief.player()), "chat messages");
+			assertCleanLog(log);
+		}
+	}
+
+	/** Notes the ticks where the thief gives up on an exit for the next one. */
+	private static BukkitTask countFailedFlights(ChaseBrain chase, List<Integer> endedAt) throws Exception {
+		var last = new Object[1];
+		return Vi6Fights.watch(() -> {
+			var goal = chase.thief().fleeGoal();
+			if (last[0] != null && goal != null && !goal.equals(last[0])) {
+				endedAt.add(Bukkit.getCurrentTick());
+			}
+			last[0] = goal;
+		});
+	}
+
+	/**
+	 * The thief's brain, over searches made at once, under a rule {@code closing}
+	 * may close.
+	 */
+	private static ChaseBrain flee(Bot thief, UnaryOperator<PathRule> closing) throws Exception {
+		var finder = instantFinder(FINDER_MARGIN);
+		return PaperServer.onMain(() -> {
+			// Never START, which a caged thief arrives at
+			var aim = new Vi6PaceUpIT.Aim(Vi6PaceUpIT.areas(), SPRINT_GOAL, WALK_GOAL);
+			var chase = new ChaseBrain(aim,
+					(from, to, rule) -> finder.find(from, to, closing.apply(rule), Pace.FASTEST));
+			aim.goal = chase.roaming()::goal;
+			vi6Bots().setBrain(thief, new PhaseBrain(PhaseBrain.IDLE, PhaseBrain.IDLE, chase));
+			return chase;
+		});
+	}
+
+	@Test
+	void aFleeingThiefThatGetsNowhereSaysSoOnce() throws Exception {
+		try (var log = new LogCapture(); var chat = new ChatCapture()) {
+			var stage = inside(START);
+			var thief = stage.thief();
+			var guard = stage.guard();
+			var names = PaperServer.onMain(Vi6BotReportIT::mapNames);
+			var beside = PaperServer.onMain(() -> START.feet(game().getWorld()));
+			var endedAt = Collections.synchronizedList(new ArrayList<Integer>());
+			holding(List.of(START), () -> {
+				var chase = flee(thief, cage(START));
+				// It roams first, as every thief does on its way in
+				PaperServer.awaitUntil(() -> chase.roaming().goalsPicked() > 0, WALK_TIMEOUT_TICKS);
+				var counting = countFailedFlights(chase, endedAt);
+				var saidAfter = new int[]{-1};
+				var watching = Vi6Fights.watch(() -> {
+					if (saidAfter[0] < 0 && !reports(log, thief).isEmpty()) {
+						saidAfter[0] = endedAt.size();
+					}
+				});
+				try {
+					Vi6TestHooks.place(guard.player(), beside);
+					PaperServer.awaitUntil(() -> endedAt.size() >= 2 * RoamingBrain.BLOCKED_WALKS + 1,
+							WALK_TIMEOUT_TICKS);
+					// Out of the guard's sight it roams, as shut in as before: it has said so
+					int picked = PaperServer.onMain(() -> {
+						guard.player().teleport(NO_GOAL.feet(game().getWorld()));
+						return chase.roaming().goalsPicked();
+					});
+					PaperServer.awaitUntil(
+							() -> chase.roaming().goalsPicked() > picked + RoamingBrain.BLOCKED_WALKS + 1,
+							WALK_TIMEOUT_TICKS);
+				} finally {
+					PaperServer.onMain(() -> {
+						vi6Bots().setBrain(thief, null);
+						return null;
+					});
+					Vi6Fights.cancel(counting);
+					Vi6Fights.cancel(watching);
+				}
+				assertEquals(RoamingBrain.BLOCKED_WALKS, saidAfter[0], "failed flights when it said it");
+			});
+			chat.await(thief.player(), 1);
+			assertEquals(List.of(RoamingBrain.BLOCKED), chat.by(thief.player()), "chat messages");
+			assertRevealsNothing(chat, thief.player(), guard.player(), names);
+			var reports = reports(log, thief);
+			assertEquals(1, reports.size(), "log lines: " + reports);
+			assertTrue(reports.getFirst().contains("bloqué en fuyant, " + RoamingBrain.BLOCKED_WALKS + " trajets"),
+					reports.getFirst());
+			assertCleanLog(log);
+		}
+	}
+
+	/** Every exit refuses it, so each of its flights ends short. */
+	@Test
+	void aFleeingThiefThatMayNotLeaveSaysNothingWhileItRuns() throws Exception {
+		try (var log = new LogCapture(); var chat = new ChatCapture()) {
+			var stage = inside(START);
+			var thief = stage.thief();
+			var endedAt = Collections.synchronizedList(new ArrayList<Integer>());
+			var around = new ArrayList<>(PaperServer.onMain(Vi6PaceUpIT::exitSpots));
+			around.add(START);
+			holding(around, () -> {
+				PaperServer.onMain(() -> {
+					// Its searches answer at once: nothing here waits for them
+					Bukkit.getServerTickManager().setTickRate(harnessTickRate);
+					return null;
+				});
+				Vi6TestHooks.place(stage.guard().player(), PaperServer.onMain(() -> START.feet(game().getWorld())));
+				var chase = flee(thief, UnaryOperator.identity());
+				var counting = countFailedFlights(chase, endedAt);
+				var trail = Vi6FleeIT.trail(thief.player(), stage.guard().player(),
+						() -> thief.player().setFoodLevel(FULL_FOOD));
+				try {
+					PaperServer.awaitUntil(() -> endedAt.size() > RoamingBrain.BLOCKED_WALKS + 1, FLIGHTS_TICKS);
+				} finally {
+					Vi6Fights.cancel(trail);
+					Vi6Fights.cancel(counting);
+				}
+			});
 			assertEquals(List.of(), reports(log, thief), "log lines");
 			assertEquals(List.of(), chat.by(thief.player()), "chat messages");
 			assertCleanLog(log);
