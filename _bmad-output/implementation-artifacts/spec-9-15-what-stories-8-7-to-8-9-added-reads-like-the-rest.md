@@ -70,13 +70,33 @@ Old code `f3a6a93` against final code `d9d904a`, positions compared to the last 
 
 The two unit test classes of Stories 8.8 and 8.9 and the rest of the navigation package, 683 tests, were green at each commit of the walker.
 
-## A fault in the sweep test, settled here
+## Three faults in tests, settled here
+
+All three come from a test server at 1,000 ticks a second, where a delay of a few milliseconds is many ticks. All are older than this story.
+
+### The route sweep
 
 **Seen:** the first half-size sweep after the refactor gave the same lists of failures, but 8 of its 365 traces differed. The first difference was on tick 1 of a walk, before the walker had pressed a key.
 
 **Cause:** `Vi6RouteSweepIT` waited for the body to settle on the test thread, and that wait can last a tick more or less. At `139 11 186` a half-size body falls two blocks between the trapdoors and was still in the air when its walk started. A known failure is listed on a way through that spot, so the lasting test could have failed, or passed, by chance.
 
 **Cure:** the test counts the settling in the bot's own ticks, 15, on the main thread: every body then starts on the ground. The lists of known failures did not change. Old and new walker give identical files under the test so corrected, which is the comparison above.
+
+### The guard in the zone
+
+**Seen:** in round 3 of Vi6Clean's full suite, `Vi6StealIT.aGuardInTheZoneMakesTheThiefGiveUp` failed: "the thief left the zone before the guard did: the skip was not seen".
+
+**Cause:** the thief walks off as soon as the guard is in, and is out some 20 ticks later. The test started to watch only after several calls from the test thread, and moved the guard out from there. Traced over 360 runs on the old and the new walker, the margin is 6 to 19 ticks and the same for both. With the test thread held up for 30 ticks, the old test fails 10 times in 10 with that message.
+
+**Cure:** the watcher starts first and moves the guard itself, on the main thread. The assertions are the same. With the test thread held up in the same way, it passes 100 times in 100.
+
+### The thief behind the wall
+
+**Seen:** in round 3 of the next full suite, `Vi6FleeIT.aGuardCatchesAThiefFleeingBehindAWall` failed: the fleeing thief got no path within 200 ticks. The log shows the disk stalling around then: a bot took 3 seconds to leave.
+
+**Cause:** the walker gives up a search after 40 ticks, 40 ms at that rate. The thief then turns to the next exit and searches again, until the 200 ticks are over. With each search answered 60 ms late, the old test fails 7 times in 8 with that message.
+
+**Cure:** the test already slowed the server to 20 ticks a second for the race itself; it now does so before the thief's first search. It passes 24 times in 24, with the thief out of sight for 79 ticks at least where 20 are asked. With the slow searches the failure is gone, but the guard hits the thief before the wall in 4 runs of 8: that probe held up the thief alone.
 
 ## Review Triage Log
 
@@ -95,7 +115,7 @@ Pass 1, 2026-12-29: one independent reviewer, who read each edit and ran no test
 | 9 | `reached` reckons a flight a little too high, in three ways | low, from Story 8.9 | defer |
 | 10 | A thief blocked a second time while it flees may stay silent | low, from Story 8.7 | defer |
 
-The review came before the patches of its findings and the cure of the sweep test. Those are checked by the comparison and the rounds, not by a second review.
+The review came before the patches of its findings and the cures of the three tests. Those are checked by the comparison and the rounds, not by a second review.
 
 ## Verification
 
@@ -108,8 +128,12 @@ On the final code, 2026-12-29, everything 3 times in a row, as this is the last 
 | Vi6Clean `build` and full `integrationTest` | 348, of which the 2 full sweeps skipped by flag | 0 |
 | Full route sweep, both sizes, with the samples | 4 | 0 |
 
-NekotineCore's rounds ran once. Vi6Clean's ran three times before the sweep test was corrected, all green, and three times again after it: the table counts the second three.
+Which rounds count:
 
-**One failure on the way, explained.** A full-size sweep, on the code before the review's patches, failed on `an error was logged`: Paper's watchdog said that the server had not responded for 10 seconds. Its thread dump shows the main thread in a disk write, `PlayerDataStorage.save` into `SetEndOfFile`. Four test servers and several builds were running at once on that disk. All reports of that run were identical to the old code's. With three streams at most it did not come back.
+- NekotineCore: three, on its final code.
+- The sweep: three, on the corrected sweep test. Only `Vi6StealIT` and `Vi6FleeIT` changed after them.
+- Vi6Clean's suite: the last three, on the final code. Nine rounds came before, each three after one correction or before the first: seven were green, and two had the failures of `Vi6StealIT` and `Vi6FleeIT` above.
+
+**Another failure on the way, explained.** A full-size sweep, on the code before the review's patches, failed on `an error was logged`: Paper's watchdog said that the server had not responded for 10 seconds. Its thread dump shows the main thread in a disk write, `PlayerDataStorage.save` into `SetEndOfFile`. Four test servers and several builds were running at once on that disk. All reports of that run were identical to the old code's. With three streams at most it did not come back.
 
 Not checked: a round on the dev server.
