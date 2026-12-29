@@ -2,7 +2,7 @@
 title: 'Half-size bots leave by Camion'
 type: 'bugfix'
 created: '2026-12-29'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '87afd6a (Vi6Clean), d14d7fe (NekotineCore)'
 ---
