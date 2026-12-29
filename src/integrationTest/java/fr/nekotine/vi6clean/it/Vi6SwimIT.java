@@ -66,7 +66,7 @@ import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
  */
 class Vi6SwimIT {
 
-	/** The Jardin exit's name, as {@link Vi6ParkourIT}. */
+	/** The Jardin exit's name. */
 	private static final String JARDIN = "Jardin";
 
 	/**
@@ -87,7 +87,7 @@ class Vi6SwimIT {
 	private static final Cell DROP = new Cell(187, 8, 102);
 
 	/**
-	 * Margin of the chunks held around the pond, as {@link Vi6ParkourIT#MARGIN}.
+	 * Margin of the chunks held around the pond.
 	 */
 	private static final int MARGIN = AStarPathFinder.DEFAULT_MARGIN;
 
