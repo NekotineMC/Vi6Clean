@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 29-12-2026 16:41
+last_updated: 29-12-2026 19:10
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -148,7 +148,7 @@ development_status:
   9-12-physics-measurements-run-only-on-request: done
   9-13-a-bots-keys-are-one-record: done
   9-14-the-bodys-size-and-the-heading-formula-have-one-source: done
-  9-15-what-stories-8-7-to-8-9-added-reads-like-the-rest: ready-for-dev
+  9-15-what-stories-8-7-to-8-9-added-reads-like-the-rest: review
   epic-9-retrospective: optional
 
   epic-10: backlog
