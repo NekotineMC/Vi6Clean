@@ -5,6 +5,8 @@ import static fr.nekotine.vi6clean.it.Vi6MapSpots.enterMap;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.exitContaining;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.inMapWrapper;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.map;
+import static fr.nekotine.vi6clean.it.Vi6MapSpots.roomiestYaw;
+import static fr.nekotine.vi6clean.it.Vi6MapSpots.standableSpot;
 import static fr.nekotine.vi6clean.it.Vi6MapSpots.stepInto;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.vi6Bots;
@@ -87,6 +89,9 @@ class Vi6StealIT {
 
 	/** Ticks the thief may take to leave the zone once a guard is in it. */
 	private static final int GIVE_UP_TICKS = 60;
+
+	/** Ticks the guard may take to step into the zone. */
+	private static final int STEP_IN_TICKS = 20;
 
 	/** Ticks the brain may take to start stealing once installed. */
 	private static final int START_TICKS = 10;
@@ -278,52 +283,64 @@ class Vi6StealIT {
 			var brain = stealWith(steal, artefact);
 			var thief = steal.thief().player();
 			PaperServer.awaitTicks(40);
-			stepInto(steal.guard(), artefact.getBoundingBox(), artefact.getBlockPosition());
-			int guardIn = PaperServer.onMain(() -> {
-				assertTrue(artefact.getInsideCaptureZone().contains(steal.guard().player()),
-						"the guard is not in the zone");
-				assertFalse(artefact.isCaptured(), "captured before the guard stepped in");
-				return Bukkit.getCurrentTick();
-			});
-			// On the give-up, the guard walks off at once: the thief, still in the zone
-			// for a while, must not steal again until it has been out of it
 			var guardBot = steal.guard();
+			var guard = guardBot.player();
+			var box = artefact.getBoundingBox();
+			var guardSpot = PaperServer.onMain(() -> standableSpot(box, artefact.getBlockPosition()));
 			var guardSpawn = PaperServer.onMain(() -> Vi6TestHooks.guardSpawns().getFirst());
+			int[] guardInAt = {-1};
+			boolean[] capturedBefore = {false};
 			int[] giveUpAt = {-1};
 			int[] outAt = {-1};
 			int[] freeTicks = {0};
 			var resteal = new String[1];
-			BukkitTask watcher = PaperServer
-					.onMain(() -> Bukkit.getScheduler().runTaskTimer(JavaPlugin.getPlugin(Vi6Main.class), () -> {
-						if (outAt[0] >= 0) {
+			// The guard is moved from here, not from the test thread: the thief walks off
+			// as soon as the guard is in, and a late test thread would find it gone
+			BukkitTask watcher = PaperServer.onMain(() -> {
+				guard.teleport(guardSpot);
+				guardBot.setHeading(roomiestYaw(box, guardSpot));
+				guardBot.setForward(true);
+				return Bukkit.getScheduler().runTaskTimer(JavaPlugin.getPlugin(Vi6Main.class), () -> {
+					if (outAt[0] >= 0) {
+						return;
+					}
+					int now = Bukkit.getCurrentTick();
+					var zone = artefact.getInsideCaptureZone();
+					if (guardInAt[0] < 0) {
+						if (!zone.contains(guard)) {
 							return;
 						}
-						int now = Bukkit.getCurrentTick();
-						var zone = artefact.getInsideCaptureZone();
-						if (giveUpAt[0] < 0) {
-							if (brain.stealing() == null) {
-								giveUpAt[0] = now;
-								guardBot.player().teleport(guardSpawn);
-								guardBot.setHeading(0f);
-								guardBot.setForward(true);
-							}
-						} else if (now - giveUpAt[0] == Vi6MapSpots.STEP_TICKS) {
-							guardBot.setForward(false);
-							guardBot.setHeading(null);
+						guardInAt[0] = now;
+						capturedBefore[0] = artefact.isCaptured();
+						guardBot.setForward(false);
+					}
+					// On the give-up, the guard walks off at once: the thief, still in the zone
+					// for a while, must not steal again until it has been out of it
+					if (giveUpAt[0] < 0) {
+						if (brain.stealing() == null) {
+							giveUpAt[0] = now;
+							guard.teleport(guardSpawn);
+							guardBot.setHeading(0f);
+							guardBot.setForward(true);
 						}
-						if (!zone.contains(thief)) {
-							outAt[0] = now;
-							return;
+					} else if (!zone.contains(guard)) {
+						guardBot.setForward(false);
+						guardBot.setHeading(null);
+					}
+					if (!zone.contains(thief)) {
+						outAt[0] = now;
+						return;
+					}
+					if (giveUpAt[0] >= 0 && !zone.contains(guard)) {
+						freeTicks[0]++;
+						if (brain.stealing() != null && resteal[0] == null) {
+							resteal[0] = "stole " + brain.stealing() + " again at tick " + now;
 						}
-						if (giveUpAt[0] >= 0 && !zone.contains(guardBot.player())) {
-							freeTicks[0]++;
-							if (brain.stealing() != null && resteal[0] == null) {
-								resteal[0] = "stole " + brain.stealing() + " again at tick " + now;
-							}
-						}
-					}, 0, 1));
+					}
+				}, 0, 1);
+			});
 			try {
-				PaperServer.awaitUntil(() -> outAt[0] >= 0, GIVE_UP_TICKS);
+				PaperServer.awaitUntil(() -> outAt[0] >= 0, STEP_IN_TICKS + GIVE_UP_TICKS);
 			} finally {
 				PaperServer.onMain(() -> {
 					watcher.cancel();
@@ -334,9 +351,11 @@ class Vi6StealIT {
 			}
 			PaperServer.awaitTicks(20);
 			PaperServer.onMain(() -> {
+				assertTrue(guardInAt[0] >= 0, "the guard was never in the zone");
+				assertFalse(capturedBefore[0], "captured before the guard stepped in");
 				assertTrue(giveUpAt[0] >= 0, "the thief never gave up");
-				assertTrue(outAt[0] - guardIn <= GIVE_UP_TICKS,
-						"the thief left the zone " + (outAt[0] - guardIn) + " ticks after the guard stepped in");
+				assertTrue(outAt[0] - guardInAt[0] <= GIVE_UP_TICKS,
+						"the thief left the zone " + (outAt[0] - guardInAt[0]) + " ticks after the guard stepped in");
 				assertNull(resteal[0], "the thief stole the artefact it gave up on before leaving its zone");
 				assertTrue(freeTicks[0] > 0, "the thief left the zone before the guard did: the skip was not seen");
 				assertFalse(artefact.isCaptured(), "the artefact was captured with a guard in the zone");

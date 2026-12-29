@@ -131,9 +131,20 @@ class Vi6FleeIT {
 	/** How far from the thief the guard is moved to clear it, in blocks. */
 	private static final double FAR = ThiefBrain.FLEE_RANGE + 15;
 
+	private float harnessTickRate;
+
 	@BeforeEach
+	void setUp() throws Exception {
+		Vi6TestHooks.reset();
+		harnessTickRate = PaperServer.onMain(() -> Bukkit.getServerTickManager().getTickRate());
+	}
+
 	@AfterEach
-	void reset() throws Exception {
+	void tearDown() throws Exception {
+		PaperServer.onMain(() -> {
+			Bukkit.getServerTickManager().setTickRate(harnessTickRate);
+			return null;
+		});
 		Vi6TestHooks.reset();
 	}
 
@@ -759,7 +770,11 @@ class Vi6FleeIT {
 			var hits = new Hits();
 			var guardPlayer = guard.player();
 			var thiefPlayer = thief.player();
+			// At the harness's rate a search costs many ticks, and one that takes 40 ms is
+			// given up: the thief might get no path, and which bot waits longer would
+			// decide the race
 			var thiefChase = PaperServer.onMain(() -> {
+				Bukkit.getServerTickManager().setTickRate(20);
 				Bukkit.getPluginManager().registerEvents(hits, JavaPlugin.getPlugin(Vi6Main.class));
 				vi6Bots().seedRandom(ROUTE_SEED);
 				return install(thief);
@@ -775,13 +790,7 @@ class Vi6FleeIT {
 					() -> thiefChase.thief().fleeing() && thiefChase.roaming().walker(thief).getPath() != null,
 					PATH_TICKS);
 			Vi6TestHooks.place(thiefPlayer, spot);
-			float rate = PaperServer.onMain(() -> Bukkit.getServerTickManager().getTickRate());
-			// Both bots search again as they run: at the harness's rate each search
-			// costs many ticks, and which bot waits longer decided the race
-			var guardChase = PaperServer.onMain(() -> {
-				Bukkit.getServerTickManager().setTickRate(20);
-				return install(guard);
-			});
+			var guardChase = PaperServer.onMain(() -> install(guard));
 			var fled = new boolean[1];
 			int[] lostTicks = {0};
 			var sprinted = new boolean[1];
@@ -815,7 +824,6 @@ class Vi6FleeIT {
 						"the guard never hit the thief: " + hits.hits + " " + String.join(" | ", trace), e);
 			} finally {
 				PaperServer.onMain(() -> {
-					Bukkit.getServerTickManager().setTickRate(rate);
 					HandlerList.unregisterAll(hits);
 					return null;
 				});

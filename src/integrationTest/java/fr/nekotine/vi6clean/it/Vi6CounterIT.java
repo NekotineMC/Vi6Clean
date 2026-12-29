@@ -26,9 +26,8 @@ import fr.nekotine.vi6clean.it.Vi6MapSpots.Cell;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
 
 /**
- * Story 8.7: a thief gets off the counter of the Specimen room, closed
- * trapdoors with open ones in front of them, where one stayed stuck on
- * 2026-12-28.
+ * A thief gets off the counter of the Specimen room, closed trapdoors with open
+ * ones in front of them, where one stayed stuck.
  */
 class Vi6CounterIT {
 
