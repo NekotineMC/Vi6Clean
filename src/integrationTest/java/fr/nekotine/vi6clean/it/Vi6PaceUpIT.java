@@ -226,7 +226,7 @@ class Vi6PaceUpIT {
 	 * {@code other} when {@code want} is the current goal, which is never drawn
 	 * twice in a row.
 	 */
-	private static final class Aim implements RandomGenerator {
+	static final class Aim implements RandomGenerator {
 
 		private final List<Cell> areas;
 
@@ -235,7 +235,7 @@ class Vi6PaceUpIT {
 		private int other;
 
 		/** The brain's current goal; set once the brain is built. */
-		private Supplier<@Nullable Location> goal = () -> null;
+		Supplier<@Nullable Location> goal = () -> null;
 
 		Aim(List<Cell> areas, Cell want, Cell other) {
 			this.areas = areas;

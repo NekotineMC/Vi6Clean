@@ -207,6 +207,51 @@ class Vi6BotRunIT {
 		}
 	}
 
+	/**
+	 * Bots of another roster than the plugin's: {@code /bot run} counts them as
+	 * humans.
+	 */
+	@Test
+	void aRunFillsTheRoomHumansLeaveAndIsRefusedWithNone() throws Exception {
+		Vi6TestHooks.reset();
+		var humans = PaperServer.onMain(BotRoster::new);
+		try (var capture = new LogCapture()) {
+			PaperServer.onMain(() -> {
+				for (int i = 1; i <= 6; i++) {
+					humans.spawn("Human_" + i, Bukkit.getWorlds().getFirst().getSpawnLocation().add(0.5, 0, 0.5));
+				}
+				return null;
+			});
+			PaperServer.awaitTicks(5);
+			assertEquals(List.of("Run refusé: aucune place pour un bot (6 joueurs en ligne, 6 au maximum)"),
+					run("bot run 4"));
+			assertNothingStarted(capture);
+			PaperServer.onMain(() -> {
+				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseLobby.class), "left the lobby");
+				assertEquals(List.of(), Ioc.resolve(BotRoster.class).list(), "the roster changed");
+				humans.remove(humans.list().getLast());
+				return null;
+			});
+			PaperServer.awaitTicks(5);
+			var started = run("bot run 4 42");
+			assertTrue(started.getFirst().startsWith("Run démarré: 1 bot(s) ajouté(s) sur 4 demandés"),
+					started.getFirst());
+			PaperServer.onMain(() -> {
+				assertEquals(List.of("Bot_1"), Ioc.resolve(BotRoster.class).list().stream().map(Bot::name).toList());
+				assertEquals(5, humans.list().stream().filter(human -> human.player().isOnline()).count(),
+						"humans still online");
+				return null;
+			});
+			assertCleanLog(capture);
+		} finally {
+			PaperServer.onMain(() -> {
+				humans.unload();
+				return null;
+			});
+			PaperServer.awaitTicks(5);
+		}
+	}
+
 	@Test
 	void aRunIsRefusedPastTheLobby() throws Exception {
 		Vi6TestHooks.reset();

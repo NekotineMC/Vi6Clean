@@ -111,7 +111,7 @@
   evidence: Review pass 1 (verification gap, blind and edge-case layers). Same cause as the Story 4.1 entry: the `Bot` interface exposes no received chat. One received-chat capture in NekotineCore `bots` or the harness would settle both.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-4-the-operator-starts-an-unattended-run-with-one-command.md`
   summary: The humans-online paths of `bot run` (humans kept, `6 - humans` bots added, refusal when no room) and the partial-spawn rollback never run in a test.
-  evidence: Review pass 1 (verification gap). The harness has no human player; check them on the dev server in Story 4.6.
+  evidence: Review pass 1 (verification gap). The harness has no human player; check them on the dev server in Story 4.6. Closed 2026-12-29 by Story 8.7, but for the partial-spawn rollback: `Vi6BotRunIT.aRunFillsTheRoomHumansLeaveAndIsRefusedWithNone` stands bots of a second roster in for humans.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-5-a-soak-test-runs-4-bot-and-6-bot-games-to-a-result.md`
   summary: IT helper copies remain after the Story 4.5 consolidation: `Vi6BotMixedLobbyIT`, `Vi6BotBrainIT` and `Vi6BotCommandsIT` keep private `run(String)` copies.
   evidence: Review pass 1 (blind). Pre-existing copies; `Vi6TestHooks.run` now exists to replace them.
@@ -371,3 +371,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-6-a-bot-lands-its-diagonal-hops-beside-posts.md`
   summary: A `1x1` hop round a pillar, out of a turn, sometimes flies along the landing's posts and off its far side.
   evidence: Story 8.6, 2026-12-27, traced, `FASTEST`, 28 starts out of a turn, low. Beside a fence starts 3 and 7 miss, beside a wall start 7; all other starts land, and all of them straight or beside a pane. The run-up along z leaves the body fast along the band's free axis. It flies to z 1.85 to 1.87 past the take-off's centre, is still at 1.80 to 1.81 just above the landing, which holds it to 1.8, and falls off the far edge. It passes beside the lone post and never meets it. The brake of `PathWalker.fly` counts the way across the band only, so it does not see this speed. The same starts missed before the story, when 21 and 4 of 28 landed. Settle by a brake that also counts the coast along the band, where no wall or pane arm stands there.
+- source_spec: `_bmad-output/implementation-artifacts/spec-8-7-a-bot-gets-off-a-covered-counter-and-a-stuck-thief-says-so.md`
+  summary: A body whose centre is already past the edge of a lid, over the far-side plate of an open trapdoor, falls when its path hops off that plate.
+  evidence: Story 8.7, 2026-12-29, low, older than the story: the walker of `0422566` misses the same start in the same way. `PlateBesideAFloorIT.aBodyHopsOffThePlateBesideALowFloor`, a closed trapdoor, a hop over one block, start 0.2 past the edge and 0.2 off the middle, at `SPRINT` and `FASTEST`: 1 of 18 starts. The body walks off the lid before it stands on the plate, so it never jumps. The test leaves that start out.
