@@ -4,17 +4,17 @@ Story 8.8, first part. Measured on 2026-12-28 and 29, Vi6Clean `324c8ea`, Nekoti
 
 ## Conclusion
 
-**The human was right: the problem is much bigger than slow jumps. A half-size thief can leave by only two of the five exits, and needs nearly three times as long.**
+**The human was right: the problem is much bigger than slow jumps. A half-size thief can leave by only two of the five exits, and needs more than twice as long.**
 
 - **Three of the five exits a bot can use are out of its reach.** To leave, a thief walks, and runs only where walking finds no way. Done like that, a half-size thief never got out by Jardin (0 of 35), Camion (0 of 44) or Secretariat (0 of 33). Hangar and Livraison work. A full-size thief made every one of these walks.
-- **Two of the seven thief spawns are bad starts.** Walking in from Hangar or Secretariat, it got stuck every time (0 of 34; full size 34 of 34). The brain then tries again and gets in, 2 to 3 times later than full size (seen in 3 jobs).
-- **It can stay trapped for good.** In one whole job of 12, it fell into the pond in front of Jardin with its loot. From there no search found a way to any exit.
-- **Leaving takes nearly three times as long:** 61 s after the theft instead of 22 s (median of 12 jobs each, the trapped thief counted as the slowest; 53 s for the 11 that left).
+- **Two of the seven thief spawns are bad starts.** Walking in from Hangar or Secretariat, it got stuck every time (0 of 34; full size 34 of 34). The brain then tries again and gets in, 2 to 3 times later than full size (3 jobs, played twice).
+- **It can stay trapped for good.** In one whole job of 24, it fell into the pond in front of Jardin with its loot. From there no search found a way to any exit.
+- **Leaving takes more than twice as long:** 51 s after the theft instead of 22 s (median of 24 jobs each, the trapped thief counted as the slowest).
 - **Between two places inside the map it mostly copes:** 429 walks of 440 arrive, against 439 for full size. The first measurement (60 routes, `dev-server-check-8-1.md`) looked only there. That is why it missed the rest.
 
 **Why:** the walker takes every body for a full-size one. A half-size body is narrower, falls half as fast and cannot step up a block. **Most often it aims at spots that only hold a wide body** (122 of the 204 failed routes). It also bobs in water without the walker noticing (42), glides past the block it should jump from (26), and stays in holes that a full-size body simply steps out of (14).
 
-**Recommended: option B,** the walker reads the size and the gravity of the body it drives. With a rough trial of it, all 12 half-size thieves of 12 got out, in 30 s instead of 61, and only Camion stayed out of reach. It needs 2 stories.
+**Recommended: option B,** the walker reads the size and the gravity of the body it drives. A rough trial of it gave back every exit and spawn but Camion, and the typical thief got out in 30 s instead of 51. **It needs 2 stories, and the second counts as much as the first:** the thieves that try Camion still lose 55 to 85 s there.
 
 One thing is a rule of the game, not a fault: a half-size thief steals in 20 s instead of 10, human or bot, because the capture advances by the thief's size (`Artefact.java:225`).
 
@@ -120,20 +120,20 @@ Of the 520 walks to an exit or in from a spawn:
 
 ## 5. A thief's work, with the real brain
 
-**The whole job,** 12 games of each size, same spawns and same seeds, no guard in sight:
+**The whole job,** 12 games of each size with the same spawns and seeds, no guard in sight. The 12 were played twice: the answers of the search come at slightly different ticks, so no game is the same twice.
 
 | | Full | Half |
 |---|---|---|
-| Got in | 12 / 12 | 12 / 12 |
-| Time to get in, median and worst | 43, 54 ticks | 50, 128 ticks |
-| Stole | 12 / 12 | 12 / 12 |
+| Got in | 24 / 24 | 24 / 24 |
+| Time to get in, median and worst | 42, 55 ticks | 50, 128 ticks |
+| Stole | 24 / 24 | 24 / 24 |
 | Time standing for the theft | 198 ticks | 398 ticks |
-| Got out | 12 / 12 | **11 / 12** |
-| Theft to way out, median | 438 ticks (22 s) | 1,224 ticks (61 s) |
+| Got out | 24 / 24 | **23 / 24** |
+| Theft to way out, median | 438 ticks (22 s) | 1,024 ticks (51 s); 61 s in the first 12, 49 s in the repeat |
 
-The one that did not get out stole Idole, walked to Jardin and fell into the pond. It bobbed there for about 10 s, came to rest against the wall at `186 8 103`, and stood still until the trial stopped, 5 min 20 s after the fall. In that time it asked for a way out about 1,240 times, and no search found one from that spot. Why none does was not looked for. The others that failed at one exit walked on to the next until one worked.
+The one that did not get out stole Idole, walked to Jardin and fell into the pond. In the repeat, the same thief fell in too and got out again. In the first run it bobbed there for about 10 s, came to rest in a bubble column under leaves at `186 9 103`, and did not move until the trial stopped, 5 min 20 s after the fall. In that time it asked for a way out about 1,240 times, and no search found one from that spot. Why none does was not looked for. The others that failed at one exit walked on to the next until one worked.
 
-Full size also has walks that end short, in 6 of its 12 jobs: some goals of the map have no way to them for any bot.
+Full size also has walks that end short, in 6 of its first 12 jobs: mostly because some goals of the map have no way to them for any bot.
 
 **Fleeing from a guard bot,** 37 spots 5 to 10 blocks apart, up to 600 ticks, until the first hit:
 
@@ -167,7 +167,7 @@ Jardin's pond and the way in from Hangar, at `WALK`. The body drops into the wat
 
 Camion (43 routes), Secretariat's window (39), the way in from Secretariat (21), the trapdoor above Jardin's pond (16), and three single ones.
 
-- **Camion, `119 14 142`:** the next point, `118 14 142`, holds a wall, so the walker aims beside it, at z 143.15. The landing ends at z 143.0. A body with a half-width of 0.3 still stands there, one of 0.15 does not. It lands well, at z 142.5, walks back towards its aim, slides off and falls five blocks. **A full-size body does the same walk back, and its width holds it.** With only the size halved and normal gravity, all four walks tried fail the same way.
+- **Camion, `119 14 142`:** the next point, `118 14 142`, holds a wall, so the walker aims beside it, at z 143.15. The landing ends at z 143.0. A body with a half-width of 0.3 still stands there, one of 0.15 does not. It lands well, between z 142.5 and 142.7, walks back towards its aim, slides off and falls five blocks. **A full-size body does the same walk back, and its width holds it.** With only the size halved and normal gravity, all four walks tried fail the same way.
 - **Secretariat, `199 13 150`:** the path gives the body x 198.75 to 199.14. A small body stands on that ledge only from x 198.85 on. It also stays 12 ticks in the air instead of 3, swings to 199.29, back to 198.75, and falls four blocks. After the third such miss the walker gives up (`LEAP_TRIES`, `:252`).
 - **In from Secretariat, `201 11 147`:** the landing is the plate of an open trapdoor, x 201.0 to 201.19. The body aims at x 201.37 and falls past it. Full size misses that plate too, and steps up out of the hole.
 - **Jardin, `187 10 102`:** the plate ends at x 187.19, the body aims at 187.37 and falls past into the pond.
@@ -271,8 +271,8 @@ Options A and B were tried on 844 of the routes: the exits set, the full sweep, 
 | In from Hangar at `WALK` | 0 / 18 | 0 / 18 | 18 / 18 |
 | In from Secretariat at `WALK` | 0 / 21 | 20 / 21 | 21 / 21 |
 | `FASTEST` against full size, routes that work today | +12% | +13% | +6% |
-| Whole jobs: got out | 11 / 12 | not tried | 12 / 12 |
-| Theft to way out, median (full size: 22 s) | 61 s | not tried | 30 s |
+| Whole jobs: got out | 23 / 24 | not tried | 12 / 12 |
+| Theft to way out, median (full size: 22 s) | 51 s | not tried | 30 s |
 
 ### A. Leave the step height alone
 
@@ -287,9 +287,9 @@ Options A and B were tried on 844 of the routes: the exits set, the full sweep, 
 
 `Body` tells its size and gravity, and `PathWalker` uses them for the box, the aims, the length of a flight, the floating depth and the points it flies over. A body down in a gap jumps out of it. The search stays as it is.
 
-- **Cures, from a rough trial** (a throwaway patch of about 100 lines, never committed): see the table. No thief was trapped in the 12 jobs, and getting in takes as long as at full size. Flights from a guard stay the same (33 hits of 37 for both sizes, median 26 ticks against 25).
-- **Hop courses:** 2,499 of 2,545 instead of 2,368. Of the 46 left, 32 are the small step down and 5 are diagonals beside posts. 9 are new: they land, but brake on a floor that goes on, where they should not.
-- **Leaves:** Camion (43 routes), whose room beside the wall is right in the trial, but only 0.1 blocks wide on either side of the aim: the body comes to it too fast and slides off. Also the hop after a small step down (9), the trapdoor plate (11) and the stairs from the wrong side (3). 58 of the 778 walks that arrive fell once on the way, against 51 of 640 today. `WALK` is as fast as before: 3% slower than full size.
+- **Cures, from a rough trial** (a throwaway patch of about 100 lines, never committed): see the table. The walks to Jardin no longer end in the pond, which should prevent the trap; the 12 jobs do not prove it, since the trap is rare. **The average time to get out does not change** (57 s with the trial, 56 s in the repeat without it): the 5 thieves that tried Camion took 97 to 114 s in all, the 7 others 17 to 32 s. Getting in takes as long as at full size. Flights from a guard stay the same (33 hits of 37 for both sizes, median 26 ticks against 25).
+- **Hop courses:** 2,499 of 2,545 instead of 2,368. Of the 46 left, 32 are the small step down and 5 are diagonals beside posts. 12 are new: 9 land, but brake on a floor that goes on, where they should not, and 3 are among those diagonals.
+- **Leaves:** Camion (43 routes, and 2 more that fail on the way there), whose room beside the wall is right in the trial, but only 0.1 blocks wide on either side of the aim: the body comes to it too fast and slides off. Also the hop after a small step down (9), the trapdoor plate (11) and the stairs from the wrong side (3). 58 of the 778 walks that arrive fell at least once on the way, against 51 of 640 today. `WALK` is as fast as before: 3% slower than full size.
 - **Stories: 2.** First the body's size and gravity in the walker, with half-size bodies in the hop courses and in the route sweep, which would then guard it. Then Camion, the small step down, the plates and the stairs.
 - **Library API:** two new methods on `Body` (size and gravity). With default values of a normal player, no other user of the library has to change anything.
 - **Risk for full-size bots:** low. In the trial, 834 of 844 full-size walks were the same in ticks and end. 9 of the other 10 wait for a search in mid-walk, whose answer comes at a different tick each time. One is a tick shorter (212 to 211) in both versions of the trial and in no run without it, so the trial did touch a full-size walk; why was not found. The hop courses at full size all land. The sweep test fails when a walk's outcome changes; it also writes every tick, which the story should compare by hand.
@@ -310,12 +310,13 @@ Holding half-size bots to moves that are safe for them (no hops, no water, no pl
 
 ### Recommendation
 
-**B, in 2 stories.** The first story gives back Jardin, Secretariat and the two spawns, frees the trapped thief, and brings back about half of the speed lost at `FASTEST`. The second one is needed for Camion, which the trial did not cure. The library changes little, and the sweep can show whether full-size bots move as before. C would mostly add new abilities, which is another decision; it can come later on top of B. A is worth taking only if you want the rune to change for humans too.
+**B, in 2 stories.** The first story gives back Jardin, Secretariat and the two spawns, should keep the thief out of the pond, and brings back about half of the speed lost at `FASTEST`. The second one is for Camion; a cure for it was not tried yet. **Until then the average thief leaves no faster than today,** since 5 of the 12 tried Camion. The library changes little, and the sweep can show whether full-size bots move as before. C would mostly add new abilities, which is another decision; it can come later on top of B. A is worth taking only if you want the rune to change for humans too.
 
 If half-size bots must not spoil games before B is done, the cheap stopgap is that a bot never draws this rune.
 
 ## Not measured
 
+- **How much whole jobs vary.** The same seed gives different times from run to run (997 or 2,169 ticks for one thief). Today's code was played twice 12 times, the trial of B once.
 - **Option A in whole games, B with an EMP, and C at all.** Nor A or B on the 446 other walked routes that work today.
 - **The dev server and real players.** All of this ran on the test server, as fast as it can. The brain walked at the paces it uses in the game.
 - **`PathWalkerIT`, `ParkourReachIT`, `SneakHopIT` and `SwimReachIT` at half size:** their expectations are written for one body.
