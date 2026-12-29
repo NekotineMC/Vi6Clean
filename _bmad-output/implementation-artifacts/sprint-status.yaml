@@ -129,6 +129,7 @@ development_status:
   8-1-bots-fill-a-2v2-in-front-of-real-players: done
   8-7-a-bot-gets-off-a-covered-counter-and-a-stuck-thief-says-so: done
   8-8-bots-of-half-size-move-safely: in-progress
+  8-9-half-size-bots-leave-by-camion: backlog
   epic-8-retrospective: optional
 
   # Runs between Stories 8.5 and 8.6 (_bmad-output/refactors/bot-branch.md)
@@ -148,6 +149,8 @@ development_status:
   9-13-a-bots-keys-are-one-record: done
   9-14-the-bodys-size-and-the-heading-formula-have-one-source: done
   epic-9-retrospective: optional
+
+  epic-10: backlog
 action_items:
   - id: "epic-3-retro-item-1-before-story-4-4-clear-or-revalidate-the"
     epic: 3

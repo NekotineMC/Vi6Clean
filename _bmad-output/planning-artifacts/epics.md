@@ -195,6 +195,9 @@ Bots say in chat when they cannot play or play degraded. 1-3 bots complete a 2v2
 The same bots, in code a person can read from top to bottom and other projects can reuse. The tests are made trustworthy first. Then the path carries the geometry of its moves, the walker follows a list of points, and the brains, the controls and the search each lose a layer of guessing or repetition. No bot behaviour changes. It runs between Stories 8.5 and 8.2.
 **FRs covered:** none new; no behaviour changes.
 
+### Epic 10: Bots plan for the body they have
+Later, on the human's word: the path search takes the body it plans for, so that a half-size thief gets ways of its own.
+
 ## Epic 1: Any Nekotine plugin can spawn, drive and remove a bot
 
 A plugin developer uses NekotineCore's API to spawn a real fake player, drive it with client-equivalent controls, and remove it cleanly, without writing any NMS code. The work happens in the NekotineCore repository. Each story ships as a NekotineCore PR to `dev`, plus a Vi6Clean PR that bumps the gitlink.
@@ -2275,7 +2278,53 @@ So that I do not miss, overshoot or bump my way through the map.
 **When** the ways to fix it are laid out with their cost
 **Then** the human chooses one before any shipped code changes, and the criteria of the fix are written here
 
-**Runs after** Story 8.7 for its code changes; its measurements may run at the same time.
+**The report is done** (`half-size-bots-report.md`, 2026-12-29) **and the human chose option B:** the walker reads the size and the gravity of the body it drives. Option C, the search knows the body too, is Epic 10. This story is the first half of B, Story 8.9 the second. The criteria of the fix:
+
+**Given** `Body`
+**When** a host drives a body of another size or gravity
+**Then** `Body` tells its size and gravity, with the values of a normal player by default, and the walker uses them for its box, its aims, its flights, the depth it floats at and the points it flies over
+
+**Given** a body that came down in a gap after a missed hop
+**When** it cannot step up what is in front of it
+**Then** it jumps out
+
+**Given** a thief of half size, moving as in a game
+**When** it leaves by Jardin or Secretariat, or walks in from Hangar or Secretariat
+**Then** it gets there on every route of the report's set
+
+**Given** the route sweep and the hop courses
+**When** the suites run
+**Then** both also run with a half-size body, and what still misses is written down as known, so that a loss shows
+
+**Given** a full-size body
+**When** the sweep is compared tick by tick with the one before
+**Then** no walk changes, or each change is explained
+
+### Story 8.9: Half-size bots leave by Camion
+
+**Added** 2026-12-29: the second half of option B of `half-size-bots-report.md`. **Runs after** Story 8.8.
+
+As a thief bot of half size,
+I want to get out by Camion, and over the few spots that still make me fall,
+So that I leave about as fast as any other thief.
+
+**Acceptance Criteria:**
+
+**Given** the climb to Camion, where the room beside the wall at `118 14 142` is 0.1 blocks wide on either side of the aim
+**When** a half-size thief climbs it
+**Then** it gets out on every route of the report's set; the cause and the cure are shown on a trace first, since none was tried yet
+
+**Given** the other misses the report leaves: the hop after a small step down, the plate at the edge of its own block, stairs met from the wrong side
+**When** the story ends
+**Then** each is cured, or written down with the reason it is left
+
+**Given** whole jobs of a thief, played often enough to compare
+**When** half size and full size are set side by side
+**Then** the note gives the time from the theft to the way out for both
+
+**Given** a full-size body
+**When** the sweep is compared tick by tick with the one before
+**Then** no walk changes, or each change is explained
 
 ## Epic 9: The bots' code can be read and reused
 
@@ -2537,3 +2586,17 @@ So that they cannot drift apart.
 **When** they use one source
 **Then** no trace of the sweep changes
 
+## Epic 10: Bots plan for the body they have
+
+**Not scheduled.** The human wants it later (2026-12-29); it starts on their word. It is option C of `half-size-bots-report.md`, on top of Stories 8.8 and 8.9.
+
+The path search reckons with a normal player's body, whatever body asks. With this epic it takes the body: its size, gravity, step height, speed and jump. A half-size thief then gets the ways that suit it (dry paths, fewer full blocks to climb), and uses what only it can do: low and narrow openings, longer and higher jumps.
+
+What is known, from the report:
+
+- About 5 stories: the body as a parameter of the search, the measurements at half size, the laws of the hops, the openings, the costs.
+- It breaks the library's API: `PathFinder.find`, `Hop` and `ParkourReach`.
+- High risk for full-size bots, since every measured constant moves: the full-size sweep and hop courses guard it.
+- Section 8 of the report counts what the small body could use on Solar Industries.
+
+Its stories are written when it starts.
