@@ -3,7 +3,7 @@
 - **Status:** Parked. Look at it again after 01
 - **Scope:** bot branch, **Vi6Clean only**, never NekotineCore
 - **Effort:** small to medium. **Risk:** low
-- **Depends on:** [01](01-path-carries-move-geometry.md)
+- **Depends on:** [01](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/01-path-carries-move-geometry.md)
 - **Evidence:** proposal
 
 ## Context

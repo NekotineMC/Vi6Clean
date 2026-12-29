@@ -10,7 +10,7 @@ context: []
 
 **Problem:** What a roaming bot is doing must be read from which fields of `RoamingBrain` are set: "walking out through an exit" is `leaveOrder != null && pushTicks > 0`. Each change of activity has to reset the right fields.
 
-**Approach:** Item [12](../refactors/12-roaming-brain-states.md). A private sealed type in `RoamingBrain` names the activities (roaming, stealing, leaving, pushing through the exit), each with only its own data. One `switch` in `tick` gives each activity its own method, which reads from top to bottom.
+**Approach:** Item [12](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/12-roaming-brain-states.md). A private sealed type in `RoamingBrain` names the activities (roaming, stealing, leaving, pushing through the exit), each with only its own data. One `switch` in `tick` gives each activity its own method, which reads from top to bottom.
 
 **Non-goals:** any change of behaviour, `ChaseBrain` and its sides, `PaceUp`, the yaw formula (Story 9.14), the failure report's rules, a class per activity outside `RoamingBrain`.
 

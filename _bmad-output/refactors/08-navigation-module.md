@@ -3,7 +3,7 @@
 - **Status:** Parked. Needs a human decision
 - **Scope:** bot branch, NekotineCore
 - **Effort:** medium. **Risk:** low
-- **Depends on:** [07](07-physics-package.md)
+- **Depends on:** [07](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/07-physics-package.md)
 - **Evidence:** confirmed size, open question about the need
 
 ## Context

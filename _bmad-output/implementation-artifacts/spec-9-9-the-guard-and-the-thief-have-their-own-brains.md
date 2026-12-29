@@ -10,7 +10,7 @@ context: []
 
 **Problem:** `ChaseBrain` holds a guard that chases and a thief that flees. They never run together, share few fields, and are explained in one Javadoc.
 
-**Approach:** Item [13](../refactors/13-split-chase-brain.md). `GuardBrain` chases, `ThiefBrain` flees, each with its own fields, constants and Javadoc. `ChaseBrain` stays as the brain of the in-map phase: it owns the roaming brain, chooses by team on each tick and halts the side that stops.
+**Approach:** Item [13](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/13-split-chase-brain.md). `GuardBrain` chases, `ThiefBrain` flees, each with its own fields, constants and Javadoc. `ChaseBrain` stays as the brain of the in-map phase: it owns the roaming brain, chooses by team on each tick and halts the side that stops.
 
 **Non-goals:** any change of behaviour, `RoamingBrain` (Story 9.10), the yaw formula and the half width (Story 9.14).
 

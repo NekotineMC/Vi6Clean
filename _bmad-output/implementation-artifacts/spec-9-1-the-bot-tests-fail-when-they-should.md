@@ -10,7 +10,7 @@ context: []
 
 **Problem:** Some bot tests stay green when the bot is wrong, and some turn red when the machine is slow. Refactors 01 and 02 rebuild the walker on top of them.
 
-**Approach:** Items [74](../refactors/74-walk-tests-hide-exceptions.md), [78](../refactors/78-checks-that-can-be-skipped.md), [75](../refactors/75-keep-alive-test.md) and [77](../refactors/77-tests-that-depend-on-speed.md), in that order, one or more commits each. Only tests change.
+**Approach:** Items [74](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/74-walk-tests-hide-exceptions.md), [78](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/78-checks-that-can-be-skipped.md), [75](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/75-keep-alive-test.md) and [77](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/77-tests-that-depend-on-speed.md), in that order, one or more commits each. Only tests change.
 
 **Non-goals:** splitting test files (Story 9.2), any change in shipped code except the visibility named below, any change of what a test expects of a bot.
 
@@ -62,7 +62,7 @@ Each guard is shown to work: the behaviour is broken locally, the test fails, th
 | 75 | A failed bot's connection still ticks | `BotTickIT.libraryFailureFailsOnlyThatBot` |
 | 77 | The old `awaitUntil` | `PaperServerIT.aConditionIsAskedAgainOnceItsTimeIsUp`, 3 runs of 3 |
 
-Final code, after the merge of Story 9.9, with 12 busy loops running on the 24-thread machine:
+Final code, after the merge of Story 9.9, with 12 busy loops running on the test machine:
 
 | Repository | Classes | Runs in a row | Result |
 |---|---|---|---|

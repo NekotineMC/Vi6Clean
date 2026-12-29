@@ -10,7 +10,7 @@ context: []
 
 **Problem:** half the body's width and the formula for a yaw were each written in four places, and the pitch's in four.
 
-**Approach:** item [09](../refactors/09-shared-body-constants.md). The width comes from `BlockModel.BODY_HALF_WIDTH`, the angles from `MathUtil.yaw` and `MathUtil.pitch`.
+**Approach:** item [09](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/09-shared-body-constants.md). The width comes from `BlockModel.BODY_HALF_WIDTH`, the angles from `MathUtil.yaw` and `MathUtil.pitch`.
 
 **Non-goals:** Vi6Clean's older code (`TrapWireHandler` has the yaw formula too), and the tests, which work angles out by themselves on purpose.
 

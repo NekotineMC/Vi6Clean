@@ -32,30 +32,30 @@ The safety net has holes. Close them before you change the walker.
 
 | Order | Item | Start when | Done |
 |---|---|---|---|
-| 1 | [74](74-walk-tests-hide-exceptions.md) Walk tests stay green when the walker throws | Story 8.5 done | [x] |
-| 2 | [78](78-checks-that-can-be-skipped.md) Tests that can pass without checking anything | Same | [x] |
-| 3 | [75](75-keep-alive-test.md) The keep-alive test, and [77](77-tests-that-depend-on-speed.md) tests that depend on speed | Same | [x] |
-| 4 | [79](79-split-the-large-tests.md) Split the largest test files | 74, 77 and 78 merged | [x] |
-| 5 | [80](80-search-prices-tested-twice.md) Search prices tested twice | 79 merged. Can also wait | [x] |
+| 1 | [74](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/74-walk-tests-hide-exceptions.md) Walk tests stay green when the walker throws | Story 8.5 done | [x] |
+| 2 | [78](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/78-checks-that-can-be-skipped.md) Tests that can pass without checking anything | Same | [x] |
+| 3 | [75](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/75-keep-alive-test.md) The keep-alive test, and [77](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/77-tests-that-depend-on-speed.md) tests that depend on speed | Same | [x] |
+| 4 | [79](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/79-split-the-large-tests.md) Split the largest test files | 74, 77 and 78 merged | [x] |
+| 5 | [80](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/80-search-prices-tested-twice.md) Search prices tested twice | 79 merged. Can also wait | [x] |
 
 ### Lane A: navigation in NekotineCore, strictly one after the other
 
 | Order | Item | Start when | Done |
 |---|---|---|---|
-| 1 | [01](01-path-carries-move-geometry.md) The path carries the geometry of its moves (with [76](76-pin-the-hop-records.md) first, and [49](49-walker-tests-with-real-moves.md)) | 74, 78 and 79 merged | [x] |
-| 2 | [02](02-track-as-a-list-of-points.md) `Track` becomes a list of points | 01 merged | [x] |
-| 3 | [03](03-plain-paths-read-in-one-place.md) Plain paths are read in one place | 02 merged | [x] |
-| 4 | [10](10-one-search-entry-point.md) One way to start a search | 03 merged | [x] |
-| 5 | [07](07-physics-package.md) Physics in its own package | 10 merged | [x] |
-| 6 | [11](11-keys-for-this-tick.md) One "keys for this tick" record | 07 and lane B merged | [x] |
-| 7 | [09](09-shared-body-constants.md) Shared body size and heading formula | 11 merged | [x] |
+| 1 | [01](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/01-path-carries-move-geometry.md) The path carries the geometry of its moves (with [76](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/76-pin-the-hop-records.md) first, and [49](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/49-walker-tests-with-real-moves.md)) | 74, 78 and 79 merged | [x] |
+| 2 | [02](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/02-track-as-a-list-of-points.md) `Track` becomes a list of points | 01 merged | [x] |
+| 3 | [03](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/03-plain-paths-read-in-one-place.md) Plain paths are read in one place | 02 merged | [x] |
+| 4 | [10](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/10-one-search-entry-point.md) One way to start a search | 03 merged | [x] |
+| 5 | [07](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/07-physics-package.md) Physics in its own package | 10 merged | [x] |
+| 6 | [11](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/11-keys-for-this-tick.md) One "keys for this tick" record | 07 and lane B merged | [x] |
+| 7 | [09](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/09-shared-body-constants.md) Shared body size and heading formula | 11 merged | [x] |
 
 ### Lane B: the brains in Vi6Clean, one after the other
 
 | Order | Item | Start when | Done |
 |---|---|---|---|
-| 1 | [13](13-split-chase-brain.md) Split `ChaseBrain` | Story 8.5 done | [x] |
-| 2 | [12](12-roaming-brain-states.md) `RoamingBrain` names its states | 13 merged | [x] |
+| 1 | [13](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/13-split-chase-brain.md) Split `ChaseBrain` | Story 8.5 done | [x] |
+| 2 | [12](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/12-roaming-brain-states.md) `RoamingBrain` names its states | 13 merged | [x] |
 
 Lane B may run beside lane A: they edit different files. The full checks of the two lanes never run at the same time.
 
@@ -63,17 +63,17 @@ Lane B may run beside lane A: they edit different files. The full checks of the 
 
 | Item | Start when | Done |
 |---|---|---|
-| [14](14-test-switch-in-bot-body.md) Test switch out of `BotBody` | Story 8.5 done | [x] |
-| [99](99-bots-unchecked-reflection.md) The self-test checks the reflective access | Story 8.5 done | [x] |
-| [50](50-measurements-on-request.md) Measurements only on request | Story 8.5 done | [x] |
+| [14](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/14-test-switch-in-bot-body.md) Test switch out of `BotBody` | Story 8.5 done | [x] |
+| [99](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/99-bots-unchecked-reflection.md) The self-test checks the reflective access | Story 8.5 done | [x] |
+| [50](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/50-measurements-on-request.md) Measurements only on request | Story 8.5 done | [x] |
 
 ### Not in the queue
 
 - **Habits, for every worker:** [51](51-route-sweep-as-reference.md) and [52](52-test-names-and-helpers.md).
 - **Parked, needs the human:** [05](05-block-known-bad-moves.md), [06](06-cache-the-block-grid.md), [08](08-navigation-module.md).
-- **Covered by Story 8.5:** [53](53-astarsearch-comments.md) and [54](54-expand-by-standing-place.md). Closed 2026-12-25: the few story names left in comments go with 01, 07 and 13.
+- **Covered by Story 8.5:** [53](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/53-astarsearch-comments.md) and [54](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/54-expand-by-standing-place.md). Closed 2026-12-25: the few story names left in comments go with 01, 07 and 13.
 - **After the queue:** [33](33-merge-bot-into-main.md).
-- **Rejected:** [04](04-remove-unused-jumps-rejected.md).
+- **Rejected:** [04](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/04-remove-unused-jumps-rejected.md).
 
 ## For each item
 

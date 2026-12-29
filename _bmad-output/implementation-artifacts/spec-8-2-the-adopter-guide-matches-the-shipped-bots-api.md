@@ -8,7 +8,7 @@ context: []
 
 ## Intent
 
-**Problem:** `bots-adopter-guide.md` was written from the design, before any code existed. It names types that do not exist and misses most of what does.
+**Problem:** `bots-adopter-guide.md` (in git at `7316072`) was written from the design, before any code existed. It names types that do not exist and misses most of what does.
 
 **Approach:** a new guide in `NekotineCore/bots/README.md`, for a developer who has NekotineCore but not Vi6Clean. It starts with the smallest bot, then has one section per topic. The old file points to it.
 

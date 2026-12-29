@@ -24,7 +24,7 @@ Plugin jar versions must match the ones the build compiles against in `gradle/li
 ## What never goes in
 
 - `plugins/update/`: dropping a jar there makes `UpdateFolderRestart` restart the server.
-- The server's other plugins (Citizens, SkinsRestorer, voicechat, which binds a fixed UDP port, spark, UnifiedMetrics, ...). Only ProtocolLib and WorldEdit (FAWE) are required by Vi6Clean.
+- The server's other plugins. Only ProtocolLib and WorldEdit (FAWE) are required by Vi6Clean, and a plugin that binds a fixed port would clash with a running server.
 
 Without ProtocolLib and WorldEdit, Vi6Clean doesn't load and the harness fails the run, naming the target plugin as not loaded. Without this folder at all, `preparePaperTestServer` fails with the bundle path.
 

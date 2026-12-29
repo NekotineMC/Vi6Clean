@@ -8,7 +8,7 @@ context: []
 
 ## Intent
 
-**Problem:** item [03](../refactors/03-plain-paths-read-in-one-place.md): the guessing for paths without hints was spread through the walker.
+**Problem:** item [03](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/03-plain-paths-read-in-one-place.md): the guessing for paths without hints was spread through the walker.
 
 **What Stories 9.4 and 9.5 left:** outside `readTrack` nothing in `PathWalker` knows which kind of path it follows. Inside it, a hint is read for three things: the parkour hops, the sneaks and the climbs. Leaf plates, posts and seams are read from the blocks for every path.
 

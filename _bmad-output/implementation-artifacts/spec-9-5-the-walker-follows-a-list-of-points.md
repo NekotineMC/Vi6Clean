@@ -10,7 +10,7 @@ context: []
 
 **Problem:** `PathWalker.Track` is a record of parallel arrays that share one index. Many entries mean something only when another array says so: a reader has to know that `gapLo` counts only where `aimed`, `plateLo` only where `plates`, and what sets `leaves` and `plates` apart.
 
-**Approach:** item [02](../refactors/02-track-as-a-list-of-points.md). `Track` keeps `source`, `world`, `reaches` and a list of points. A point says where it is, where the body aims, how it is reached, its band or none, its plate or none.
+**Approach:** item [02](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/02-track-as-a-list-of-points.md). `Track` keeps `source`, `world`, `reaches` and a list of points. A point says where it is, where the body aims, how it is reached, its band or none, its plate or none.
 
 **Non-goals:** any change in what is computed or pressed, moving the reading of plain paths apart (Story 9.6), a class per kind of move, an interface.
 

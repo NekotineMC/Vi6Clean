@@ -152,6 +152,7 @@ development_status:
   epic-9-retrospective: optional
 
   epic-10: backlog
+# The retrospectives of Epics 3, 4 and 6 and epic-6-context.md, named below, are in git at commit 7316072.
 action_items:
   - id: "epic-3-retro-item-1-before-story-4-4-clear-or-revalidate-the"
     epic: 3

@@ -40,7 +40,7 @@ Dialogs: bots neither read nor answer them (`LobbyPhasePlayerWrapper:112-122`, `
 
 ## Server settings a bot run needs
 
-- `online-mode=false` is not required by NMS bots but is already set.
+- `online-mode` does not matter to NMS bots.
 - `max-players=20` is enough for a 3v3, the largest realistic game.
 - `spawn-protection=0`, or non-op bots cannot click blocks near spawn. `test-bundle/server.properties` has 16 today.
 

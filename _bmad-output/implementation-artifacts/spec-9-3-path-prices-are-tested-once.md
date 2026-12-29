@@ -10,7 +10,7 @@ context: []
 
 **Problem:** `PathFinderIT` checks the cost of paths in 13 places with copied numbers such as 2.8054, which the unit tests of the search check too. One price changed breaks two suites, and the number does not say what it stands for.
 
-**Approach:** item [80](../refactors/80-search-prices-tested-twice.md). Prices are checked in the unit tests, written with the constants they come from. The server tests check points and moves on real blocks.
+**Approach:** item [80](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/80-search-prices-tested-twice.md). Prices are checked in the unit tests, written with the constants they come from. The server tests check points and moves on real blocks.
 
 ## Settled
 

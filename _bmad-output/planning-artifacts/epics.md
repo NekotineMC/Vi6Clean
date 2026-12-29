@@ -5,7 +5,7 @@ inputDocuments:
   - _bmad-output/specs/spec-bots/SPEC.md
   - _bmad-output/specs/spec-bots/test-coverage-boundary.md
   - _bmad-output/planning-artifacts/architecture/architecture-Vi6Clean-2026-11-03/ARCHITECTURE-SPINE.md
-  - _bmad-output/planning-artifacts/architecture/architecture-Vi6Clean-2026-11-03/bots-adopter-guide.md
+  - NekotineCore/bots/README.md
 ---
 
 # Vi6Clean (NekotineBots) - Epic Breakdown
@@ -13,6 +13,8 @@ inputDocuments:
 ## Overview
 
 This document breaks NekotineBots down into epics and stories. NekotineBots is the NekotineCore `bots` module, the `core` navigation and combat strategies, and the Vi6Clean bot layer. There is no PRD. `SPEC-bots` (SPEC.md and its companion test-coverage-boundary.md) is the requirements contract, and the architecture spine (AD-1..AD-14) supplies the technical rules. There is no UX document, because bots are command-only by design.
+
+Some files that Epics 1 to 7 name are gone: their story specs and reports, the sprint change proposals, the dev-server checks before 8.1 and the route sweep of Story 7.26. Read them in git at commit `7316072`.
 
 ## Requirements Inventory
 
@@ -107,7 +109,7 @@ This document breaks NekotineBots down into epics and stories. NekotineBots is t
 - Test-environment changes: `test-bundle/server.properties` needs `spawn-protection=0` (it is 16 today) so that non-op bots can click near spawn. `max-players=20` is enough. (test-coverage-boundary)
 
 **Documentation:**
-- Rewrite `bots-adopter-guide.md` against the real, shipped API once the bots work is complete. The current guide was written from the design, before any code.
+- The adopter guide is `NekotineCore/bots/README.md`, rewritten from the shipped API in Story 8.2.
 
 **Dev-server demonstration (success signal):**
 1. Restart the dev server and see the self-test pass.
@@ -2186,7 +2188,7 @@ So that I can add bots to my game without reading the Vi6 code.
 
 **Acceptance Criteria:**
 
-**Given** `bots-adopter-guide.md` was written from the design before any code existed
+**Given** the first adopter guide was written from the design before any code existed
 **When** it is rewritten
 **Then** every type, method and package it names exists in the shipped `core` and `bots` code, and every code example compiles against it (checked by copying it into `bots-test-host` or a scratch test)
 
@@ -2338,7 +2340,7 @@ For every story: no bot behaviour changes, no test expectation changes except in
 
 ### Story 9.1: The bot tests fail when they should
 
-**Items:** [74](../refactors/74-walk-tests-hide-exceptions.md), [78](../refactors/78-checks-that-can-be-skipped.md), [75](../refactors/75-keep-alive-test.md), [77](../refactors/77-tests-that-depend-on-speed.md). **Runs after** Story 8.5.
+**Items:** [74](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/74-walk-tests-hide-exceptions.md), [78](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/78-checks-that-can-be-skipped.md), [75](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/75-keep-alive-test.md), [77](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/77-tests-that-depend-on-speed.md). **Runs after** Story 8.5.
 
 As a maintainer,
 I want the bot tests to fail when the bot is wrong, and only then,
@@ -2364,7 +2366,7 @@ So that they can be trusted while the walker is rebuilt.
 
 ### Story 9.2: The largest test files are split
 
-**Items:** [79](../refactors/79-split-the-large-tests.md). **Runs after** Story 9.1.
+**Items:** [79](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/79-split-the-large-tests.md). **Runs after** Story 9.1.
 
 As a maintainer,
 I want the walker and search tests in files of one subject, with shared fakes,
@@ -2378,7 +2380,7 @@ So that a change to hops shows as a change to hops.
 
 ### Story 9.3: Path prices are tested once
 
-**Items:** [80](../refactors/80-search-prices-tested-twice.md). **Runs after** Story 9.2; it can also wait.
+**Items:** [80](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/80-search-prices-tested-twice.md). **Runs after** Story 9.2; it can also wait.
 
 As a maintainer,
 I want path prices checked in the unit tests only, written with their constants,
@@ -2396,7 +2398,7 @@ So that a price change breaks one suite, and the test says what the number is.
 
 ### Story 9.4: The path carries the geometry of its moves
 
-**Items:** [76](../refactors/76-pin-the-hop-records.md), [01](../refactors/01-path-carries-move-geometry.md), [49](../refactors/49-walker-tests-with-real-moves.md). **Runs after** Story 9.2.
+**Items:** [76](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/76-pin-the-hop-records.md), [01](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/01-path-carries-move-geometry.md), [49](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/49-walker-tests-with-real-moves.md). **Runs after** Story 9.2.
 
 As a maintainer,
 I want a path to say how each hop is made,
@@ -2426,7 +2428,7 @@ So that the walker does not work out again what the search already knew.
 
 ### Story 9.5: The walker follows a list of points
 
-**Items:** [02](../refactors/02-track-as-a-list-of-points.md). **Runs after** Story 9.4.
+**Items:** [02](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/02-track-as-a-list-of-points.md). **Runs after** Story 9.4.
 
 As a maintainer,
 I want one object to say what a point of the path is,
@@ -2444,7 +2446,7 @@ So that a reader sees in one place what a point has and what it lacks.
 
 ### Story 9.6: Plain paths are read in one place
 
-**Items:** [03](../refactors/03-plain-paths-read-in-one-place.md). **Runs after** Story 9.5.
+**Items:** [03](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/03-plain-paths-read-in-one-place.md). **Runs after** Story 9.5.
 
 As a maintainer,
 I want the guessing for plain paths in one place,
@@ -2462,7 +2464,7 @@ So that the library's promise to follow any path has a visible cost.
 
 ### Story 9.7: The search has one entry point
 
-**Items:** [10](../refactors/10-one-search-entry-point.md). **Runs after** Story 9.6.
+**Items:** [10](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/10-one-search-entry-point.md). **Runs after** Story 9.6.
 
 As a maintainer,
 I want one way to start a search,
@@ -2476,7 +2478,7 @@ So that test defaults cannot be used by mistake in the library.
 
 ### Story 9.8: The movement physics have their own package
 
-**Items:** [07](../refactors/07-physics-package.md). **Runs after** Story 9.7.
+**Items:** [07](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/07-physics-package.md). **Runs after** Story 9.7.
 
 As a maintainer,
 I want what a body can do kept apart from A*,
@@ -2490,7 +2492,7 @@ So that another pathfinder can reuse it.
 
 ### Story 9.9: The guard and the thief have their own brains
 
-**Items:** [13](../refactors/13-split-chase-brain.md). **Runs after** Story 8.5, beside the navigation stories.
+**Items:** [13](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/13-split-chase-brain.md). **Runs after** Story 8.5, beside the navigation stories.
 
 As a maintainer,
 I want one brain for chasing and one for fleeing,
@@ -2508,7 +2510,7 @@ So that a change to how guards fight cannot break how thieves flee.
 
 ### Story 9.10: The roaming brain names what it is doing
 
-**Items:** [12](../refactors/12-roaming-brain-states.md). **Runs after** Story 9.9.
+**Items:** [12](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/12-roaming-brain-states.md). **Runs after** Story 9.9.
 
 As a maintainer,
 I want the roaming brain's activities named,
@@ -2522,7 +2524,7 @@ So that impossible mixes cannot be written.
 
 ### Story 9.11: The bots module holds no test switch and checks its reflection
 
-**Items:** [14](../refactors/14-test-switch-in-bot-body.md), [99](../refactors/99-bots-unchecked-reflection.md). **Runs after** Story 9.1.
+**Items:** [14](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/14-test-switch-in-bot-body.md), [99](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/99-bots-unchecked-reflection.md). **Runs after** Story 9.1.
 
 As a maintainer,
 I want no way for shipped code to break itself, and a self-test that sees everything it relies on,
@@ -2540,7 +2542,7 @@ So that a Minecraft update fails early and clearly.
 
 ### Story 9.12: Physics measurements run only on request
 
-**Items:** [50](../refactors/50-measurements-on-request.md). **Runs after** Story 9.1.
+**Items:** [50](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/50-measurements-on-request.md). **Runs after** Story 9.1.
 
 As a maintainer,
 I want measurements out of the normal run,
@@ -2554,7 +2556,7 @@ So that the suite is shorter and shows its real tests.
 
 ### Story 9.13: A bot's keys are one record
 
-**Items:** [11](../refactors/11-keys-for-this-tick.md). **Runs after** Story 9.14 (swapped 2026-12-27) and Story 8.6 (both change `PathWalker`). **Last in the epic**.
+**Items:** [11](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/11-keys-for-this-tick.md). **Runs after** Story 9.14 (swapped 2026-12-27) and Story 8.6 (both change `PathWalker`). **Last in the epic**.
 
 **Decided by the human, 2026-12-27:** AD-4's Movement row becomes "the movement keys of a tick, written whole: heading (yaw), forward/back, strafe, jump, sneak, sprint. A key left out is released". The eight movement setters of `BodyControls` become one `setMovement(MovementKeys)`, a breaking change; `Bot` keeps its single setters and gains `setMovement`. The same pull request corrects AD-6: "what follows from its own line, such as whether that line meets the pillar, and from the edges of the plate it leaves, stays its question".
 
@@ -2578,7 +2580,7 @@ So that nothing stays held by accident.
 
 ### Story 9.14: The body's size and the heading formula have one source
 
-**Items:** [09](../refactors/09-shared-body-constants.md). **Runs after** Story 9.8, before Story 9.13.
+**Items:** [09](https://github.com/NekotineMC/Vi6Clean/blob/7316072112eb55dfc4890fd85d547495c79fb6ba/_bmad-output/refactors/09-shared-body-constants.md). **Runs after** Story 9.8, before Story 9.13.
 
 As a maintainer,
 I want facts about a body written once,
@@ -2628,6 +2630,7 @@ What is known, from the report:
 - It breaks the library's API: `PathFinder.find`, `Hop` and `ParkourReach`.
 - High risk for full-size bots, since every measured constant moves: the full-size sweep and hop courses guard it.
 - Section 8 of the report counts what the small body could use on Solar Industries.
+- The classes that measured jumps (`ParkourReachIT`, `SwimReachIT`, `SneakHopIT`) are being removed. NekotineCore commit `9187d28` still has them: bring them back as throwaway tests if a value is needed.
 
 **Also waiting here** (human decision 2026-12-29): the shortcut to Camion, for bots of any size. The search refuses a 3-block jump under a low ceiling, so every bot runs some 14 blocks round to `119 14 142`. The cause and the cure are in `deferred-work.md` (spec 8-9). It is small and does not need the rest of the epic.
 

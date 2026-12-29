@@ -13,7 +13,7 @@ sources:
   - _bmad-output/specs/spec-bots/SPEC.md
   - _bmad-output/specs/spec-bots/test-coverage-boundary.md
 companions:
-  - bots-adopter-guide.md
+  - NekotineCore/bots/README.md
 ---
 
 # Architecture Spine: NekotineBots in NekotineCore + Vi6Clean bot integration
@@ -303,5 +303,5 @@ sequenceDiagram
 - **Inventory-click and drop controls:** added when a consumer needs them.
 - **Publishing versioned artifacts to a Maven repository:** revisit when a second minigame wants pinned releases rather than a submodule.
 - **`ClientTrackModule` (Vi6 Recall) with bots:** whether ProtocolLib hands it the bot's own player for its `HashMap<Player, …>` lookup, and whether its `PacketContainer` reads work on bot packets. It also misses sneak on 26.2 for humans too (logged in `implementation-artifacts/deferred-work.md`). Fixed one by one after the bots work is complete.
-- **Adopter guide refresh:** done in Story 8.2 (2026-12-27). The guide is `NekotineCore/bots/README.md`, written from the shipped API; `bots-adopter-guide.md` points to it.
+- **Adopter guide refresh:** done in Story 8.2 (2026-12-27). The guide is `NekotineCore/bots/README.md`, written from the shipped API.
 - **Entity interaction beyond attack and interact** (minimap ArmorStand): outside the first scope, per the spec.

@@ -12,7 +12,7 @@ sources: []
 
 ## Why
 
-Vi6Clean is a two-team asymmetric game. It is usually played 2v2 and never beyond 3v3, on a small, self-hosted, friends-only server. It has two pains that need a player-shaped stand-in:
+Vi6Clean is a two-team asymmetric game. It is usually played 2v2 and never beyond 3v3, on a small server. It has two pains that need a player-shaped stand-in:
 - A round cannot start without enough players, and the operator wants to say "add bots" instead of waiting.
 - There is no test harness: every regression check of a phase transition, a KoTH capture or a win condition needs a human at a keyboard.
 
@@ -109,7 +109,7 @@ One bot serves both. It is our own fake player, built once in NekotineCore so ot
 - **Player-facing bot management UX.** Commands only.
 - **Conversation in chat.** Bots neither read nor answer chat. They speak only to say that they cannot play, or that they play degraded (amended 2026-12-25 with Story 8.3: the user asked for it on 2026-12-13, after thief bots stood still for a whole round and nothing told the players why).
 - **Difficulty tiers or bot-vs-bot matchmaking.**
-- **Anti-cheat compatibility.** The server is friends-only; cheating is not a concern.
+- **Anti-cheat compatibility.** Cheating is not a concern.
 - **Machine-learning data generation.**
 - **A unit-test suite.**
 
