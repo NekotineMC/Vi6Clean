@@ -2590,6 +2590,32 @@ So that they cannot drift apart.
 **When** they use one source
 **Then** no trace of the sweep changes
 
+### Story 9.15: What Stories 8.7 to 8.9 added reads like the rest
+
+**Added** 2026-12-29 (human decision): the last story before `bot` goes back to `main` and `dev`. The queue of `refactors/bot-branch.md` was done before Stories 8.7 to 8.9, which then added some 380 lines to `PathWalker`.
+
+As a maintainer,
+I want the walker's newest code in the same shape as the rest,
+So that what is merged can be read.
+
+**Acceptance Criteria:**
+
+**Given** the flight of a body, reckoned in six places of `PathWalker` (the glide over a take-off and the run-on in `runUp`, the brake in `fly`, `reached`, `jumpHeight`, `sprintJumpLength`)
+**When** the story ends
+**Then** its physics (rise, gravity, push, what a tick keeps) are written once wherever that is easier to read, and a place left apart has its reason in the spec; Story 7.27 looked at two of them and kept them apart
+
+**Given** the code Stories 8.7 to 8.9 added in both repositories
+**When** it is held against "Code style" of `AGENTS.md`
+**Then** each breach is cured, and each story name or comment that repeats the code is gone
+
+**Given** the full sweep at both sizes, and the walks compared tick by tick
+**When** they run before and after
+**Then** nothing changes
+
+**Given** `bots/README.md`, which tells readers to use the branch `bot`
+**When** the story ends
+**Then** it names `dev`, where the library is after the merge
+
 ## Epic 10: Bots plan for the body they have
 
 **Not scheduled.** The human wants it later (2026-12-29); it starts on their word. It is option C of `half-size-bots-report.md`, on top of Stories 8.8 and 8.9.
