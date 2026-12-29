@@ -62,7 +62,7 @@ Each guard is shown to work: the behaviour is broken locally, the test fails, th
 | 75 | A failed bot's connection still ticks | `BotTickIT.libraryFailureFailsOnlyThatBot` |
 | 77 | The old `awaitUntil` | `PaperServerIT.aConditionIsAskedAgainOnceItsTimeIsUp`, 3 runs of 3 |
 
-Final code, after the merge of Story 9.9, with 12 busy loops running on the 24-thread machine:
+Final code, after the merge of Story 9.9, with 12 busy loops running on the test machine:
 
 | Repository | Classes | Runs in a row | Result |
 |---|---|---|---|

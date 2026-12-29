@@ -77,7 +77,7 @@ No question was left for the user: the brief and the records settle what players
 ## Implementation Notes
 
 - Implemented in the session that planned it, not in a subagent.
-- A server with `online-mode` and `enforce-secure-profile` both on refuses unsigned chat. The dev server has both off.
+- A server with `online-mode` and `enforce-secure-profile` both on refuses unsigned chat.
 - A fleeing thief is not covered: while it may not leave, every exit is refused by rule, and a flight ends by itself.
 
 - Final checks, 2026-12-25: NekotineCore `build`, `integrationTest` 290 passed (8 measurements skipped by flag), `BotHandsIT` 3 of 3. Vi6Clean `build`, `integrationTest` 224 passed (full sweep skipped by flag), changed classes 3 of 3. One of the first three runs failed in `Vi6PhaseMachineBotIT`: the new sampler was stopped before the tick that showed the gate open. The test now waits for the sample.

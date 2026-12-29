@@ -328,4 +328,4 @@ If half-size bots must not spoil games before B is done, the cheap stopgap is th
 
 ## Where the raw output is
 
-In the shared notes folder of the bots sessions, names starting with `8-8-`: the measuring tests, their raw output, the scripts that made these tables, and the trial patch.
+The measuring tests, their raw output, the scripts that made these tables and the trial patch were kept locally, not in git.
