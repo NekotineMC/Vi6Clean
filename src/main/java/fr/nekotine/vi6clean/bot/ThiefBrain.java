@@ -101,10 +101,10 @@ public final class ThiefBrain {
 
 	private int clearTicks;
 
-	/** Where the first of the {@link #stuckWalks} ended, or {@code null}. */
+	/** Where the first of the {@link #stuckWalks} ended, {@code null} for none. */
 	private @Nullable Vector stuckAt;
 
-	/** Flights ended short of their exit since the thief got to where it is. */
+	/** Flights ended short of their exit since {@link #stuckAt} was set. */
 	private int stuckWalks;
 
 	ThiefBrain(PathFinder finder, RoamingBrain roaming, InBoxExits exits) {
@@ -117,16 +117,15 @@ public final class ThiefBrain {
 	void tick(Bot bot, Vi6Game game, Vi6Map map, World world) {
 		var wrapper = Ioc.resolve(WrappingModule.class).getWrapperOptional(bot.player(), InMapPhasePlayerWrapper.class)
 				.orElse(null);
-		var at = bot.player().getLocation().toVector();
-		boolean inside = wrapper != null && wrapper.getState() == InMapState.INSIDE && !wrapper.hasLeft();
-		if (!inside || stuckAt != null && stuckAt.distance(at) > STUCK_RANGE) {
+		if (wrapper == null || wrapper.getState() != InMapState.INSIDE || wrapper.hasLeft()) {
 			stuckAt = null;
-			stuckWalks = 0;
-		}
-		if (!inside) {
 			halt(bot);
 			roaming.tick(bot);
 			return;
+		}
+		var at = bot.player().getLocation().toVector();
+		if (stuckAt != null && stuckAt.distance(at) > STUCK_RANGE) {
+			stuckAt = null;
 		}
 		boolean seen = guardInSight(bot, game, world);
 		if (fleeOrder != null) {
@@ -148,6 +147,7 @@ public final class ThiefBrain {
 			// A walk with no path does not count: its search was too slow
 			if (stuckAt == null) {
 				stuckAt = at;
+				stuckWalks = 0;
 			}
 			stuckWalks++;
 			if (stuckWalks >= Math.max(RoamingBrain.BLOCKED_WALKS, order.size())) {
@@ -155,7 +155,6 @@ public final class ThiefBrain {
 						"bloqué en fuyant, " + stuckWalks + " trajets de suite sans avancer, le dernier vers la sortie "
 								+ order.get(fleeIndex).exit() + ", arrêté en " + at);
 				stuckAt = null;
-				stuckWalks = 0;
 			}
 		}
 		if (fleeStatus == WalkStatus.STUCK || fleeStatus == WalkStatus.ARRIVED) {
