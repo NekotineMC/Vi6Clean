@@ -2630,6 +2630,7 @@ What is known, from the report:
 - It breaks the library's API: `PathFinder.find`, `Hop` and `ParkourReach`.
 - High risk for full-size bots, since every measured constant moves: the full-size sweep and hop courses guard it.
 - Section 8 of the report counts what the small body could use on Solar Industries.
+- The classes that measured jumps (`ParkourReachIT`, `SwimReachIT`, `SneakHopIT`) are being removed. NekotineCore commit `9187d28` still has them: bring them back as throwaway tests if a value is needed.
 
 **Also waiting here** (human decision 2026-12-29): the shortcut to Camion, for bots of any size. The search refuses a 3-block jump under a low ceiling, so every bot runs some 14 blocks round to `119 14 142`. The cause and the cure are in `deferred-work.md` (spec 8-9). It is small and does not need the rest of the epic.
 
