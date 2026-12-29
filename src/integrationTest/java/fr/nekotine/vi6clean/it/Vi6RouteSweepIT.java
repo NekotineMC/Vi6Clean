@@ -109,6 +109,12 @@ class Vi6RouteSweepIT {
 	/** How many of its routes the sample walks: the ones with the most moves. */
 	private static final int SAMPLE_WALKED = 40;
 
+	/**
+	 * The bot's ticks from its teleport to its walk: it acks the teleport, and at
+	 * half size falls two blocks, between the trapdoors at {@code 139 11 186}.
+	 */
+	private static final int SETTLE_TICKS = 15;
+
 	private static final int WALK_TIMEOUT_TICKS = 4000;
 
 	/**
@@ -534,6 +540,8 @@ class Vi6RouteSweepIT {
 
 		private final Bot bot;
 
+		private final Route route;
+
 		private final HintedPathResult path;
 
 		private final List<Cell> cells;
@@ -541,6 +549,8 @@ class Vi6RouteSweepIT {
 		private final PathWalker walker;
 
 		private final Map<Block, BlockData> doors = new HashMap<>();
+
+		private int settled;
 
 		private int searches;
 
@@ -564,8 +574,9 @@ class Vi6RouteSweepIT {
 		/** Each tick: the body as it finds it, and the keys the last tick wrote. */
 		private final List<String> trace = new ArrayList<>();
 
-		private Walk(Bot bot, HintedPathResult path) {
+		private Walk(Bot bot, Route route, HintedPathResult path) {
 			this.bot = bot;
+			this.route = route;
 			this.path = path;
 			this.cells = path.getPoints().stream().map(Vi6PaceUpIT::cell).toList();
 			this.walker = new PathWalker(bot.body());
@@ -574,9 +585,7 @@ class Vi6RouteSweepIT {
 		/** Walks {@code path} from its point {@code from} on. */
 		static Walk run(Bot bot, Route route, HintedPathResult path, int from) throws Exception {
 			var world = PaperServer.onMain(() -> game().getWorld());
-			var walk = new Walk(bot, from == 0 ? path : new Rest(path, from));
-			Vi6TestHooks.place(bot.player(), walk.cells.getFirst().feet(world));
-			PaperServer.awaitTicks(Vi6MapSpots.SETTLE_TICKS);
+			var walk = new Walk(bot, route, from == 0 ? path : new Rest(path, from));
 			PaperServer.onMain(() -> {
 				for (var cell : walk.cells) {
 					for (var block : List.of(cell.block(world), cell.block(world).getRelative(BlockFace.UP))) {
@@ -585,8 +594,7 @@ class Vi6RouteSweepIT {
 						}
 					}
 				}
-				walk.walker.setPace(route.pace());
-				walk.walker.walkTo(route.to().feet(world), walk, route.role().rule());
+				assertTrue(bot.player().teleport(walk.cells.getFirst().feet(world)), "teleport refused: " + route);
 				Bukkit.getPluginManager().registerEvents(walk, JavaPlugin.getPlugin(Vi6Main.class));
 				return null;
 			});
@@ -630,6 +638,15 @@ class Vi6RouteSweepIT {
 		@EventHandler
 		public void onTick(BotTickEvent event) {
 			if (event.getBot() != bot || status != WalkStatus.WALKING) {
+				return;
+			}
+			if (settled < SETTLE_TICKS) {
+				// Counted here: a wait on the test thread may last a tick more or less, and a
+				// body still falling would then start its walk elsewhere
+				if (++settled == SETTLE_TICKS) {
+					walker.setPace(route.pace());
+					walker.walkTo(route.to().feet(game().getWorld()), this, route.role().rule());
+				}
 				return;
 			}
 			ticks++;
