@@ -108,4 +108,6 @@ On the final code, 2026-12-29, everything 3 times in a row, as this is the last 
 | Vi6Clean `build` and full `integrationTest` | 348, of which the 2 full sweeps skipped by flag |
 | Full route sweep, both sizes, with the samples | 4 |
 
-Not checked: a game with real players.
+**On the dev server, 2026-12-29,** one human and five bots, 3v3, build of `4483752`, two thieves with the `minifier` rune. The human found the result alright. The log has no error and no message of a stuck bot.
+
+The round was short, 69 s of infiltration: guard bots killed two of the three thieves, no artefact was stolen, and the log does not say by which exit a thief left. So Camion with half-size thieves, and the way off the covered counter (Story 8.7), are shown by the tests only.
