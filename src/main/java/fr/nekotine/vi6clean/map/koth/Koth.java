@@ -20,7 +20,6 @@ import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.Nullable;
 
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.map.annotation.GenerateCommandFor;
@@ -115,14 +114,6 @@ public class Koth {
 
 	public Location getDisplayLocation() {
 		return displayLocation;
-	}
-
-	/**
-	 * @return the effect this KoTH was set up with, or {@code null} when it is not
-	 *         set up
-	 */
-	public @Nullable AbstractKothEffect getEffect() {
-		return isEnabled ? effect : null;
 	}
 
 	//

@@ -16,7 +16,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import org.bukkit.Chunk;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.RepeatedTest;
 
@@ -24,6 +28,7 @@ import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.bot.BotRoster;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.wrapper.WrappingModule;
+import fr.nekotine.vi6clean.Vi6Main;
 import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.configuration.GameConfig;
 import fr.nekotine.vi6clean.constant.InMapState;
@@ -46,9 +51,17 @@ class Vi6TestHooksIT {
 
 	private static final String TOOL = "portable_teleporter";
 
+	/** Chunks the test holds loaded, released after it. */
+	private final List<Chunk> held = new ArrayList<>();
+
 	// Each test starts with a reset; this one keeps the next test class clean
 	@AfterEach
 	void resetForOtherTests() throws Exception {
+		PaperServer.onMain(() -> {
+			var plugin = JavaPlugin.getPlugin(Vi6Main.class);
+			held.forEach(chunk -> chunk.removePluginChunkTicket(plugin));
+			return null;
+		});
 		Vi6TestHooks.reset();
 	}
 
@@ -75,11 +88,12 @@ class Vi6TestHooksIT {
 				var spawn = Vi6TestHooks.thiefSpawn(null).getSpawnPoint().toLocation(game().getWorld());
 				assertNearHorizontally(spawn, thief.getLocation(), 4, "thief not at the first thief spawn");
 				assertTrue(wrapping.getWrapper(guard, InMapPhasePlayerWrapper.class).isInside(), "guard not inside");
-				var withEffect = map.getKoths().values().stream().filter(k -> k.getEffect() != null)
-						.map(k -> k.getName()).toList();
-				assertEquals(List.of(), withEffect, "KoTHs spawned with noKoths()");
 				return null;
 			});
+			// Logged after the map phase set its KoTHs up, so their lines are in
+			capture.phaseStart(Vi6PhaseInfiltration.class, 1000);
+			var spawned = capture.messages().stream().filter(m -> m.contains("Spawning koth at ")).toList();
+			assertEquals(List.of(), spawned, "KoTHs spawned with noKoths()");
 
 			var tool = Vi6TestHooks.giveTool(thief, TOOL);
 			PaperServer.onMain(() -> {
@@ -135,12 +149,30 @@ class Vi6TestHooksIT {
 			var kothLimit = PaperServer.onMain(() -> config().map().koth().limit());
 			Vi6TestHooks.noKoths();
 			Vi6TestHooks.goToInfiltration(null);
-			var koth = PaperServer.onMain(() -> {
-				var k = game().getPhaseMachine().getPhase(Vi6PhaseInMap.class).getMap().getKoths().values().iterator()
-						.next();
-				k.setup(new EmpKothEffect(), game().getWorld());
-				return k;
+			var kothDisplays = PaperServer.onMain(() -> {
+				var world = game().getWorld();
+				var koth = game().getPhaseMachine().getPhase(Vi6PhaseInMap.class).getMap().getKoths().values()
+						.iterator().next();
+				// Its model and text stand within 3 blocks of its display location
+				var area = koth.getBoundingBox().clone().union(koth.getDisplayLocation().toVector()).expand(4);
+				// Held loaded, so only a removal takes a display away, never an unload
+				var plugin = JavaPlugin.getPlugin(Vi6Main.class);
+				for (int cx = (int) Math.floor(area.getMinX()) >> 4; cx <= (int) Math
+						.floor(area.getMaxX()) >> 4; cx++) {
+					for (int cz = (int) Math.floor(area.getMinZ()) >> 4; cz <= (int) Math
+							.floor(area.getMaxZ()) >> 4; cz++) {
+						var chunk = world.getChunkAt(cx, cz);
+						chunk.addPluginChunkTicket(plugin);
+						held.add(chunk);
+					}
+				}
+				var before = world.getNearbyEntities(area, Display.class::isInstance);
+				koth.setup(new EmpKothEffect(), world);
+				var displays = new ArrayList<>(world.getNearbyEntities(area, Display.class::isInstance));
+				displays.removeAll(before);
+				return displays;
 			});
+			assertFalse(kothDisplays.isEmpty(), "the KoTH set up no display");
 			PaperServer.awaitTicks(20);
 			PaperServer.onMain(() -> {
 				assertNotNull(game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class), "not in infiltration");
@@ -185,7 +217,8 @@ class Vi6TestHooksIT {
 				assertEquals(original, List.of(infiltration.lostDuration(), infiltration.endSpectatorTime()),
 						"config.yml durations not reloaded");
 				assertEquals(kothLimit, config().map().koth().limit(), "config.yml KoTH limit not reloaded");
-				assertNull(koth.getEffect(), "KoTH " + koth.getName() + " still set up");
+				assertEquals(List.of(), kothDisplays.stream().filter(Entity::isValid).toList(),
+						"KoTH displays left after the reset");
 				return null;
 			});
 			for (var file : files) {
