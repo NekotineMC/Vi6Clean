@@ -2318,6 +2318,10 @@ So that I leave about as fast as any other thief.
 **When** the story ends
 **Then** each is cured, or written down with the reason it is left
 
+**Given** the area `121 13 156`, which a path is offered to for a small step height only, and whose way in at `122 11 158 -> 122 12 157` is missed (found by Story 8.8)
+**When** the story ends
+**Then** it is cured, or written down with the reason it is left
+
 **Given** whole jobs of a thief, played often enough to compare
 **When** half size and full size are set side by side
 **Then** the note gives the time from the theft to the way out for both

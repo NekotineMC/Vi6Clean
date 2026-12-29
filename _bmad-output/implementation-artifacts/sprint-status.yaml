@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-05-2026 20:46
-last_updated: 29-12-2026 10:10
+last_updated: 29-12-2026 10:51
 project: Vi6Clean
 project_key: NOKEY
 tracking_system: file-system
@@ -128,7 +128,7 @@ development_status:
   8-2-the-adopter-guide-matches-the-shipped-bots-api: done
   8-1-bots-fill-a-2v2-in-front-of-real-players: done
   8-7-a-bot-gets-off-a-covered-counter-and-a-stuck-thief-says-so: done
-  8-8-bots-of-half-size-move-safely: review
+  8-8-bots-of-half-size-move-safely: done
   8-9-half-size-bots-leave-by-camion: backlog
   epic-8-retrospective: optional
 

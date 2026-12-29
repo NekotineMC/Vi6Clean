@@ -2,7 +2,7 @@
 title: 'Bots of half size move safely'
 type: 'bugfix'
 created: '2026-12-29'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '6feeed8 (Vi6Clean), 576011b (NekotineCore)'
 ---
