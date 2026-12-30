@@ -242,7 +242,7 @@ public class Vi6PhaseInMap extends CollectionPhase<Vi6PhaseGlobal, Player> imple
 			koth.setup(effect, world);
 			logger.info(Component.text(String.format("Spawning koth at %s (%s) typed %s", koth.getName(),
 					koth.getDisplayLocation(), effect.getCode())), NamedTextColor.GOLD);
-			if (effect.getCode() == "light") {
+			if ("light".equals(effect.getCode())) {
 				lightKothInMap = true;
 			}
 		}
@@ -322,6 +322,16 @@ public class Vi6PhaseInMap extends CollectionPhase<Vi6PhaseGlobal, Player> imple
 
 	@Override
 	public void itemTearDown(Player item) {
+		// A player who quits in a capture box must not stay there: its tick reads his
+		// wrappers, which are gone
+		if (map != null) { // null if globalSetup failed to load it
+			for (var artefact : map.getArtefacts().values()) {
+				artefact.getInsideCaptureZone().remove(item);
+			}
+			for (var koth : map.getKoths().values()) {
+				koth.getInsideCaptureZone().remove(item);
+			}
+		}
 		var wrappingModule = Ioc.resolve(WrappingModule.class);
 		var wrap = wrappingModule.getWrapper(item, InMapPhasePlayerWrapper.class);
 		wrap.tearDown();
@@ -601,6 +611,14 @@ public class Vi6PhaseInMap extends CollectionPhase<Vi6PhaseGlobal, Player> imple
 		var name = artefact.getName();
 		thiefScoreboard.getScore(name).setScore(1);
 		thiefScoreboard.getScore(name).customName(Component.text(name, NamedTextColor.AQUA));
+	}
+
+	/**
+	 * @return the artefact's score on the thieves' check-list: 3 safe, 2 stolen, 1
+	 *         escaped, 0 lost
+	 */
+	public int getThiefArtefactScore(Artefact artefact) {
+		return thiefScoreboard.getScore(artefact.getName()).getScore();
 	}
 
 	public void thiefObjectiveLost(Artefact artefact) {

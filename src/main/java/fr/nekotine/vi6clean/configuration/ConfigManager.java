@@ -3,8 +3,6 @@ package fr.nekotine.vi6clean.configuration;
 import java.nio.file.Path;
 
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.scheduler.BukkitTask;
 import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.yaml.NodeStyle;
 import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
@@ -22,9 +20,7 @@ public class ConfigManager implements IPluginModule {
 
 	private final YamlConfigurationLoader loader;
 
-	private Vi6Config config = new Vi6Config();
-
-	private BukkitTask loadConfigTask;
+	private volatile Vi6Config config = new Vi6Config();
 
 	public ConfigManager() {
 		var plugin = Ioc.resolve(JavaPlugin.class);
@@ -36,7 +32,12 @@ public class ConfigManager implements IPluginModule {
 		if (configPath.toFile().exists()) {
 			try {
 				var configNode = loader.load();
-				config = configNode.get(Vi6Config.class);
+				// An empty file has no root node: defaults
+				var loaded = configNode.get(Vi6Config.class, new Vi6Config());
+				for (var warning : DurationRules.resetInvalidDurations(loaded)) {
+					logger.warn(warning);
+				}
+				config = loaded;
 			} catch (ConfigurateException e) {
 				logger.warn(
 						"Une erreur est survenue lors du chargement de la configuration, les valeurs par défaut vont être utilisées",
@@ -63,31 +64,28 @@ public class ConfigManager implements IPluginModule {
 	}
 
 	/**
-	 * Launch a task in background which will load config from file, override it if
-	 * necessary, and creating it if necessary
+	 * Loads config.yml and overwrites it with the plugin defaults when it says
+	 * {@code override-config: true}; a missing file keeps the live config, which at
+	 * boot is the defaults (override true), so the file is created then. Runs on
+	 * the calling thread: anything that reads {@link #getConfig()} afterwards, such
+	 * as the tool handlers deciding whether to override their own files, sees the
+	 * loaded value.
 	 */
-	public void setupAsync() {
-		var plugin = Ioc.resolve(JavaPlugin.class);
-		loadConfigTask = new BukkitRunnable() {
-
-			@Override
-			public void run() {
-				try {
-					tryLoad();
-					// Override configuration if specified
-					if (config.override_config()) {
-						saveDefaults();
-						config = new Vi6Config();
-						logger.info(
-								"Configuration écrasée avec les valeurs par défaut du plugin (comme spécifié par \"override-config\")");
-					}
-				} catch (Exception e) {
-					logger.warn(
-							"Une erreur est survenue lors de la mise en route du gestionnaire de configuration. Les valeurs par défaut seront chargées",
-							e);
-				}
+	public void setup() {
+		try {
+			tryLoad();
+			// Override configuration if specified
+			if (config.override_config()) {
+				saveDefaults();
+				config = new Vi6Config();
+				logger.info(
+						"Configuration écrasée avec les valeurs par défaut du plugin (comme spécifié par \"override-config\")");
 			}
-		}.runTaskAsynchronously(plugin);
+		} catch (Exception e) {
+			logger.warn(
+					"Une erreur est survenue lors de la mise en route du gestionnaire de configuration. Les valeurs par défaut seront chargées",
+					e);
+		}
 	}
 
 	public Vi6Config getConfig() {
@@ -96,9 +94,6 @@ public class ConfigManager implements IPluginModule {
 
 	@Override
 	public void unload() {
-		if (loadConfigTask != null && !loadConfigTask.isCancelled()) {
-			loadConfigTask.cancel();
-		}
 	}
 
 }

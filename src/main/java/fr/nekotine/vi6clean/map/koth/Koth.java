@@ -174,7 +174,10 @@ public class Koth {
 		display.remove();
 		if (model != null) {
 			model.remove();
+			model = null;
 		}
+		isEnabled = false;
+		effect = null;
 	}
 
 	public void tick() {

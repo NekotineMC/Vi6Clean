@@ -273,21 +273,23 @@ public class InMapPhasePlayerWrapper extends WrapperBase<Player> {
 			switch (leaveState) {
 				case DEAD :
 					// Check for game end after deadringer delay
-					new BukkitRunnable() {
-						@Override
-						public void run() {
-							stolen.forEach(a -> phaseInMap.thiefObjectiveLost(a));
-							game.sendMessage(wrapped.displayName().color(NamedTextColor.AQUA)
-									.append(Component.text(" est mort avec ", NamedTextColor.GOLD))
-									.append(Component.text(stolen.size(), NamedTextColor.AQUA))
-									.append(Component.text(" artéfacts!", NamedTextColor.GOLD)));
-							// Check for game end
-							var infiltrationPhase = game.getPhaseMachine().getPhase(Vi6PhaseInfiltration.class);
-							if (infiltrationPhase != null) {
-								infiltrationPhase.checkForCompletion();
-							}
+					Runnable afterDelay = () -> {
+						stolen.forEach(a -> phaseInMap.thiefObjectiveLost(a));
+						game.sendMessage(wrapped.displayName().color(NamedTextColor.AQUA)
+								.append(Component.text(" est mort avec ", NamedTextColor.GOLD))
+								.append(Component.text(stolen.size(), NamedTextColor.AQUA))
+								.append(Component.text(" artéfacts!", NamedTextColor.GOLD)));
+						// Check for game end
+						var infiltrationPhase = game.getPhaseMachine().getPhase(Vi6PhaseInfiltration.class);
+						if (infiltrationPhase != null) {
+							infiltrationPhase.checkForCompletion();
 						}
-					}.runTaskLater(Ioc.resolve(JavaPlugin.class), Tick.tick().fromDuration(deathDelay));
+					};
+					// Owned by the infiltration phase: cancelled when the round is torn down, not
+					// when this player is (a dead thief who quits still loses his artefacts). The
+					// infiltration wrapper only exists while that phase runs.
+					game.getPhaseMachine().getPhase(Vi6PhaseInfiltration.class).scheduleDeathDelay(afterDelay,
+							Tick.tick().fromDuration(deathDelay));
 					return;
 				case ALIVE :
 					stolen.forEach(a -> phaseInMap.thiefObjectiveEscaped(a));
