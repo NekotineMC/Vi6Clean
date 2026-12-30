@@ -1,6 +1,7 @@
 package fr.nekotine.vi6clean.it;
 
 import static fr.nekotine.vi6clean.it.Vi6Asserts.assertCleanLog;
+import static fr.nekotine.vi6clean.it.Vi6TestHooks.GAME_TIMEOUT_TICKS;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.LONG_GAME_TIMEOUT_TICKS;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.LONG_LOST_DURATION;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.currentMap;
@@ -10,6 +11,7 @@ import static fr.nekotine.vi6clean.it.Vi6TestHooks.game;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.gameEndedLines;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.savedFiles;
 import static fr.nekotine.vi6clean.it.Vi6TestHooks.shortTimersWithoutKoths;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -20,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +32,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -41,31 +45,39 @@ import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Test;
 
 import fr.nekotine.core.bot.Bot;
 import fr.nekotine.core.bot.BotRoster;
 import fr.nekotine.core.ioc.Ioc;
 import fr.nekotine.core.module.ModuleManager;
+import fr.nekotine.core.wrapper.WrappingModule;
 import fr.nekotine.vi6clean.bot.ChaseBrain;
 import fr.nekotine.vi6clean.bot.PhaseBrain;
 import fr.nekotine.vi6clean.bot.PreparationBrain;
 import fr.nekotine.vi6clean.bot.Vi6Bots;
+import fr.nekotine.vi6clean.configuration.ConfigManager;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInMap;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseInfiltration;
 import fr.nekotine.vi6clean.game.phase.Vi6PhaseLobby;
 import fr.nekotine.vi6clean.game.phase.Vi6PhasePreparation;
+import fr.nekotine.vi6clean.map.artefact.Artefact;
+import fr.nekotine.vi6clean.wrapper.InMapPhasePlayerWrapper;
 import fr.xxgoldenbluexx.paperjunitserver.PaperServer;
+import io.papermc.paper.util.Tick;
 
 /**
  * The unattended-run regression baseline: in one boot, each repetition runs a
  * 4-bot game then, from its lobby, a 6-bot game, both through {@code /bot run}
  * on short timers with no KoTH, but a {@link Vi6TestHooks#LONG_LOST_DURATION
- * lost timer} long enough for thieves to get in and meet guards. Each game goes
- * lobby, preparation, infiltration, lobby and logs one summary line, whatever
- * the chases and catches; the 6-bot run starts with nothing of the first left;
- * a seed gives the same entrance picks every repetition; every bot chases or
- * flees in the map with a {@link ChaseBrain}. Replay a failure by hand with
- * {@code bot run 4 42} then {@code bot run 6 7}.
+ * lost timer} long enough for thieves to get in and meet guards. A thief gets
+ * in in each game; whether it steals is up to the guards, so a game with idle
+ * guards checks the thefts. Each game goes lobby, preparation, infiltration,
+ * lobby and logs one summary line, whatever the chases and catches; the 6-bot
+ * run starts with nothing of the first left; a seed gives the same entrance
+ * picks every repetition; every bot chases or flees in the map with a
+ * {@link ChaseBrain}. Replay a failure by hand with {@code bot run 4 42} then
+ * {@code bot run 6 7}.
  */
 class Vi6SoakIT {
 
@@ -112,6 +124,7 @@ class Vi6SoakIT {
 	@RepeatedTest(3)
 	void aFourBotThenASixBotGameReachAResult() throws Exception {
 		shortTimersWithoutKoths(LONG_LOST_DURATION);
+		shortCaptureDelay();
 		try (var capture = new LogCapture()) {
 			var first = new GameRecord();
 			var firstStart = PaperServer.onMain(() -> {
@@ -182,6 +195,75 @@ class Vi6SoakIT {
 	}
 
 	/**
+	 * Long enough for the thieves of {@link #thievesLeftAloneSteal} to roam their
+	 * way into a capture zone: their first theft came 283 to 511 ticks into the
+	 * infiltration over 20 games.
+	 */
+	private static final Duration LEFT_ALONE_LOST_DURATION = Duration.ofSeconds(120);
+
+	/**
+	 * A 4-bot game whose guards, from infiltration on, neither move nor can be
+	 * seen: the thieves get in and steal, which nothing but their own work decides.
+	 */
+	@Test
+	void thievesLeftAloneSteal() throws Exception {
+		shortTimersWithoutKoths(LEFT_ALONE_LOST_DURATION);
+		shortCaptureDelay();
+		try (var capture = new LogCapture()) {
+			var record = new GameRecord();
+			var start = PaperServer.onMain(() -> {
+				var out = dispatch("bot run 4 " + FIRST_SEED);
+				record.sample();
+				return out;
+			});
+			assertStarted(capture, start, 4, FIRST_SEED);
+			// A thief flees no guard in spectator mode, and an idle guard walks into no
+			// capture zone
+			everyTick(() -> {
+				record.sample();
+				if (game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) == null) {
+					return false;
+				}
+				var bots = Ioc.resolve(ModuleManager.class).get(Vi6Bots.class);
+				for (var bot : Ioc.resolve(BotRoster.class).list()) {
+					if (game().getGuards().contains(bot.player())) {
+						bots.setBrain(bot, null);
+						bot.player().setGameMode(GameMode.SPECTATOR);
+					}
+				}
+				return true;
+			}, LONG_GAME_TIMEOUT_TICKS);
+			var stolen = new ArrayList<String>();
+			everyTick(() -> {
+				record.sample();
+				var inMap = game().getPhaseMachine().getPhase(Vi6PhaseInMap.class);
+				if (game().getPhaseMachine().getPhase(Vi6PhaseInfiltration.class) == null || inMap == null) {
+					return true;
+				}
+				inMap.getMap().getArtefacts().values().stream().filter(Artefact::isCaptured)
+						.forEach(artefact -> stolen.add(artefact.getName()));
+				return !stolen.isEmpty();
+			}, Tick.tick().fromDuration(LEFT_ALONE_LOST_DURATION) + GAME_TIMEOUT_TICKS);
+			assertAll(() -> assertTrue(record.thiefGotIn, "no thief got in"),
+					() -> assertNotEquals(List.of(), stolen, "no artefact stolen before the round ended"));
+			assertCleanLog(capture);
+		}
+	}
+
+	/**
+	 * Lets a thief steal 1 s after it gets in: the default 30 s outlasts the
+	 * {@link Vi6TestHooks#LONG_LOST_DURATION lost timer}, which would end every
+	 * round before a theft.
+	 */
+	private static void shortCaptureDelay() throws Exception {
+		PaperServer.onMain(() -> {
+			Ioc.resolve(ConfigManager.class).getConfig().game().infiltration()
+					.delayBetweenCapture(Duration.ofSeconds(1));
+			return null;
+		});
+	}
+
+	/**
 	 * What the game's scoreboard holds of {@code names}, read as the first player
 	 * joins: the bots of a new run take the names of the last one's.
 	 */
@@ -239,9 +321,12 @@ class Vi6SoakIT {
 		 */
 		private boolean guardRoamed;
 
+		/** Whether a thief was seen inside the map in infiltration. */
+		private boolean thiefGotIn;
+
 		/**
 		 * Records the current phase, the picks once in infiltration, and whether a
-		 * guard roamed.
+		 * thief got in and a guard roamed.
 		 */
 		void sample() {
 			var label = phaseLabel();
@@ -255,6 +340,11 @@ class Vi6SoakIT {
 				// The picks stay set until the next preparation
 				picks = readPicks();
 				thiefSpawns = currentMap().getThiefSpawns().size();
+			}
+			if (!thiefGotIn) {
+				var wrapping = Ioc.resolve(WrappingModule.class);
+				thiefGotIn = game().getThiefs().stream().anyMatch(thief -> wrapping
+						.getWrapperOptional(thief, InMapPhasePlayerWrapper.class).map(w -> w.isInside()).orElse(false));
 			}
 			if (!guardRoamed) {
 				// A run's brains are built for it: goals picked are this game's
@@ -290,6 +380,7 @@ class Vi6SoakIT {
 			assertEquals(SETUPS, setups, "phases set up, " + what);
 			assertNotNull(picks, "no pick read in infiltration");
 			assertTrue(guardRoamed, "no guard picked a roaming goal, " + what);
+			assertTrue(thiefGotIn, "no thief got in, " + what);
 			assertTrue(thiefSpawns >= 2, "the map has " + thiefSpawns + " thief spawn(s): the replay check is moot");
 			var first = FIRST_PICKS.putIfAbsent(count, picks);
 			if (first != null) {
